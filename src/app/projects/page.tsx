@@ -28,7 +28,8 @@ import {
   KeyRound,
   Check,
   X,
-  Sparkles
+  Sparkles,
+  Award
 } from 'lucide-react';
 
 interface SecurityAuditEntry {
@@ -482,19 +483,29 @@ export default function ProjectsManagementPage() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                  <button
-                    onClick={() => setActiveAuditProject(proj)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold transition"
-                  >
-                    <History className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{isArabic ? 'سجل التدقيق' : 'Audit Logs'}</span>
-                    {proj.auditLogs && proj.auditLogs.length > 0 && (
-                      <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center font-bold">
-                        {proj.auditLogs.length}
-                      </span>
-                    )}
-                  </button>
+                <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setActiveAuditProject(proj)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold transition"
+                    >
+                      <History className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{isArabic ? 'سجل التدقيق' : 'Audit Logs'}</span>
+                      {proj.auditLogs && proj.auditLogs.length > 0 && (
+                        <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center font-bold">
+                          {proj.auditLogs.length}
+                        </span>
+                      )}
+                    </button>
+
+                    <Link
+                      href={`/agents/paper-compiler`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-300 text-xs font-bold transition shadow-sm"
+                    >
+                      <Award className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span>{isArabic ? 'وثيقة الجامعة (PDF)' : 'University Paper'}</span>
+                    </Link>
+                  </div>
 
                   <button
                     onClick={() => {

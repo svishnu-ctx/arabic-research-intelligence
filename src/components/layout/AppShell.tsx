@@ -29,7 +29,8 @@ import {
   CheckCircle2,
   RefreshCw,
   FolderOpen,
-  Bot
+  Bot,
+  Award
 } from 'lucide-react';
 
 interface ProjectOption {
@@ -131,6 +132,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       label: isArabic ? 'الأطروحة ومناقشة التخرج' : 'Thesis & Dissertation',
       icon: GraduationCap,
       badge: 'Agent 4',
+    },
+    {
+      href: '/agents/paper-compiler',
+      label: isArabic ? 'مُنسّق وثيقة الأطروحة الرسمية' : 'University Paper Compiler',
+      icon: Award,
+      badge: 'Official',
     },
     {
       href: '/student/sandbox',

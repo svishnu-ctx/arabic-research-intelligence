@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useI18n } from '@/lib/i18n/context';
 import {
   GraduationCap,
@@ -17,7 +18,8 @@ import {
   Download,
   BookOpen,
   Bot,
-  Sliders
+  Sliders,
+  Award
 } from 'lucide-react';
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
 
@@ -145,8 +147,17 @@ export default function ThesisAgentPage() {
           </p>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="inline-flex rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-1 shadow-sm">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/agents/paper-compiler"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-md shadow-emerald-700/20 transition active:scale-95"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>{isArabic ? 'صياغة وثيقة الجامعة (PDF)' : 'Official University Paper (PDF)'}</span>
+          </Link>
+
+          {/* Tab Switcher */}
+          <div className="inline-flex rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-1 shadow-sm">
           <button
             onClick={() => setActiveTab('REVIEW')}
             className={`rounded-xl px-4 py-2 text-xs font-bold transition ${activeTab === 'REVIEW'
@@ -165,6 +176,7 @@ export default function ThesisAgentPage() {
           >
             {isArabic ? 'محاكاة لجنة الدفاع (Viva)' : 'Viva Defense Simulator'}
           </button>
+        </div>
         </div>
       </div>
 
