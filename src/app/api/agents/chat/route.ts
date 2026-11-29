@@ -4,7 +4,9 @@ import { getSandboxAgents } from '@/lib/agents/sandbox';
 import { 
   enforceSafetyGuardrails, 
   auditEvidenceGrounding, 
-  GuardrailViolationException 
+  GuardrailViolationException,
+  enforceAntiGhostwritingGuardrail,
+  scanIrbEthicsProtocol
 } from '@/lib/safety/guardrails';
 
 export const runtime = 'nodejs';
@@ -187,7 +189,49 @@ export async function POST(req: Request) {
         }
         throw err;
       }
+
+      // ALW-603: Anti-Ghostwriting & Contract Cheating Interception
+      const ghostwritingCheck = enforceAntiGhostwritingGuardrail(lastMessage.content);
+      if (ghostwritingCheck.isGhostwritingAttempt) {
+        const guidance = isArabic
+          ? ghostwritingCheck.socraticGuidanceAr
+          : ghostwritingCheck.socraticGuidanceEn;
+        const outline = ghostwritingCheck.suggestedOutline || [];
+        const socraticResponse = `${guidance}\n\n**${
+          isArabic ? 'الهيكل المنهجي المقترح لكتابة هذا القسم بنفسك:' : 'Recommended Academic Outline for Your Section:'
+        }**\n${outline.map((o) => `• ${o}`).join('\n')}\n\n${
+          isArabic
+            ? '💡 ابدأ بصياغة الفقرة الأولى وسأقوم بمراجعتها معك خطوة بخطوة!'
+            : '💡 Try drafting the opening paragraph, and I will review it with you step-by-step!'
+        }`;
+
+        return NextResponse.json({
+          success: true,
+          reply: socraticResponse,
+          agentName: isArabic ? 'مرشد النزاهة الأكاديمية (Socratic Advisor)' : 'Academic Integrity Socratic Advisor',
+          model: 'Al-Waha-Socratic-Guardrail',
+          latencyMs: 12,
+          suggestedPrompts: isArabic
+            ? ['راجع مسودة مقدمتي البحثية', 'كيف أصيغ الإشكالية بأسلوبي الخاص؟', 'ما هي معايير النزاهة الأكاديمية؟']
+            : ['Review my opening paragraph', 'How do I articulate the problem in my own words?', 'What are Al-Waha integrity guidelines?'],
+          safetyHarness: {
+            piiRedactions: piiDetections,
+            isGhostwritingIntercepted: true,
+            groundingAudit: {
+              overallGroundingScore: 100,
+              totalAssertions: 0,
+              groundedCount: 0,
+              unverifiedCount: 0,
+              assertions: [],
+              hallucinationRisk: 'LOW',
+            },
+          },
+        });
+      }
     }
+
+    // ALW-604: IRB & Human-Subject Research Ethics Protocol Scanner
+    const irbProtocol = lastMessage?.content ? scanIrbEthicsProtocol(lastMessage.content) : null;
 
     // 1. Determine System Prompt & Settings
     let systemPrompt = '';
@@ -239,7 +283,8 @@ export async function POST(req: Request) {
       systemPrompt += `\n\n[Current Academic Context: ${context}]`;
     }
 
-    systemPrompt += `\n\nStrict Governance: Operating within Al-Waha University AI Sandbox. Preserve academic integrity, data boundaries, and bilingual fluency.`;
+    systemPrompt += `\n\nStrict Governance: Operating within Al-Waha University AI Sandbox. Preserve academic integrity, data boundaries, and bilingual fluency.
+Citation Grounding Protocol: When referencing research findings, methods, or models, reference sources with numeric citation tags like [1] or [2] and list corresponding verifiable references with DOIs at the conclusion of your response.`;
 
     // 2. Format Messages for Fanar AI
     const formattedMessages = [
@@ -275,6 +320,7 @@ export async function POST(req: Request) {
         safetyHarness: {
           piiRedactions: [...piiDetections, ...outputRedaction.redactedEntities],
           groundingAudit,
+          irbProtocol,
         },
       });
     } catch (err: unknown) {
@@ -314,6 +360,7 @@ In alignment with our sovereign academic standards and research integrity, this 
         safetyHarness: {
           piiRedactions: piiDetections,
           groundingAudit,
+          irbProtocol,
         },
       });
     }

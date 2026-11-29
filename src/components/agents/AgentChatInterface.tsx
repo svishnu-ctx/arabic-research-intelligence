@@ -13,13 +13,17 @@ import {
   ShieldCheck,
   Download,
   Clock,
-  ArrowRight
+  ArrowRight,
+  ExternalLink,
+  BookOpen,
+  AlertTriangle
 } from 'lucide-react';
 
 interface GroundedCitationAssertion {
   statement: string;
   citationSource: string;
   doi?: string;
+  url?: string;
   pageOrParagraph?: string;
   cosineSimilarity: number;
   isGrounded: boolean;
@@ -27,6 +31,15 @@ interface GroundedCitationAssertion {
 }
 
 interface SafetyHarnessMeta {
+  isGhostwritingIntercepted?: boolean;
+  irbProtocol?: {
+    requiresIrbReview: boolean;
+    riskCategory: 'EXEMPT' | 'EXPEDITED' | 'FULL_IRB_REVIEW';
+    flaggedKeywords: string[];
+    ethicalComplianceNotesAr: string;
+    ethicalComplianceNotesEn: string;
+    statutoryStandard: string;
+  };
   piiRedactions?: {
     type: string;
     raw: string;
@@ -362,16 +375,52 @@ export default function AgentChatInterface({
                     </div>
                   )}
 
+                  {/* ALW-603 Anti-Ghostwriting Socratic Guidance Pill */}
+                  {m.meta?.safetyHarness?.isGhostwritingIntercepted && (
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                      <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <strong className="block font-bold">
+                          {isArabic ? 'توجيه سقراطي: درع النزاهة الأكاديمية (ALW-603)' : 'Socratic Guidance: Academic Integrity Shield'}
+                        </strong>
+                        <span className="opacity-90">
+                          {isArabic
+                            ? 'تم حظر الكتابة الآلية الكاملة نيابة عن الطالب لضمان الأصالة العلمية وتفعيل الإرشاد المنهجي.'
+                            : 'Automated ghostwriting intercepted to preserve scholarly authenticity. Guided outline provided.'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ALW-604 IRB Ethics Protocol Pill */}
+                  {m.meta?.safetyHarness?.irbProtocol?.requiresIrbReview && (
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-purple-50/90 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-[11px] text-purple-900 dark:text-purple-200 flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
+                      <div>
+                        <strong className="block font-bold">
+                          {isArabic
+                            ? `تنبيه حوكمة الأخلاقيات (IRB - ${m.meta.safetyHarness.irbProtocol.riskCategory}):`
+                            : `Ethics Governance Alert (IRB Category: ${m.meta.safetyHarness.irbProtocol.riskCategory}):`}
+                        </strong>
+                        <span className="opacity-90">
+                          {isArabic
+                            ? m.meta.safetyHarness.irbProtocol.ethicalComplianceNotesAr
+                            : m.meta.safetyHarness.irbProtocol.ethicalComplianceNotesEn}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
                   {/* ALW-602 Grounding & Hallucination Defense Badges */}
                   {m.meta?.safetyHarness?.groundingAudit && (
                     <div className="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/60 space-y-2">
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
                           <Sparkles className="w-3 h-3 text-emerald-600" />
-                          {isArabic ? 'تدقيق الإسناد المرجعي (ALW-602):' : 'Evidence Grounding Audit:'}
+                          {isArabic ? 'المصادر المعتمدة وتدقيق الإسناد (ALW-602):' : 'Verified Evidence & Grounding Audit:'}
                         </span>
                         <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                          {m.meta.safetyHarness.groundingAudit.overallGroundingScore}% Cosine Match
+                          {m.meta.safetyHarness.groundingAudit.overallGroundingScore}% Grounded
                         </span>
                       </div>
 
@@ -397,24 +446,51 @@ export default function AgentChatInterface({
                           </div>
                         ))}
 
-                      {/* Display verified citations */}
+                      {/* Display verified citations with Clickable Links */}
                       {m.meta.safetyHarness.groundingAudit.assertions
                         .filter((a) => a.isGrounded)
-                        .slice(0, 2)
-                        .map((assertion, aIdx) => (
-                          <div
-                            key={aIdx}
-                            className="p-1.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900 text-[10px] text-emerald-800 dark:text-emerald-300 flex items-center justify-between"
-                          >
-                            <div className="truncate max-w-[260px]">
-                              <span>📌 {assertion.citationSource}</span>
-                              {assertion.pageOrParagraph && <span className="opacity-70 ms-1">({assertion.pageOrParagraph})</span>}
+                        .slice(0, 3)
+                        .map((assertion, aIdx) => {
+                          const targetUrl =
+                            assertion.url || (assertion.doi ? `https://doi.org/${assertion.doi}` : null);
+                          return (
+                            <div
+                              key={aIdx}
+                              className="p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2"
+                            >
+                              <div className="truncate flex-1">
+                                <div className="flex items-center gap-1.5 font-medium truncate">
+                                  <span className="font-bold text-emerald-800 dark:text-emerald-300">
+                                    [{aIdx + 1}]
+                                  </span>
+                                  <span className="truncate">{assertion.citationSource}</span>
+                                </div>
+                                {assertion.pageOrParagraph && (
+                                  <div className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80 truncate">
+                                    {assertion.pageOrParagraph}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                {targetUrl && (
+                                  <a
+                                    href={targetUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold shadow-xs transition"
+                                  >
+                                    <span>DOI</span>
+                                    <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                )}
+                                <span className="font-mono text-[10px] font-bold text-emerald-800 dark:text-emerald-300 px-1.5 py-0.5 rounded bg-emerald-100/80 dark:bg-emerald-900/60">
+                                  {(assertion.cosineSimilarity * 100).toFixed(0)}%
+                                </span>
+                              </div>
                             </div>
-                            <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                              {(assertion.cosineSimilarity * 100).toFixed(0)}%
-                            </span>
-                          </div>
-                        ))}
+                          );
+                        })}
                     </div>
                   )}
                 </div>
