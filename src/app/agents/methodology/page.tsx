@@ -21,6 +21,8 @@ import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject } from '@/lib/server/storage';
 
 interface MethodologyAdvice {
+  addressedLimitation?: string;
+  methodologicalSolution?: string;
   researchDesign: string;
   justification: string;
   dataCollectionApproach: string;
@@ -39,6 +41,9 @@ export default function MethodologyAgentPage() {
 
   // Methodology form state
   const [topic, setTopic] = useState('The Impact of AI Chatbots on University Students');
+  const [targetLimitation, setTargetLimitation] = useState(
+    'Prior studies primarily focus on Western educational institutions and automated test scores, lacking in-depth qualitative inquiry into UAE students\' actual study habits, critical thinking, and ethical dilemmas.'
+  );
   const [researchType, setResearchType] = useState<'QUANTITATIVE' | 'QUALITATIVE' | 'MIXED'>('QUALITATIVE');
   const [researchObjectives, setResearchObjectives] = useState(
     '1. Investigate how students interact with AI study assistants.\n2. Evaluate perceptions of independent critical thinking and ethical compliance.'
@@ -60,6 +65,8 @@ export default function MethodologyAgentPage() {
     if (project.methodology && project.methodology.suggestedDesign) {
       const meth = project.methodology;
       setMethodologyAdvice({
+        addressedLimitation: (meth as any).addressedLimitation,
+        methodologicalSolution: (meth as any).methodologicalSolution,
         researchDesign: meth.suggestedDesign,
         justification: meth.justification,
         dataCollectionApproach: meth.dataCollection,
@@ -92,6 +99,7 @@ export default function MethodologyAgentPage() {
         body: JSON.stringify({
           projectId: activeProject?.id,
           topic,
+          targetLimitation,
           researchType,
           objectives: researchObjectives.split('\n').filter(Boolean),
           academicLevel: 'MASTERS',
@@ -206,6 +214,35 @@ export default function MethodologyAgentPage() {
                   />
                 </div>
 
+                {/* Target Limitation / Gap from Prior Literature */}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      {isArabic ? '🎯 القصور أو الفجوة في الأوراق السابقة (Limitation to Solve)' : '🎯 Target Literature Limitation / Gap to Solve'}
+                    </label>
+                    <span className="text-[10px] text-purple-600 dark:text-purple-400 font-medium">
+                      {isArabic ? 'جوهر المنهجية كحل' : 'Methodology as Solution'}
+                    </span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    required
+                    value={targetLimitation}
+                    onChange={(e) => setTargetLimitation(e.target.value)}
+                    placeholder={
+                      isArabic
+                        ? 'مثال: الدراسات السابقة اعتمدت على استبيانات عامة ولم تبحث في تجربة طلبة الجامعات في الإمارات نوعياً...'
+                        : 'e.g., Prior studies only measured test scores and lacked qualitative depth in UAE higher education contexts...'
+                    }
+                    className="mt-1 block w-full rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50/30 dark:bg-purple-950/20 p-2.5 text-xs text-slate-900 dark:text-white focus:border-purple-600 focus:outline-none"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    {isArabic
+                      ? 'المنهجية هي الحل العلمي والإجرائي المباشر لتخطي هذا القصور في الأدبيات السابقة.'
+                      : 'Your methodology is designed as the operational scientific solution resolving this exact gap.'}
+                  </p>
+                </div>
+
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     {isArabic ? 'النمط المنهجي للدراسة' : 'Methodological Approach'}
@@ -295,6 +332,32 @@ export default function MethodologyAgentPage() {
           <div className="lg:col-span-7 space-y-4">
             {methodologyAdvice ? (
               <div className="rounded-3xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-5 animate-in fade-in">
+                {/* 1. Addressed Literature Limitation Banner */}
+                {methodologyAdvice.addressedLimitation && (
+                  <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 p-4">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center gap-1.5 mb-1">
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      {isArabic ? '🎯 القصور في الدراسات السابقة الذي يعالجه هذا البحث' : '🎯 Addressed Literature Limitation / Gap'}
+                    </span>
+                    <p className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed font-medium">
+                      {methodologyAdvice.addressedLimitation}
+                    </p>
+                  </div>
+                )}
+
+                {/* 2. Proposed Methodological Solution Banner */}
+                {methodologyAdvice.methodologicalSolution && (
+                  <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 p-4">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 mb-1">
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      {isArabic ? '💡 الحل المنهجي المقترح والتطبيق العملي' : '💡 Proposed Methodological Solution & Scientific Approach'}
+                    </span>
+                    <p className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed font-medium">
+                      {methodologyAdvice.methodologicalSolution}
+                    </p>
+                  </div>
+                )}
+
                 <div className="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center justify-between">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300">

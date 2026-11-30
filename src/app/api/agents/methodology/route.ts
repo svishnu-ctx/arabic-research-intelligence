@@ -16,6 +16,7 @@ export async function POST(req: NextRequest) {
         ? 'Qualitative'
         : 'Mixed-Methods';
     const level = body.level || body.academicLevel || 'Masters';
+    const targetLimitation = body.targetLimitation || body.paperLimitation || body.limitation;
     const questions = body.questions;
     const objectives = body.objectives;
     const projectId = body.projectId;
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
       topic,
       researchType,
       level,
+      targetLimitation,
       questions,
       objectives,
       language: language === 'ar' ? 'ar' : 'en',

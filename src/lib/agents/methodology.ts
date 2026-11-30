@@ -2,24 +2,26 @@ import { fanarAdapter, FanarChatMessage } from '@/lib/fanar/adapter';
 import { StoredMethodology, StoredDatasetAnalysis } from '@/lib/server/storage';
 
 const METHODOLOGY_SYSTEM_PROMPT = `
-You are the "Academic Research Methodology & Data Analysis Advisor" at Al-Waha University, powered by Fanar AI (QCRI).
-Your mission: Assist researchers in designing rigorous, tailored academic research architectures matching their specific topic and academic level.
+You are the "Academic Research Methodology & Problem-Solution Architect" at Al-Waha University, powered by Fanar AI (QCRI).
+Your mission: Formulate a rigorous, concrete academic methodology that acts as the operational SOLUTION to address an identified limitation or research gap in prior scholarly literature.
 
-Strict Rules:
-1. Provide practical, high-caliber academic methodology guidance tailored to the topic and UAE / Al-Waha University context.
+Strict Guidelines:
+1. Treat the methodology as the concrete scientific procedure designed to overcome the stated limitation in previous papers.
 2. Return a valid JSON object only, adhering strictly to this schema:
 {
-  "suggestedDesign": "Specific design title and classification",
-  "researchDesign": "Specific design title and classification",
-  "justification": "Detailed academic justification for choosing this design for this specific topic",
-  "dataCollection": "Comprehensive data collection approach",
-  "dataCollectionApproach": "Comprehensive data collection approach",
-  "samplingStrategy": "Target population, sampling technique, and recommended sample size",
+  "addressedLimitation": "Clear statement of the specific limitation or gap in existing literature that this methodology targets",
+  "methodologicalSolution": "Detailed explanation of how this proposed methodology solves and investigates that limitation",
+  "suggestedDesign": "Specific design classification (e.g. Qualitative Exploratory Thematic Inquiry, Quasi-Experimental, etc.)",
+  "researchDesign": "Specific design classification",
+  "justification": "Scholarly rationale justifying why this methodological solution is the most appropriate approach",
+  "dataCollection": "Data collection approach and fieldwork protocol",
+  "dataCollectionApproach": "Data collection approach and fieldwork protocol",
+  "samplingStrategy": "Target participant cohort, sampling criteria, and sample size rationale",
   "instruments": ["Instrument 1", "Instrument 2"],
   "analysisPlan": ["Analysis step 1", "Analysis step 2", "Analysis step 3"],
   "dataAnalysisPlan": ["Analysis step 1", "Analysis step 2", "Analysis step 3"],
-  "limitations": ["Methodological limitation 1", "Limitation 2"],
-  "ethicalConsiderations": ["IRB ethical compliance", "Participant confidentiality"]
+  "limitations": ["Methodological boundary 1", "Boundary 2"],
+  "ethicalConsiderations": ["IRB ethical compliance", "Participant consent under UAE Federal Decree-Law No. 45/2021"]
 }
 `;
 
@@ -27,25 +29,32 @@ export async function generateMethodologyPlan(params: {
   topic: string;
   researchType: 'Quantitative' | 'Qualitative' | 'Mixed-Methods';
   level: string;
+  targetLimitation?: string;
   questions?: string[];
   objectives?: string[];
   language?: 'ar' | 'en';
 }): Promise<StoredMethodology & {
+  addressedLimitation: string;
+  methodologicalSolution: string;
   researchDesign: string;
   dataCollectionApproach: string;
   dataAnalysisPlan: string[];
 }> {
   const isArabic = params.language === 'ar';
+  const cleanLimitation = params.targetLimitation?.trim() || (isArabic
+    ? 'محدودية الدراسات السابقة في توفير أدلة نوعية وتجريبية معمقة تأخذ في الحسبان السياق المؤسسي والأخلاقي المحلي.'
+    : 'Prior studies suffer from limited qualitative empirical depth and lack contextual adaptation to institutional and local regulatory realities.');
 
   const userPrompt = `
-Topic: ${params.topic}
-Research Type: ${params.researchType}
+Research Topic: ${params.topic}
+Target Limitation / Research Gap from Prior Papers: ${cleanLimitation}
+Methodological Paradigm: ${params.researchType}
 Academic Level: ${params.level}
-Research Objectives: ${params.objectives?.join(' | ') || 'Evaluate technical performance and impact'}
-${isArabic ? 'STRICT LANGUAGE DIRECTIVE: You MUST generate all methodology components, design, justification, sampling, and analysis steps strictly in formal Modern Standard Arabic (العربية الفصحى المعاصرة). Do NOT output English.' : 'STRICT LANGUAGE DIRECTIVE: You MUST generate all methodology components, design, justification, sampling, and analysis steps strictly in formal Academic English. Do NOT output Arabic.'}
+Research Objectives: ${params.objectives?.join(' | ') || 'Empirically investigate the phenomenon and address stated limitations'}
+${isArabic ? 'STRICT LANGUAGE DIRECTIVE: You MUST generate all methodology components, the addressed limitation, the methodological solution, sampling, and analysis steps strictly in formal Modern Standard Arabic (العربية الفصحى المعاصرة). Do NOT output English.' : 'STRICT LANGUAGE DIRECTIVE: You MUST generate all methodology components, the addressed limitation, the methodological solution, sampling, and analysis steps strictly in formal Academic English. Do NOT output Arabic.'}
 Language: ${isArabic ? 'Modern Standard Arabic (العربية الفصحى الأكاديمية)' : 'Academic English'}
 
-Formulate a rigorous, fully tailored methodology plan for this research project as valid JSON.
+Formulate a rigorous methodology plan explaining how this approach serves as the scientific solution to overcome the stated limitation. Return as valid JSON.
 `;
 
   const messages: FanarChatMessage[] = [
@@ -116,8 +125,15 @@ Formulate a rigorous, fully tailored methodology plan for this research project 
       const rawEthics = parsed.ethicalConsiderations || [];
       const ethicalConsiderations = Array.isArray(rawEthics) ? rawEthics : [rawEthics].filter(Boolean);
 
+      const addressedLimitation = parsed.addressedLimitation || cleanLimitation;
+      const methodologicalSolution = parsed.methodologicalSolution || (isArabic
+        ? `تعتمد هذه الدراسة على تصميم منهجي يجمع بين جمع البيانات الميدانية والتحليل المتعمق لتجاوز فجوة الدراسات السابقة وتقديم نتائج قابلة للتطبيق في سياق جامعة الواحة.`
+        : `This investigation operationalizes a structured methodological framework directly overcoming prior limitations through contextualized empirical sampling and in-depth qualitative triangulation.`);
+
       return {
         researchType: params.researchType,
+        addressedLimitation,
+        methodologicalSolution,
         suggestedDesign: design,
         researchDesign: design,
         justification,
@@ -142,23 +158,27 @@ Formulate a rigorous, fully tailored methodology plan for this research project 
   const isQuantitative = params.researchType === 'Quantitative';
 
   const fallbackDesign = isArabic
-    ? `تصميم بحثي ${isQuantitative ? 'تجريبي ووصفي كمي' : isQualitative ? 'نوعي استكشافي وتحليل موضوعي' : 'مختلط متزامن'} لدراسة: ${cleanTopic}`
-    : `${params.researchType} ${isQualitative ? 'Thematic & Phenomenological' : isQuantitative ? 'Empirical & Comparative' : 'Convergent Mixed-Methods'} Design for: ${cleanTopic}`;
+    ? `تصميم بحثي ${isQuantitative ? 'تجريبي ووصفي كمي' : isQualitative ? 'نوعي استكشافي وتحليل موضوعي' : 'مختلط متزامن'} لحل فجوة: ${cleanTopic}`
+    : `${params.researchType} ${isQualitative ? 'Thematic & Phenomenological' : isQuantitative ? 'Empirical & Comparative' : 'Convergent Mixed-Methods'} Solution Architecture for: ${cleanTopic}`;
+
+  const defaultSolution = isArabic
+    ? `معالجة قصور الدراسات السابقة عبر تطبيق منهجية ميدانية متكاملة تجمع بين المقابلات المعمقة مع أصحاب المصلحة وتطبيق بروتوكول تحليلي يراعي البيئة المؤسسية والأخلاقية.`
+    : `Directly resolving the identified literature limitation through a targeted empirical methodology combining stakeholder engagement with rigorous thematic triangulation tailored to institutional settings.`;
 
   const defaultAnalysis = isArabic
     ? (isQualitative
       ? ['الترميز الموضوعي الاستقرائي لمقابلات المشاركين وفق بروتوكول براون وكلارك', 'تحليل المحتوى الدلالي وتحديد الأنماط المشتركة', 'التحقق من ثبات الترميز عبر مراجعين مستقلين']
-      : ['التحليل الإحصائي الوصفي ومقاييس النزعة المركزية والتشتت', 'اختبار الفرضيات الإحصائية ونمذجة المتغيرات المؤثرة', 'تقييم موثوقية المقاييس وثباتها الداخلي'])
+      : ['التحليل الإحصائي الوصفي ومقاييس النزعة المركزية والتشتت', 'اختبار الفروق والدلالات الإحصائية ونمذجة المتغيرات المؤثرة', 'تقييم موثوقية المقاييس وثباتها الداخلي'])
     : (isQualitative
       ? ['Inductive thematic coding of qualitative interview transcripts', 'Content analysis and cross-participant thematic triangulation', 'Inter-coder reliability validation across independent qualitative raters']
       : ['Descriptive statistical profiling of primary variables', 'Inferential hypothesis testing and multivariate regression modeling', 'Reliability and validity diagnostics across measured instruments']);
 
   const defaultDataCollection = isArabic
     ? (isQualitative
-      ? `إجراء مقابلات نصف مهيكلة ومجموعات تركيز معمقة مع عينة من المختصين والطلبة حول "${cleanTopic}".`
+      ? `إجراء مقابلات نصف مهيكلة ومجموعات تركيز معمقة مع عينة من المختصين والطلبة للتحقق من حلول "${cleanTopic}".`
       : `توزيع استبانات رقمية مقننة وجمع قياسات ميدانية مرتبطة بـ "${cleanTopic}".`)
     : (isQualitative
-      ? `Semi-structured qualitative interviews, focus group transcripts, and observational notes focused on "${cleanTopic}".`
+      ? `Semi-structured qualitative interviews, focus group transcripts, and observational notes focused on resolving "${cleanTopic}".`
       : `Standardized digital survey instruments and empirical observational metrics assessing "${cleanTopic}".`);
 
   const defaultSampling = isArabic
@@ -175,11 +195,13 @@ Formulate a rigorous, fully tailored methodology plan for this research project 
 
   return {
     researchType: params.researchType,
+    addressedLimitation: cleanLimitation,
+    methodologicalSolution: defaultSolution,
     suggestedDesign: fallbackDesign,
     researchDesign: fallbackDesign,
     justification: isArabic
-      ? `يوفر هذا التصميم المنهجي إطاراً رصيناً لدراسة "${cleanTopic}" والتحقق من التساؤلات البحثية بدقة وفق معايير جامعة الواحة.`
-      : `Provides a rigorous methodological foundation to explore "${cleanTopic}" and evaluate research questions according to Al-Waha University academic standards.`,
+      ? `يوفر هذا التصميم المنهجي إطاراً رصيناً لمعالجة الفجوة البحثية في "${cleanTopic}" والتحقق من التساؤلات بدقة وفق معايير جامعة الواحة.`
+      : `Provides a targeted methodological framework resolving the research gap in "${cleanTopic}" according to Al-Waha University academic standards.`,
     dataCollection: defaultDataCollection,
     dataCollectionApproach: defaultDataCollection,
     samplingStrategy: defaultSampling,
