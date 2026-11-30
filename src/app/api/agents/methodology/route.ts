@@ -39,7 +39,11 @@ export async function POST(req: NextRequest) {
     });
 
     if (projectId) {
-      ServerStorage.saveMethodology(projectId, methodology);
+      try {
+        ServerStorage.saveMethodology(projectId, methodology);
+      } catch (storageErr) {
+        console.warn('Non-fatal methodology storage warning:', storageErr);
+      }
     }
 
     return NextResponse.json({

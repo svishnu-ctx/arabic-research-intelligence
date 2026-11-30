@@ -315,17 +315,71 @@ export class ServerStorage {
   }
 
   public static updateProject(id: string, updates: Partial<StoredProject>): StoredProject {
-    const existing = memoryProjects.get(id);
-    if (!existing) throw new Error('Project not found');
-
+    const existing = this.getOrCreateProject(id, updates.title);
     const updated = {
       ...existing,
       ...updates,
       updatedAt: new Date().toISOString(),
     };
 
-    memoryProjects.set(id, updated);
+    memoryProjects.set(existing.id, updated);
     return updated;
+  }
+
+  public static getOrCreateProject(projectId?: string, fallbackTitle?: string): StoredProject {
+    if (projectId) {
+      const existing = memoryProjects.get(projectId);
+      if (existing) return existing;
+    }
+
+    // Check if we have any default project in memory
+    const first = Array.from(memoryProjects.values())[0];
+    if (first && !projectId) return first;
+
+    // Create a new project dynamically
+    const id = projectId || `proj_${Date.now()}`;
+    const newProj: StoredProject = {
+      id,
+      studentId: MOCK_STUDENT_PROFILE.id,
+      title: fallbackTitle || 'Academic Research Project',
+      researchField: 'Artificial Intelligence & Computing',
+      academicLevel: 'Masters',
+      description: fallbackTitle || 'Academic research inquiry at Al-Waha University',
+      completionProgress: 20,
+      dataClassification: 'Restricted',
+      encryptionAtRest: true,
+      exportRestricted: true,
+      auditLogs: [
+        {
+          id: `aud_${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          action: 'Project Auto-Initialized',
+          actor: MOCK_STUDENT_PROFILE.fullName,
+          details: 'Initialized project context for AI agent collaboration.',
+          status: 'Allowed',
+        }
+      ],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      publications: [],
+      datasets: [],
+      chapters: [
+        {
+          id: `chap_${Date.now()}_1`,
+          chapterNumber: 1,
+          title: 'Chapter 1: Introduction and Problem Formulation',
+          content: '',
+          wordCount: 0,
+          version: 1,
+          updatedAt: new Date().toISOString(),
+          reviews: []
+        }
+      ],
+      defenseQuestions: []
+    };
+
+    memoryProjects.set(id, newProj);
+    return newProj;
   }
 
   public static deleteProject(id: string): boolean {
@@ -333,28 +387,28 @@ export class ServerStorage {
   }
 
   public static saveProposal(projectId: string, proposal: StoredProposal): StoredProject {
-    const proj = this.getProject(projectId);
-    if (!proj) throw new Error('Project not found');
+    const proj = this.getOrCreateProject(projectId, proposal.title);
     proj.proposal = proposal;
+    if (proposal.title && (!proj.title || proj.title === 'Academic Research Project')) {
+      proj.title = proposal.title;
+    }
     proj.completionProgress = Math.max(proj.completionProgress, 35);
     proj.updatedAt = new Date().toISOString();
-    memoryProjects.set(projectId, proj);
+    memoryProjects.set(proj.id, proj);
     return proj;
   }
 
   public static saveMethodology(projectId: string, methodology: StoredMethodology): StoredProject {
-    const proj = this.getProject(projectId);
-    if (!proj) throw new Error('Project not found');
+    const proj = this.getOrCreateProject(projectId);
     proj.methodology = methodology;
     proj.completionProgress = Math.max(proj.completionProgress, 60);
     proj.updatedAt = new Date().toISOString();
-    memoryProjects.set(projectId, proj);
+    memoryProjects.set(proj.id, proj);
     return proj;
   }
 
   public static savePublications(projectId: string, publications: StoredPublication[]): StoredProject {
-    const proj = this.getProject(projectId);
-    if (!proj) throw new Error('Project not found');
+    const proj = this.getOrCreateProject(projectId);
     
     // Merge publications without duplicates by DOI or title
     const existingMap = new Map(proj.publications.map(p => [p.doi || p.title.toLowerCase(), p]));
@@ -364,13 +418,12 @@ export class ServerStorage {
     proj.publications = Array.from(existingMap.values());
     proj.completionProgress = Math.max(proj.completionProgress, 50);
     proj.updatedAt = new Date().toISOString();
-    memoryProjects.set(projectId, proj);
+    memoryProjects.set(proj.id, proj);
     return proj;
   }
 
   public static addPublication(projectId: string, pub: Omit<StoredPublication, 'id' | 'savedAt'>): StoredProject {
-    const proj = this.getProject(projectId);
-    if (!proj) throw new Error('Project not found');
+    const proj = this.getOrCreateProject(projectId);
 
     const newPub: StoredPublication = {
       ...pub,
@@ -381,24 +434,21 @@ export class ServerStorage {
     proj.publications.unshift(newPub);
     proj.completionProgress = Math.max(proj.completionProgress, 45);
     proj.updatedAt = new Date().toISOString();
-    memoryProjects.set(projectId, proj);
+    memoryProjects.set(proj.id, proj);
     return proj;
   }
 
   public static addDatasetAnalysis(projectId: string, analysis: StoredDatasetAnalysis): StoredProject {
-    const proj = this.getProject(projectId);
-    if (!proj) throw new Error('Project not found');
-
+    const proj = this.getOrCreateProject(projectId);
     proj.datasets.unshift(analysis);
     proj.completionProgress = Math.max(proj.completionProgress, 75);
     proj.updatedAt = new Date().toISOString();
-    memoryProjects.set(projectId, proj);
+    memoryProjects.set(proj.id, proj);
     return proj;
   }
 
   public static updateChapter(projectId: string, chapterId: string, content: string, title?: string): StoredProject {
-    const proj = this.getProject(projectId);
-    if (!proj) throw new Error('Project not found');
+    const proj = this.getOrCreateProject(projectId);
 
     const chap = proj.chapters.find((c) => c.id === chapterId);
     if (chap) {
@@ -422,13 +472,12 @@ export class ServerStorage {
 
     proj.completionProgress = Math.max(proj.completionProgress, 85);
     proj.updatedAt = new Date().toISOString();
-    memoryProjects.set(projectId, proj);
+    memoryProjects.set(proj.id, proj);
     return proj;
   }
 
   public static addChapterReview(projectId: string, chapterId: string, feedback: string, suggestions: string[]): StoredProject {
-    const proj = this.getProject(projectId);
-    if (!proj) throw new Error('Project not found');
+    const proj = this.getOrCreateProject(projectId);
 
     const chap = proj.chapters.find((c) => c.id === chapterId);
     if (chap) {
@@ -440,17 +489,16 @@ export class ServerStorage {
     }
 
     proj.updatedAt = new Date().toISOString();
-    memoryProjects.set(projectId, proj);
+    memoryProjects.set(proj.id, proj);
     return proj;
   }
 
   public static setDefenseQuestions(projectId: string, questions: string[]): StoredProject {
-    const proj = this.getProject(projectId);
-    if (!proj) throw new Error('Project not found');
+    const proj = this.getOrCreateProject(projectId);
     proj.defenseQuestions = questions;
     proj.completionProgress = Math.max(proj.completionProgress, 95);
     proj.updatedAt = new Date().toISOString();
-    memoryProjects.set(projectId, proj);
+    memoryProjects.set(proj.id, proj);
     return proj;
   }
 

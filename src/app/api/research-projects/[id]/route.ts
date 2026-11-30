@@ -6,11 +6,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const project = ServerStorage.getProject(id);
-  if (!project) {
-    return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 });
-  }
-
+  const project = ServerStorage.getOrCreateProject(id);
   return NextResponse.json({ success: true, project });
 }
 

@@ -30,7 +30,11 @@ export async function POST(req: NextRequest) {
     });
 
     if (projectId) {
-      ServerStorage.saveProposal(projectId, proposal);
+      try {
+        ServerStorage.saveProposal(projectId, proposal);
+      } catch (storageErr) {
+        console.warn('Non-fatal proposal storage warning:', storageErr);
+      }
     }
 
     return NextResponse.json({

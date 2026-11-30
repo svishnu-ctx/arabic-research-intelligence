@@ -29,7 +29,11 @@ export async function POST(req: NextRequest) {
     });
 
     if (projectId && chapterId) {
-      ServerStorage.addChapterReview(projectId, chapterId, review.critique, review.suggestions);
+      try {
+        ServerStorage.addChapterReview(projectId, chapterId, review.critique, review.suggestions);
+      } catch (storageErr) {
+        console.warn('Non-fatal thesis review storage warning:', storageErr);
+      }
     }
 
     return NextResponse.json({
