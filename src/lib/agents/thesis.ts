@@ -142,21 +142,22 @@ Critique this chapter thoroughly. Return your academic assessment as valid JSON.
     console.warn('Fanar thesis critique JSON parse fallback:', err);
   }
 
-  // Fallback
+  // Fallback strictly tailored to the chapter title and context
+  const targetTitle = params.chapterTitle.trim() || 'Thesis Chapter';
   const defaultCritique = isArabic
-    ? 'تُظهر المسودة رصانة علمية جيدة في معالجة مشكلة البحث ونمذجتها رياضياً، مع توصية بتدعيم مناقشة النتائج وربطها بالظروف المناخية المحلية لدولة الإمارات.'
-    : 'The draft demonstrates rigorous conceptual framing and technical formulation. To maximize publication readiness, enhance empirical validation against physical testbeds.';
+    ? `تُظهر المسودة الخاصة بـ "${targetTitle}" رصانة علمية متماسكة في استعراض الأفكار وصياغة الحجج الأكاديمية، مع توصية بتدعيم مناقشة النتائج وربطها بالأدبيات السابقة الموثقة.`
+    : `The draft for "${targetTitle}" demonstrates sound scholarly formulation and logical structure. To maximize defense readiness, deepen the critical discussion and strengthen the empirical alignment with foundational literature.`;
 
   const defaultRevisions = isArabic
     ? [
-        'توضيح مبررات اختيار معلمات النموذج الرياضي في درجات الحرارة المرتفعة.',
-        'إضافة فقرة مقارنة نقدية تبرز الفروق المنهجية بين هذا النموذج والدراسات السابقة.',
-        'التأكد من اكتمال عناصر التوثيق الببليوغرافي لكافة المراجع المذكورة.'
+        `تعميق مناقشة النتائج وربطها بالفرضيات المطروحة في سياق "${targetTitle}".`,
+        'إضافة فقرة نقدية مقارنة تبرز الفروق المنهجية وتمايز هذا البحث عن الدراسات السابقة.',
+        'التأكد من اكتمال عناصر التوثيق الببليوغرافي لكافة المراجع المذكورة وفق أسلوب APA 7th.'
       ]
     : [
-        'Detail the empirical calibration of temperature degradation penalty matrices.',
-        'Include an explicit sensitivity analysis for solar intermittency swings.',
-        'Reconcile citation formatting across all referenced microgrid benchmarks.'
+        `Expand the critical discussion linking empirical observations directly to the core objectives of "${targetTitle}".`,
+        'Incorporate a comparative synthesis highlighting methodological strengths versus prior benchmark literature.',
+        'Ensure full APA 7th citation formatting and verify all active DOI references across the chapter.'
       ];
 
   return {

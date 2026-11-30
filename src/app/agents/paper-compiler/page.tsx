@@ -74,7 +74,10 @@ export default function UniversityPaperCompilerPage() {
           if (data.student) {
             setStudent(data.student);
           }
-          const defaultProj = data.projects.find((p: StoredProject) => p.id === 'proj_ai_alwaha_01') || data.projects[0];
+          const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
+          const defaultProj = (savedId && data.projects.find((p: StoredProject) => p.id === savedId))
+            || data.projects.find((p: StoredProject) => p.id === 'proj_ai_alwaha_01')
+            || data.projects[0];
           setSelectedProjectId(defaultProj.id);
           setActiveProject(defaultProj);
         }

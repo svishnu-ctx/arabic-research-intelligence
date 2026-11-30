@@ -22,6 +22,8 @@ import {
   Award
 } from 'lucide-react';
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
+import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
+import { StoredProject } from '@/lib/server/storage';
 
 interface ThesisReviewResult {
   overallAssessment: string;
@@ -43,25 +45,40 @@ export default function ThesisAgentPage() {
   const { language, direction } = useI18n();
   const isArabic = language === 'ar';
 
+  const [activeProject, setActiveProject] = useState<StoredProject | null>(null);
   const [activeTab, setActiveTab] = useState<'REVIEW' | 'DEFENSE'>('REVIEW');
   const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
 
   // Chapter Review Form
-  const [chapterTitle, setChapterTitle] = useState('Chapter 3: Methodology and Microgrid Architecture');
-  const [chapterType, setChapterType] = useState('METHODOLOGY');
+  const [chapterTitle, setChapterTitle] = useState('Chapter 1: Introduction and Problem Formulation');
+  const [chapterType, setChapterType] = useState('INTRODUCTION');
   const [chapterText, setChapterText] = useState(
-    `This research presents an adaptive deep reinforcement learning framework for energy management in UAE microgrids. The system models solar irradiance from Al-Waha University weather stations using an ensemble Markov decision process. Battery storage constraints are evaluated under ambient temperatures exceeding 45°C. However, previous studies (Al-Maktoum et al., 2023) lacked empirical high-temperature degradation modeling, which our simulation addresses through state-space temperature penalty matrices.`
+    `This research investigates the adoption, pedagogical value, and academic integrity safeguards of deploying generative AI assistants within university classrooms and research laboratories. The accelerating capabilities of large language models offer unprecedented opportunities for personalized scaffolding, literature discovery, and synthesis. However, institutional stakeholders face critical challenges regarding data privacy, over-reliance, and contract cheating. To address these tensions, this inquiry establishes an empirical framework evaluated across faculty and graduate student cohorts.`
   );
   const [isReviewing, setIsReviewing] = useState(false);
   const [reviewResult, setReviewResult] = useState<ThesisReviewResult | null>(null);
 
   // Viva Defense Form
   const [thesisTitle, setThesisTitle] = useState(
-    'Optimizing Renewable Energy Microgrids in the UAE using Deep Reinforcement Learning'
+    'The Impact of AI Chatbots on University Students\' Learning Outcomes and Academic Integrity'
   );
   const [isSimulatingDefense, setIsSimulatingDefense] = useState(false);
   const [defenseQuestions, setDefenseQuestions] = useState<DefenseQuestion[]>([]);
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
+
+  const handleProjectSelect = (project: StoredProject) => {
+    setActiveProject(project);
+    if (project.title) {
+      setThesisTitle(project.title);
+    }
+    if (project.chapters && project.chapters.length > 0) {
+      const firstChap = project.chapters[0];
+      setChapterTitle(firstChap.title || 'Chapter 1: Introduction');
+      if (firstChap.content && firstChap.content.length > 20) {
+        setChapterText(firstChap.content);
+      }
+    }
+  };
 
   React.useEffect(() => {
     setTargetLanguage(isArabic ? 'ar' : 'en');
@@ -80,6 +97,7 @@ export default function ThesisAgentPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          projectId: activeProject?.id,
           chapterTitle,
           chapterType,
           content: chapterText,
@@ -110,8 +128,9 @@ export default function ThesisAgentPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          projectId: activeProject?.id,
           thesisTitle,
-          methodologySummary: 'Deep Reinforcement Learning trained on Al-Waha University meteorological dataset',
+          methodologySummary: activeProject?.methodology?.suggestedDesign || 'Empirical and qualitative evaluation across academic cohorts',
           academicLevel: 'MASTERS',
           language: targetLanguage,
         }),
@@ -130,6 +149,9 @@ export default function ThesisAgentPage() {
 
   return (
     <div className="space-y-6" dir={direction}>
+      {/* Active Project Banner */}
+      <ActiveProjectBanner onProjectSelect={handleProjectSelect} />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

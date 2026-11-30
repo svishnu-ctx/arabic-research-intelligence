@@ -96,14 +96,30 @@ ${params.language === 'en' ? 'STRICT LANGUAGE DIRECTIVE: You MUST generate all J
     title: params.idea.slice(0, 80),
     background: result.content.slice(0, 300),
     problemStatement: result.content,
-    objectives: ['تحليل المشكلة البحثية وتحديد الفجوات', 'تطبيق منهجية علمية رصينة'],
-    questions: ['ما هي العوامل المؤثرة في الظاهرة المدروسة؟'],
-    researchQuestions: ['ما هي العوامل المؤثرة في الظاهرة المدروسة؟'],
-    hypotheses: ['توجد علاقة ارتباطية إيجابية ذات دلالة إحصائية بين المتغيرات'],
-    scopeAndLimitations: 'جامعة الواحة والمؤسسات الأكاديمية المماثلة.',
-    expectedContribution: 'إثراء المكتبة العلمية بأدلة تجريبية حديثة.',
-    potentialContributions: ['إثراء المكتبة العلمية بأدلة تجريبية حديثة.'],
-    suggestedNextSteps: 'الانتقال إلى مرحلة مسح الأدبيات واستخراج المراجع المعتمدة.',
+    objectives: params.language === 'en'
+      ? [`Analyze the foundational dynamics of ${params.idea.slice(0, 40)}`, 'Formulate a qualitative and empirical evaluation framework', 'Identify key institutional recommendations for Al-Waha University']
+      : ['تحليل المشكلة البحثية وتحديد الفجوات', 'تطبيق منهجية علمية رصينة', 'تقديم توصيات مؤسسية رائدة لجامعة الواحة'],
+    questions: params.language === 'en'
+      ? ['What are the primary factors influencing the investigated phenomenon?', 'How can institutional policy optimize student and researcher outcomes?']
+      : ['ما هي العوامل الأساسية المؤثرة في الظاهرة المدروسة؟', 'كيف يمكن للسياسات المؤسسية تحسين مخرجات الطلبة والباحثين؟'],
+    researchQuestions: params.language === 'en'
+      ? ['What are the primary factors influencing the investigated phenomenon?', 'How can institutional policy optimize student and researcher outcomes?']
+      : ['ما هي العوامل الأساسية المؤثرة في الظاهرة المدروسة؟', 'كيف يمكن للسياسات المؤسسية تحسين مخرجات الطلبة والباحثين؟'],
+    hypotheses: params.language === 'en'
+      ? ['There is a positive and statistically significant relationship between the structured framework and academic outcomes.']
+      : ['توجد علاقة ارتباطية إيجابية ذات دلالة إحصائية بين المتغيرات المدروسة والمخرجات الأكاديمية.'],
+    scopeAndLimitations: params.language === 'en'
+      ? 'Focused on Al-Waha University graduate researchers and relevant institutional stakeholders.'
+      : 'نطاق مجتمع الدراسة بجامعة الواحة والمؤسسات الأكاديمية الشريكة في دولة الإمارات.',
+    expectedContribution: params.language === 'en'
+      ? 'An empirically validated framework addressing the articulated research problem with policy recommendations.'
+      : 'إثراء المكتبة العلمية بأدلة تجريبية حديثة وتوصيات سياساتية معتمدة.',
+    potentialContributions: params.language === 'en'
+      ? ['An empirically validated framework addressing the articulated research problem with policy recommendations.']
+      : ['إثراء المكتبة العلمية بأدلة تجريبية حديثة وتوصيات سياساتية معتمدة.'],
+    suggestedNextSteps: params.language === 'en'
+      ? 'Proceed to comprehensive literature synthesis and verified DOI citation indexing.'
+      : 'الانتقال إلى مرحلة مسح الأدبيات واستخراج المراجع المعتمدة.',
     updatedAt: new Date().toISOString()
   } as any;
 }

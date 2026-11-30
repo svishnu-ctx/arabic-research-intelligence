@@ -23,6 +23,8 @@ import {
   MessageSquare
 } from 'lucide-react';
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
+import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
+import { StoredProject } from '@/lib/server/storage';
 
 interface Publication {
   id: string;
@@ -58,10 +60,32 @@ export default function LiteratureAgentPage() {
   const { language, direction } = useI18n();
   const isArabic = language === 'ar';
 
-  const [query, setQuery] = useState('renewable energy microgrid machine learning UAE');
+  const [activeProject, setActiveProject] = useState<StoredProject | null>(null);
+  const [query, setQuery] = useState('AI chatbots in higher education student learning');
   const [isSearching, setIsSearching] = useState(false);
   const [publications, setPublications] = useState<Publication[]>([]);
   const [selectedPapers, setSelectedPapers] = useState<Publication[]>([]);
+
+  const handleProjectSelect = (project: StoredProject) => {
+    setActiveProject(project);
+    if (project.title) {
+      setQuery(project.title);
+    }
+    if (project.publications && project.publications.length > 0) {
+      const mapped = project.publications.map(p => ({
+        id: p.id,
+        title: p.title,
+        authors: p.authors,
+        year: p.year,
+        venue: p.venue,
+        doi: p.doi,
+        abstract: p.abstract,
+        source: 'openalex' as const,
+        url: p.url
+      }));
+      setSelectedPapers(mapped);
+    }
+  };
 
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const [reviewResult, setReviewResult] = useState<LiteratureReviewResult | null>(null);
@@ -126,6 +150,7 @@ export default function LiteratureAgentPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          projectId: activeProject?.id,
           topic: query,
           papers: formattedPapers,
           publications: formattedPapers,
@@ -155,6 +180,9 @@ export default function LiteratureAgentPage() {
 
   return (
     <div className="space-y-6" dir={direction}>
+      {/* Active Project Banner */}
+      <ActiveProjectBanner onProjectSelect={handleProjectSelect} />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

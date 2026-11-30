@@ -352,6 +352,22 @@ export class ServerStorage {
     return proj;
   }
 
+  public static savePublications(projectId: string, publications: StoredPublication[]): StoredProject {
+    const proj = this.getProject(projectId);
+    if (!proj) throw new Error('Project not found');
+    
+    // Merge publications without duplicates by DOI or title
+    const existingMap = new Map(proj.publications.map(p => [p.doi || p.title.toLowerCase(), p]));
+    for (const pub of publications) {
+      existingMap.set(pub.doi || pub.title.toLowerCase(), pub);
+    }
+    proj.publications = Array.from(existingMap.values());
+    proj.completionProgress = Math.max(proj.completionProgress, 50);
+    proj.updatedAt = new Date().toISOString();
+    memoryProjects.set(projectId, proj);
+    return proj;
+  }
+
   public static addPublication(projectId: string, pub: Omit<StoredPublication, 'id' | 'savedAt'>): StoredProject {
     const proj = this.getProject(projectId);
     if (!proj) throw new Error('Project not found');

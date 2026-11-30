@@ -98,8 +98,8 @@ Formulate a rigorous, fully tailored methodology plan for this research project 
         : typeof rawSampling === 'object' && rawSampling !== null
         ? Object.entries(rawSampling).map(([k, v]) => `${k.replace(/([A-Z])/g, ' $1')}: ${v}`).join('. ')
         : (isArabic
-          ? 'عينة احتمالية طبقية تمثل النطاق التطبيقي مع تحديد هامش خطأ لا يتجاوز 5% ومستوى ثقة 95%.'
-          : 'Stratified sampling across target microgrid nodes with a 95% confidence interval and 5% margin of error.');
+          ? 'عينة احتمالية أو قصدية تمثل مجتمع الدراسة بدقة مع تحديد مستوى ثقة 95%.'
+          : 'Purposive or representative stratified sampling across target participant cohorts with a 95% confidence level.');
 
       const rawPlan = parsed.dataAnalysisPlan || parsed.analysisPlan || [];
       const analysisPlan = Array.isArray(rawPlan)
@@ -136,36 +136,62 @@ Formulate a rigorous, fully tailored methodology plan for this research project 
     console.warn('Fanar methodology generation fallback:', err);
   }
 
-  // Resilient fallback
+  // Resilient dynamic fallback strictly derived from params.topic and params.researchType
+  const cleanTopic = params.topic.trim() || 'Academic Research Inquiry';
+  const isQualitative = params.researchType === 'Qualitative';
+  const isQuantitative = params.researchType === 'Quantitative';
+
   const fallbackDesign = isArabic
-    ? `تصميم بحثي ${params.researchType === 'Quantitative' ? 'تجريبي ووصفي كمي' : params.researchType === 'Qualitative' ? 'نوعي استكشافي' : 'مختلط متزامن'}`
-    : `${params.researchType} Research Design for ${params.topic}`;
+    ? `تصميم بحثي ${isQuantitative ? 'تجريبي ووصفي كمي' : isQualitative ? 'نوعي استكشافي وتحليل موضوعي' : 'مختلط متزامن'} لدراسة: ${cleanTopic}`
+    : `${params.researchType} ${isQualitative ? 'Thematic & Phenomenological' : isQuantitative ? 'Empirical & Comparative' : 'Convergent Mixed-Methods'} Design for: ${cleanTopic}`;
 
   const defaultAnalysis = isArabic
-    ? ['التحليل الوصفي للمتغيرات (المتوسطات والانحراف المعياري)', 'نمذجة خوارزميات التعلم المعزز واختبار الاستقرار', 'التحقق التجريبي عبر بيانات المحاكاة الميدانية']
-    : ['Descriptive statistical profiling of system parameters', 'Algorithmic reinforcement learning policy convergence modeling', 'Empirical benchmarking against baseline heuristic controllers'];
+    ? (isQualitative
+      ? ['الترميز الموضوعي الاستقرائي لمقابلات المشاركين وفق بروتوكول براون وكلارك', 'تحليل المحتوى الدلالي وتحديد الأنماط المشتركة', 'التحقق من ثبات الترميز عبر مراجعين مستقلين']
+      : ['التحليل الإحصائي الوصفي ومقاييس النزعة المركزية والتشتت', 'اختبار الفرضيات الإحصائية ونمذجة المتغيرات المؤثرة', 'تقييم موثوقية المقاييس وثباتها الداخلي'])
+    : (isQualitative
+      ? ['Inductive thematic coding of qualitative interview transcripts', 'Content analysis and cross-participant thematic triangulation', 'Inter-coder reliability validation across independent qualitative raters']
+      : ['Descriptive statistical profiling of primary variables', 'Inferential hypothesis testing and multivariate regression modeling', 'Reliability and validity diagnostics across measured instruments']);
+
+  const defaultDataCollection = isArabic
+    ? (isQualitative
+      ? `إجراء مقابلات نصف مهيكلة ومجموعات تركيز معمقة مع عينة من المختصين والطلبة حول "${cleanTopic}".`
+      : `توزيع استبانات رقمية مقننة وجمع قياسات ميدانية مرتبطة بـ "${cleanTopic}".`)
+    : (isQualitative
+      ? `Semi-structured qualitative interviews, focus group transcripts, and observational notes focused on "${cleanTopic}".`
+      : `Standardized digital survey instruments and empirical observational metrics assessing "${cleanTopic}".`);
+
+  const defaultSampling = isArabic
+    ? (isQualitative
+      ? 'عينة قصدية معيارية تضم مشاركين ذوي صلة مباشرة بموضوع البحث، مع استمرار جمع البيانات حتى الوصول إلى نقطة التشبع النظري.'
+      : 'عينة عشوائية طبقية تمثل مجتمع الدراسة بمستوى ثقة 95% وهامش خطأ لا يتجاوز 5%.')
+    : (isQualitative
+      ? 'Purposive criterion sampling of key stakeholders and participants directly engaged with the research domain until theoretical saturation is achieved.'
+      : 'Stratified random sampling across target population strata ensuring a 95% confidence level and margin of error below 5%.');
+
+  const defaultInstruments = isArabic
+    ? (isQualitative ? 'دليل المقابلات نصف المهيكلة، واستمارة الترميز الموضوعي، ومفكرة الملاحظات الميدانية' : 'استبانة محكمة خماسية ليكرت، ونماذج تسجيل البيانات الرقمية')
+    : (isQualitative ? 'Bilingual semi-structured interview protocol, qualitative coding scheme, and observational journal' : 'Validated 5-point Likert scale survey instrument and digital data capture forms');
 
   return {
     researchType: params.researchType,
     suggestedDesign: fallbackDesign,
     researchDesign: fallbackDesign,
     justification: isArabic
-      ? `يتيح هذا التصميم فحص أداء المنظومة بدقة وربط النتائج النظرية بالأبعاد التطبيقية في بيئة الإمارات.`
-      : `Provides rigorous methodological foundations to test algorithmic resilience under regional operating conditions.`,
-    dataCollection: isArabic
-      ? 'استخراج السجلات الرقمية للشبكة والمحاكاة الميدانية لبيانات الإشعاع الشمسي والأحمال.'
-      : 'Automated digital telemetry logging of solar radiation, load profiles, and state-of-charge data.',
-    dataCollectionApproach: isArabic
-      ? 'استخراج السجلات الرقمية للشبكة والمحاكاة الميدانية لبيانات الإشعاع الشمسي والأحمال.'
-      : 'Automated digital telemetry logging of solar radiation, load profiles, and state-of-charge data.',
-    samplingStrategy: isArabic
-      ? 'عينة بيانات زمنية متصلة تمثل تقلبات الأحمال الموسمية مع هامش خطأ أقل من 5%.'
-      : 'Continuous high-resolution temporal timeseries sampling capturing seasonal load and temperature variations.',
-    instruments: isArabic ? 'أجهزة قياس القدرة ومحاكيات أنظمة الطاقة' : 'Digital power meters & microgrid simulation testbeds',
+      ? `يوفر هذا التصميم المنهجي إطاراً رصيناً لدراسة "${cleanTopic}" والتحقق من التساؤلات البحثية بدقة وفق معايير جامعة الواحة.`
+      : `Provides a rigorous methodological foundation to explore "${cleanTopic}" and evaluate research questions according to Al-Waha University academic standards.`,
+    dataCollection: defaultDataCollection,
+    dataCollectionApproach: defaultDataCollection,
+    samplingStrategy: defaultSampling,
+    instruments: defaultInstruments,
     analysisPlan: defaultAnalysis.join('\n'),
     dataAnalysisPlan: defaultAnalysis,
-    limitations: isArabic ? 'الاعتماد على بيئات المحاكاة المضبوطة مخبرياً' : 'Hardware-in-the-loop simulation environment constraints',
-    ethicalConsiderations: isArabic ? 'الالتزام بمعايير السلامة وأخلاقيات البحث بجامعة الواحة' : 'Al-Waha University research ethics compliance',
+    limitations: isArabic
+      ? `تقتصر حدود البحث على النطاق المؤسسي والجغرافي المحدد، مع مراعاة حجم العينة المتاحة.`
+      : `Contextual boundaries limited to the specified institutional cohort and temporal scope.`,
+    ethicalConsiderations: isArabic
+      ? 'الالتزام التام بمعايير النزاهة الأكاديمية، والحصول على الموافقة المستنيرة وتشفير بيانات المشاركين وفق المرسوم بقانون اتحادي رقم 45 لسنة 2021.'
+      : 'Full compliance with Al-Waha University IRB guidelines, signed informed consent, and participant anonymization under UAE Federal Decree-Law No. 45/2021.',
     updatedAt: new Date().toISOString()
   };
 }

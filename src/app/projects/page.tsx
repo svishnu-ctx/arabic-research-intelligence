@@ -134,10 +134,13 @@ export default function ProjectsManagementPage() {
 
       if (res.ok) {
         const data = await res.json();
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('alwaha_active_project_id', data.project.id);
+        }
         setActionSuccessMsg(
           isArabic
-            ? `تم إنشاء المشروع البحثي "${data.project.title}" بنجاح!`
-            : `Project "${data.project.title}" created successfully!`
+            ? `تم إنشاء المشروع البحثي "${data.project.title}" بنجاح وتعيينه كمشروع نشط!`
+            : `Project "${data.project.title}" created successfully and set as active!`
         );
         setShowCreateModal(false);
         setNewTitle('');
@@ -499,7 +502,25 @@ export default function ProjectsManagementPage() {
                     </button>
 
                     <Link
+                      href={`/agents/proposal`}
+                      onClick={() => {
+                        if (typeof window !== 'undefined') {
+                          localStorage.setItem('alwaha_active_project_id', proj.id);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 text-xs font-bold transition shadow-sm"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600" />
+                      <span>{isArabic ? 'بدء العمل بالوكلاء' : 'Work with AI Agents'}</span>
+                    </Link>
+
+                    <Link
                       href={`/agents/paper-compiler`}
+                      onClick={() => {
+                        if (typeof window !== 'undefined') {
+                          localStorage.setItem('alwaha_active_project_id', proj.id);
+                        }
+                      }}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-300 text-xs font-bold transition shadow-sm"
                     >
                       <Award className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />

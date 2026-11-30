@@ -22,6 +22,8 @@ import {
   Sliders
 } from 'lucide-react';
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
+import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
+import { StoredProject } from '@/lib/server/storage';
 
 interface ProposalData {
   title: string;
@@ -40,13 +42,14 @@ export default function ProposalAgentPage() {
   const { language, direction } = useI18n();
   const isArabic = language === 'ar';
 
+  const [activeProject, setActiveProject] = useState<StoredProject | null>(null);
   const [field, setField] = useState('Computer Science & Artificial Intelligence');
   const [academicLevel, setAcademicLevel] = useState<'UNDERGRADUATE' | 'MASTERS' | 'PHD'>('MASTERS');
   const [researchInterests, setResearchInterests] = useState(
-    'Machine Learning, Renewable Energy Grids, UAE Sustainability Vision 2031'
+    'Natural Language Processing, Generative AI, Higher Education Pedagogy'
   );
   const [initialIdea, setInitialIdea] = useState(
-    'Using deep reinforcement learning to balance intermittent solar power in smart microgrids within the UAE climate.'
+    'The Impact of AI Chatbots on University Students\' Study Habits, Learning Outcomes, and Academic Integrity.'
   );
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
   const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
@@ -58,6 +61,33 @@ export default function ProposalAgentPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [proposal, setProposal] = useState<ProposalData | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  const handleProjectSelect = (project: StoredProject) => {
+    setActiveProject(project);
+    if (project.researchField) setField(project.researchField);
+    if (project.academicLevel) {
+      const lvl = project.academicLevel.toUpperCase();
+      if (lvl.includes('UNDER')) setAcademicLevel('UNDERGRADUATE');
+      else if (lvl.includes('PHD') || lvl.includes('DOCTOR')) setAcademicLevel('PHD');
+      else setAcademicLevel('MASTERS');
+    }
+    if (project.description || project.title) {
+      setInitialIdea(project.description || project.title);
+    }
+    if (project.proposal && project.proposal.title) {
+      setProposal({
+        title: project.proposal.title,
+        background: project.proposal.background || '',
+        problemStatement: project.proposal.problemStatement || '',
+        objectives: project.proposal.objectives || [],
+        researchQuestions: project.proposal.questions || [],
+        hypotheses: project.proposal.hypotheses || [],
+        scopeAndLimitations: project.proposal.scopeAndLimitations || '',
+        potentialContributions: project.proposal.expectedContribution ? [project.proposal.expectedContribution] : [],
+        suggestedNextSteps: project.proposal.suggestedNextSteps ? [project.proposal.suggestedNextSteps] : [],
+      });
+    }
+  };
 
   // Section refinement state
   const [refiningSection, setRefiningSection] = useState<string | null>(null);
@@ -75,6 +105,7 @@ export default function ProposalAgentPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          projectId: activeProject?.id,
           field,
           academicLevel,
           level: academicLevel,
@@ -102,8 +133,9 @@ export default function ProposalAgentPage() {
 
   const handleSaveToProject = async () => {
     if (!proposal) return;
+    const targetId = activeProject?.id || 'proj_ai_alwaha_01';
     try {
-      const res = await fetch('/api/research-projects/proj_alwaha_01', {
+      const res = await fetch(`/api/research-projects/${targetId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -123,6 +155,9 @@ export default function ProposalAgentPage() {
 
   return (
     <div className="space-y-6" dir={direction}>
+      {/* Active Project Banner */}
+      <ActiveProjectBanner onProjectSelect={handleProjectSelect} />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

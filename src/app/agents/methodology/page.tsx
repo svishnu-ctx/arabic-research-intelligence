@@ -20,6 +20,8 @@ import {
   Sliders
 } from 'lucide-react';
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
+import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
+import { StoredProject } from '@/lib/server/storage';
 
 interface MethodologyAdvice {
   researchDesign: string;
@@ -57,17 +59,45 @@ export default function MethodologyAgentPage() {
   const { language, direction } = useI18n();
   const isArabic = language === 'ar';
 
+  const [activeProject, setActiveProject] = useState<StoredProject | null>(null);
+
   // Methodology form state
-  const [topic, setTopic] = useState('Deep Reinforcement Learning for Solar Microgrids');
-  const [researchType, setResearchType] = useState<'QUANTITATIVE' | 'QUALITATIVE' | 'MIXED'>('QUANTITATIVE');
+  const [topic, setTopic] = useState('The Impact of AI Chatbots on University Students');
+  const [researchType, setResearchType] = useState<'QUANTITATIVE' | 'QUALITATIVE' | 'MIXED'>('QUALITATIVE');
   const [researchObjectives, setResearchObjectives] = useState(
-    '1. Evaluate battery storage efficiency under intermittent solar radiation across Al-Waha University campuses.\n2. Minimize grid outage frequency using reinforcement learning.'
+    '1. Investigate how students interact with AI study assistants.\n2. Evaluate perceptions of independent critical thinking and ethical compliance.'
   );
 
   const [isAdvising, setIsAdvising] = useState(false);
   const [methodologyAdvice, setMethodologyAdvice] = useState<MethodologyAdvice | null>(null);
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
   const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
+
+  const handleProjectSelect = (project: StoredProject) => {
+    setActiveProject(project);
+    if (project.title) {
+      setTopic(project.title);
+    }
+    if (project.proposal?.objectives && project.proposal.objectives.length > 0) {
+      setResearchObjectives(project.proposal.objectives.map((o, i) => `${i + 1}. ${o}`).join('\n'));
+    }
+    if (project.methodology && project.methodology.suggestedDesign) {
+      const meth = project.methodology;
+      setMethodologyAdvice({
+        researchDesign: meth.suggestedDesign,
+        justification: meth.justification,
+        dataCollectionApproach: meth.dataCollection,
+        samplingStrategy: meth.samplingStrategy,
+        instruments: meth.instruments ? [meth.instruments] : [],
+        dataAnalysisPlan: meth.analysisPlan ? meth.analysisPlan.split('\n') : [],
+        limitations: meth.limitations ? [meth.limitations] : [],
+        ethicalConsiderations: meth.ethicalConsiderations ? [meth.ethicalConsiderations] : [],
+      });
+      if (meth.researchType === 'Qualitative') setResearchType('QUALITATIVE');
+      else if (meth.researchType === 'Quantitative') setResearchType('QUANTITATIVE');
+      else setResearchType('MIXED');
+    }
+  };
 
   React.useEffect(() => {
     setTargetLanguage(isArabic ? 'ar' : 'en');
@@ -92,6 +122,7 @@ export default function MethodologyAgentPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          projectId: activeProject?.id,
           topic,
           researchType,
           objectives: researchObjectives.split('\n').filter(Boolean),
@@ -164,6 +195,9 @@ export default function MethodologyAgentPage() {
 
   return (
     <div className="space-y-8" dir={direction}>
+      {/* Active Project Banner */}
+      <ActiveProjectBanner onProjectSelect={handleProjectSelect} />
+
       {/* Header */}
       <div>
         <div className="inline-flex items-center gap-1.5 rounded-full bg-purple-50 dark:bg-purple-950 px-3 py-1 text-xs font-bold text-purple-800 dark:text-purple-300">
