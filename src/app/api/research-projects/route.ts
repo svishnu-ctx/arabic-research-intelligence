@@ -14,7 +14,17 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { title, titleAr, researchField, academicLevel, description } = body;
+    const title = body.title;
+    const titleAr = body.titleAr;
+    const researchField = body.researchField || body.field;
+    const rawLevel = String(body.academicLevel || 'Masters').toUpperCase();
+    const academicLevel: 'Undergraduate' | 'Masters' | 'PhD' =
+      rawLevel.includes('UNDERGRAD')
+        ? 'Undergraduate'
+        : rawLevel.includes('PHD')
+        ? 'PhD'
+        : 'Masters';
+    const description = body.description || body.initialIdea || '';
 
     if (!title || !researchField) {
       return NextResponse.json(
@@ -27,7 +37,7 @@ export async function POST(req: NextRequest) {
       title,
       titleAr,
       researchField,
-      academicLevel: academicLevel || 'Masters',
+      academicLevel,
       description,
     });
 

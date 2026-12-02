@@ -54,6 +54,8 @@ export default function StudentDashboardPage() {
   const [newLang, setNewLang] = useState<'ar' | 'en'>('ar');
   const [newIdea, setNewIdea] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
   // Load projects from backend
   const loadProjects = async () => {
@@ -61,7 +63,16 @@ export default function StudentDashboardPage() {
       const res = await fetch('/api/research-projects');
       if (res.ok) {
         const data = await res.json();
-        setProjects(data.projects || []);
+        const list = data.projects || [];
+        setProjects(list);
+        if (typeof window !== 'undefined') {
+          const savedId = localStorage.getItem('alwaha_active_project_id');
+          if (savedId && list.some((p: Project) => p.id === savedId)) {
+            setActiveProjectId(savedId);
+          } else if (list.length > 0) {
+            setActiveProjectId(list[0].id);
+          }
+        }
       }
     } catch {
       // Fallback
@@ -79,33 +90,51 @@ export default function StudentDashboardPage() {
     if (!newTitle.trim()) return;
 
     setIsCreating(true);
+    setCreateError(null);
+    const levelMap: Record<string, 'Undergraduate' | 'Masters' | 'PhD'> = {
+      UNDERGRADUATE: 'Undergraduate',
+      MASTERS: 'Masters',
+      PHD: 'PhD',
+    };
     try {
       const res = await fetch('/api/research-projects', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: newTitle,
+          title: newTitle.trim(),
+          researchField: newField,
           field: newField,
-          academicLevel: newLevel,
+          academicLevel: levelMap[newLevel] || 'Masters',
           preferredLanguage: newLang,
-          initialIdea: newIdea,
+          description: newIdea.trim(),
+          initialIdea: newIdea.trim(),
         }),
       });
 
-      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.project) {
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('alwaha_active_project_id', data.project.id);
+        }
+        setActiveProjectId(data.project.id);
         setShowCreateModal(false);
         setNewTitle('');
         setNewIdea('');
         await loadProjects();
+      } else {
+        setCreateError(data.error || (isArabic ? 'تعذر إنشاء المشروع' : 'Failed to create project'));
       }
     } catch {
-      // Handle error
+      setCreateError(isArabic ? 'خطأ في الاتصال بالخادم' : 'Network error while creating project');
     } finally {
       setIsCreating(false);
     }
   };
 
-  const activeProject = projects[0] || {
+  const activeProject =
+    projects.find((p) => p.id === activeProjectId) ||
+    projects[projects.length - 1] ||
+    projects[0] || {
     id: 'proj_alwaha_01',
     title: isArabic
       ? 'تحسين كفاءة شبكات الطاقة المتجددة في دولة الإمارات باستخدام الذكاء الاصطناعي'
@@ -532,6 +561,11 @@ export default function StudentDashboardPage() {
             </div>
 
             <form onSubmit={handleCreateProject} className="mt-4 space-y-4">
+              {createError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-900 p-3 text-xs font-semibold text-red-700 dark:text-red-300">
+                  {createError}
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {isArabic ? 'عنوان البحث المقترح' : 'Proposed Research Title'} *
