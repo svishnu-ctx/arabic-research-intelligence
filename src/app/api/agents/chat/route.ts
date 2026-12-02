@@ -285,11 +285,11 @@ export async function POST(req: Request) {
       systemPrompt += `\n\n[Current Academic Context: ${context}]`;
     }
 
-    // Retrieve top 3 real OpenAlex/CrossRef papers for clickable source links
+    // Retrieve top 3 real OpenAlex/CrossRef papers anchored to the active academic topic/context
     const rawQuerySource =
-      lastMessage?.content && lastMessage.content.trim().length >= 25
-        ? lastMessage.content.trim()
-        : (context || lastMessage?.content || 'university academic research').slice(0, 140);
+      context && context.trim().length > 10
+        ? context.replace(/^(Generated Proposal:|Title:|Thesis:|Research Topic:)/gi, '').trim().slice(0, 120)
+        : (lastMessage?.content || 'university academic research').slice(0, 120);
     const groundedSources = await fetchGroundedPapers(rawQuerySource, 3);
 
     if (groundedSources.length > 0) {
