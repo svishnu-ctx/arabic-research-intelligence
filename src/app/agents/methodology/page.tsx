@@ -55,27 +55,59 @@ export default function MethodologyAgentPage() {
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
   const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
 
+  const toText = (val: unknown): string => {
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'string') return val;
+    if (Array.isArray(val)) return val.map(toText).filter(Boolean).join('. ');
+    if (typeof val === 'object') return Object.values(val as Record<string, unknown>).map(toText).filter(Boolean).join(' - ');
+    return String(val);
+  };
+
   const handleProjectSelect = (project: StoredProject) => {
     setActiveProject(project);
     if (project.title) {
       setTopic(project.title);
     }
-    if (project.proposal?.objectives && project.proposal.objectives.length > 0) {
-      setResearchObjectives(project.proposal.objectives.map((o, i) => `${i + 1}. ${o}`).join('\n'));
+    const rawObjectives: unknown = project.proposal?.objectives;
+    if (Array.isArray(rawObjectives) && rawObjectives.length > 0) {
+      setResearchObjectives(rawObjectives.map((o, i) => `${i + 1}. ${toText(o)}`).join('\n'));
+    } else if (typeof rawObjectives === 'string' && rawObjectives.trim()) {
+      setResearchObjectives(rawObjectives);
     }
     if (project.methodology && project.methodology.suggestedDesign) {
       const meth = project.methodology;
+      const rawPlan = meth.analysisPlan;
+      const parsedPlan = Array.isArray(rawPlan)
+        ? rawPlan.map(toText).filter(Boolean)
+        : typeof rawPlan === 'string'
+        ? rawPlan.split('\n').filter(Boolean)
+        : rawPlan
+        ? [toText(rawPlan)]
+        : [];
+
       setMethodologyAdvice({
-        addressedLimitation: (meth as any).addressedLimitation,
-        methodologicalSolution: (meth as any).methodologicalSolution,
-        researchDesign: meth.suggestedDesign,
-        justification: meth.justification,
-        dataCollectionApproach: meth.dataCollection,
-        samplingStrategy: meth.samplingStrategy,
-        instruments: meth.instruments ? [meth.instruments] : [],
-        dataAnalysisPlan: meth.analysisPlan ? meth.analysisPlan.split('\n') : [],
-        limitations: meth.limitations ? [meth.limitations] : [],
-        ethicalConsiderations: meth.ethicalConsiderations ? [meth.ethicalConsiderations] : [],
+        addressedLimitation: toText((meth as any).addressedLimitation) || undefined,
+        methodologicalSolution: toText((meth as any).methodologicalSolution) || undefined,
+        researchDesign: toText(meth.suggestedDesign),
+        justification: toText(meth.justification),
+        dataCollectionApproach: toText(meth.dataCollection),
+        samplingStrategy: toText(meth.samplingStrategy),
+        instruments: Array.isArray(meth.instruments)
+          ? meth.instruments.map(toText)
+          : meth.instruments
+          ? [toText(meth.instruments)]
+          : [],
+        dataAnalysisPlan: parsedPlan,
+        limitations: Array.isArray(meth.limitations)
+          ? meth.limitations.map(toText)
+          : meth.limitations
+          ? [toText(meth.limitations)]
+          : [],
+        ethicalConsiderations: Array.isArray(meth.ethicalConsiderations)
+          ? meth.ethicalConsiderations.map(toText)
+          : meth.ethicalConsiderations
+          ? [toText(meth.ethicalConsiderations)]
+          : [],
       });
       if (meth.researchType === 'Qualitative') setResearchType('QUALITATIVE');
       else if (meth.researchType === 'Quantitative') setResearchType('QUANTITATIVE');
@@ -365,7 +397,7 @@ export default function MethodologyAgentPage() {
                       {isArabic ? '🎯 القصور في الدراسات السابقة الذي يعالجه هذا البحث' : '🎯 Addressed Literature Limitation / Gap'}
                     </span>
                     <p className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed font-medium">
-                      {methodologyAdvice.addressedLimitation}
+                      {toText(methodologyAdvice.addressedLimitation)}
                     </p>
                   </div>
                 )}
@@ -378,7 +410,7 @@ export default function MethodologyAgentPage() {
                       {isArabic ? '💡 الحل المنهجي المقترح والتطبيق العملي' : '💡 Proposed Methodological Solution & Scientific Approach'}
                     </span>
                     <p className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed font-medium">
-                      {methodologyAdvice.methodologicalSolution}
+                      {toText(methodologyAdvice.methodologicalSolution)}
                     </p>
                   </div>
                 )}
@@ -389,9 +421,7 @@ export default function MethodologyAgentPage() {
                       {isArabic ? 'التصميم المنهجي المعتمد' : 'Validated Research Design'}
                     </span>
                     <h3 className="mt-1 text-base font-bold text-slate-900 dark:text-white">
-                      {typeof (methodologyAdvice.researchDesign || (methodologyAdvice as any).suggestedDesign) === 'object'
-                        ? Object.values((methodologyAdvice.researchDesign || (methodologyAdvice as any).suggestedDesign) as any).join(' - ')
-                        : String(methodologyAdvice.researchDesign || (methodologyAdvice as any).suggestedDesign || '')}
+                      {toText(methodologyAdvice.researchDesign || (methodologyAdvice as any).suggestedDesign)}
                     </h3>
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300 text-[10px] font-bold border border-purple-200 dark:border-purple-800">
@@ -404,9 +434,7 @@ export default function MethodologyAgentPage() {
                     {isArabic ? 'المبرر العلمي والأكاديمي' : 'Methodological Justification'}
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {typeof methodologyAdvice.justification === 'object'
-                      ? Object.values(methodologyAdvice.justification as any).join('. ')
-                      : String(methodologyAdvice.justification || '')}
+                    {toText(methodologyAdvice.justification)}
                   </p>
                 </div>
 
@@ -415,9 +443,7 @@ export default function MethodologyAgentPage() {
                     {isArabic ? 'خطة جمع البيانات وأسلوب العينات' : 'Data Collection & Sampling Strategy'}
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {typeof (methodologyAdvice.samplingStrategy || (methodologyAdvice as any).dataCollectionApproach || (methodologyAdvice as any).dataCollection) === 'object'
-                      ? Object.entries((methodologyAdvice.samplingStrategy || (methodologyAdvice as any).dataCollectionApproach || (methodologyAdvice as any).dataCollection) as any).map(([k, v]) => `${k}: ${v}`).join('. ')
-                      : String(methodologyAdvice.samplingStrategy || (methodologyAdvice as any).dataCollectionApproach || (methodologyAdvice as any).dataCollection || '')}
+                    {toText(methodologyAdvice.samplingStrategy || (methodologyAdvice as any).dataCollectionApproach || (methodologyAdvice as any).dataCollection)}
                   </p>
                 </div>
 
@@ -426,13 +452,13 @@ export default function MethodologyAgentPage() {
                     {isArabic ? 'خطوات التحليل المنهجي' : 'Analysis Steps & Coding Plan'}
                   </h4>
                   <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                    {((Array.isArray(methodologyAdvice.dataAnalysisPlan)
+                    {(Array.isArray(methodologyAdvice.dataAnalysisPlan)
                       ? methodologyAdvice.dataAnalysisPlan
                       : [methodologyAdvice.dataAnalysisPlan].filter(Boolean)
-                    ) as string[]).map((step, i) => (
+                    ).map((step, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-purple-600 font-bold">•</span>
-                        <span>{step}</span>
+                        <span>{toText(step)}</span>
                       </li>
                     ))}
                   </ul>
@@ -446,9 +472,7 @@ export default function MethodologyAgentPage() {
                       <span>{isArabic ? 'الاعتبارات الأخلاقية وحماية البيانات' : 'Ethical Considerations & Consent'}</span>
                     </h4>
                     <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {Array.isArray(methodologyAdvice.ethicalConsiderations)
-                        ? methodologyAdvice.ethicalConsiderations.join('. ')
-                        : String(methodologyAdvice.ethicalConsiderations)}
+                      {toText(methodologyAdvice.ethicalConsiderations)}
                     </p>
                   </div>
                 )}
