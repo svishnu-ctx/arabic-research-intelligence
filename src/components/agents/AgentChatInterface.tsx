@@ -281,8 +281,15 @@ export default function AgentChatInterface({
   };
 
   const renderContentWithCitations = (text: string, sources?: GroundedSource[]) => {
-    const parts = text.split(/(\[\d+\]|https?:\/\/[^\s)<>]+|10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)/g);
+    const parts = text.split(/(\*\*[^*]+\*\*|\[\d+\]|https?:\/\/[^\s)<>]+|10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)/g);
     return parts.map((part, idx) => {
+      if (/^\*\*[^*]+\*\*$/.test(part)) {
+        return (
+          <strong key={idx} className="font-bold text-slate-900 dark:text-white">
+            {part.slice(2, -2)}
+          </strong>
+        );
+      }
       if (/^\[\d+\]$/.test(part)) {
         const num = parseInt(part.slice(1, -1), 10);
         const matched = sources?.find((s) => s.index === num);

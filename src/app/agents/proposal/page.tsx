@@ -65,6 +65,14 @@ export default function ProposalAgentPage() {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [latestChatReply, setLatestChatReply] = useState<{ reply: string; userMessage: string } | null>(null);
 
+  const toText = (val: unknown): string => {
+    if (val === null || val === undefined) return '';
+    if (typeof val === 'string') return val;
+    if (Array.isArray(val)) return val.map(toText).filter(Boolean).join('. ');
+    if (typeof val === 'object') return Object.values(val as Record<string, unknown>).map(toText).filter(Boolean).join(' — ');
+    return String(val);
+  };
+
   const handleProjectSelect = (project: StoredProject) => {
     setActiveProject(project);
     if (project.researchField) setField(project.researchField);
@@ -473,7 +481,7 @@ export default function ProposalAgentPage() {
                   {isArabic ? 'عنوان البحث المقترح' : 'Proposed Research Title'}
                 </span>
                 <h2 className="mt-1 text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-                  {proposal.title}
+                  {toText(proposal.title)}
                 </h2>
               </div>
 
@@ -483,7 +491,7 @@ export default function ProposalAgentPage() {
                   1. {isArabic ? 'الخلفية والسياق الأكاديمي (Background)' : 'Background and Context'}
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-                  {proposal.background}
+                  {toText(proposal.background)}
                 </p>
               </div>
 
@@ -493,7 +501,7 @@ export default function ProposalAgentPage() {
                   2. {isArabic ? 'مشكلة البحث (Problem Statement)' : 'Research Problem'}
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-                  {proposal.problemStatement}
+                  {toText(proposal.problemStatement)}
                 </p>
               </div>
 
@@ -503,12 +511,12 @@ export default function ProposalAgentPage() {
                   3. {isArabic ? 'أهداف البحث (Research Objectives)' : 'Research Objectives'}
                 </h3>
                 <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  {((Array.isArray(proposal.objectives) ? proposal.objectives : [proposal.objectives].filter(Boolean)) as string[]).map((obj, i) => (
+                  {((Array.isArray(proposal.objectives) ? proposal.objectives : [proposal.objectives].filter(Boolean)) as unknown[]).map((obj, i) => (
                     <li key={i} className="flex items-start gap-2">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
                         {i + 1}
                       </span>
-                      <span>{obj}</span>
+                      <span>{toText(obj)}</span>
                     </li>
                   ))}
                 </ul>
@@ -525,30 +533,30 @@ export default function ProposalAgentPage() {
                     : Array.isArray((proposal as any).questions)
                     ? (proposal as any).questions
                     : [(proposal.researchQuestions || (proposal as any).questions)].filter(Boolean)
-                  ) as string[]).map((q, i) => (
+                  ) as unknown[]).map((q, i) => (
                     <li key={i} className="flex items-start gap-2">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">
                         Q{i + 1}
                       </span>
-                      <span>{q}</span>
+                      <span>{toText(q)}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
               {/* Hypotheses */}
-              {((Array.isArray(proposal.hypotheses) ? proposal.hypotheses : [proposal.hypotheses].filter(Boolean)) as string[]).length > 0 && (
+              {((Array.isArray(proposal.hypotheses) ? proposal.hypotheses : [proposal.hypotheses].filter(Boolean)) as unknown[]).length > 0 && (
                 <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-3">
                     5. {isArabic ? 'الفرضيات البحثية (Hypotheses)' : 'Hypotheses'}
                   </h3>
                   <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                    {((Array.isArray(proposal.hypotheses) ? proposal.hypotheses : [proposal.hypotheses].filter(Boolean)) as string[]).map((h, i) => (
+                    {((Array.isArray(proposal.hypotheses) ? proposal.hypotheses : [proposal.hypotheses].filter(Boolean)) as unknown[]).map((h, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold">
                           H{i + 1}
                         </span>
-                        <span>{h}</span>
+                        <span>{toText(h)}</span>
                       </li>
                     ))}
                   </ul>
@@ -562,7 +570,7 @@ export default function ProposalAgentPage() {
                     {isArabic ? 'نطاق البحث ومحدداته' : 'Scope & Limitations'}
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {proposal.scopeAndLimitations}
+                    {toText(proposal.scopeAndLimitations)}
                   </p>
                 </div>
 
@@ -576,10 +584,10 @@ export default function ProposalAgentPage() {
                       : Array.isArray((proposal as any).expectedContribution)
                       ? (proposal as any).expectedContribution
                       : [(proposal.potentialContributions || (proposal as any).expectedContribution)].filter(Boolean)
-                    ) as string[]).map((c, i) => (
+                    ) as unknown[]).map((c, i) => (
                       <li key={i} className="flex items-start gap-1.5">
                         <span className="text-emerald-600">•</span>
-                        <span>{c}</span>
+                        <span>{toText(c)}</span>
                       </li>
                     ))}
                   </ul>
