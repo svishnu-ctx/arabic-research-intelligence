@@ -20,6 +20,7 @@ import AgentChatInterface from '@/components/agents/AgentChatInterface';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject } from '@/lib/server/storage';
 import { patchCachedProject } from '@/lib/client/project-cache';
+import { shouldUseChatFormat } from '@/lib/agents/chat-apply';
 
 interface MethodologyAdvice {
   addressedLimitation?: string;
@@ -51,6 +52,19 @@ export default function MethodologyAgentPage() {
   const [sources, setSources] = useState<Array<{ index: number; title: string; year?: number; url: string }>>([]);
   const [latestChatReply, setLatestChatReply] = useState<{ reply: string; userMessage: string } | null>(null);
   const [isApplyingChat, setIsApplyingChat] = useState(false);
+  const [refinedChatView, setRefinedChatView] = useState<string | null>(null);
+  const [showChatFormat, setShowChatFormat] = useState(false);
+
+  const renderBoldText = (text: string) =>
+    text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+      /^\*\*[^*]+\*\*$/.test(part) ? (
+        <strong key={idx} className="font-bold text-slate-900 dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      ) : (
+        <React.Fragment key={idx}>{part}</React.Fragment>
+      )
+    );
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
   const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
 
@@ -175,6 +189,15 @@ export default function MethodologyAgentPage() {
 
   const handleApplyChatToMethodology = async () => {
     if (!latestChatReply) return;
+
+    if (shouldUseChatFormat(latestChatReply.userMessage)) {
+      setRefinedChatView(latestChatReply.reply);
+      setShowChatFormat(true);
+      setLatestChatReply(null);
+      return;
+    }
+
+    setShowChatFormat(false);
     setIsApplyingChat(true);
     try {
       const res = await fetch('/api/agents/methodology', {
@@ -445,7 +468,30 @@ export default function MethodologyAgentPage() {
 
           {/* Methodology Output Display */}
           <div className="lg:col-span-7 space-y-4">
-            {methodologyAdvice ? (
+            {showChatFormat && refinedChatView ? (
+              <div className="rounded-3xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-purple-600" />
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      {isArabic ? 'خطة المنهجية المبسّطة (من المحادثة)' : 'Refined Methodology Output (Chat Format)'}
+                    </h3>
+                  </div>
+                  {methodologyAdvice && (
+                    <button
+                      type="button"
+                      onClick={() => setShowChatFormat(false)}
+                      className="px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      {isArabic ? 'العودة للعرض المنظم' : 'Back to Structured'}
+                    </button>
+                  )}
+                </div>
+                <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
+                  {renderBoldText(refinedChatView)}
+                </div>
+              </div>
+            ) : methodologyAdvice ? (
               <div className="rounded-3xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-5 animate-in fade-in">
                 {/* 1. Addressed Literature Limitation Banner */}
                 {methodologyAdvice.addressedLimitation && (

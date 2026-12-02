@@ -25,6 +25,7 @@ import AgentChatInterface from '@/components/agents/AgentChatInterface';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject } from '@/lib/server/storage';
 import { patchCachedProject } from '@/lib/client/project-cache';
+import { shouldUseChatFormat } from '@/lib/agents/chat-apply';
 
 interface ThesisReviewResult {
   overallAssessment: string;
@@ -57,6 +58,55 @@ export default function ThesisAgentPage() {
   const [isReviewing, setIsReviewing] = useState(false);
   const [reviewResult, setReviewResult] = useState<ThesisReviewResult | null>(null);
   const [sources, setSources] = useState<Array<{ index: number; title: string; year?: number; url: string }>>([]);
+  const [latestChatReply, setLatestChatReply] = useState<{ reply: string; userMessage: string } | null>(null);
+  const [isApplyingChat, setIsApplyingChat] = useState(false);
+  const [refinedChatView, setRefinedChatView] = useState<string | null>(null);
+  const [showChatFormat, setShowChatFormat] = useState(false);
+
+  const renderBoldText = (text: string) =>
+    text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+      /^\*\*[^*]+\*\*$/.test(part) ? (
+        <strong key={idx} className="font-bold text-slate-900 dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      ) : (
+        <React.Fragment key={idx}>{part}</React.Fragment>
+      )
+    );
+
+  const handleApplyChatToThesis = async () => {
+    if (!latestChatReply) return;
+    if (shouldUseChatFormat(latestChatReply.userMessage)) {
+      setRefinedChatView(latestChatReply.reply);
+      setShowChatFormat(true);
+      setLatestChatReply(null);
+      return;
+    }
+    setShowChatFormat(false);
+    setIsApplyingChat(true);
+    try {
+      const res = await fetch('/api/agents/thesis-review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: activeProject?.id,
+          chapterTitle: chapterTitle || 'Chapter Review',
+          chapterContent: `${chapterText}\n\nRefinement: ${latestChatReply.userMessage} — ${latestChatReply.reply.slice(0, 400)}`,
+          chapterType,
+          academicLevel: 'MASTERS',
+          language: targetLanguage,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.review) setReviewResult(data.review);
+        if (Array.isArray(data.sources) && data.sources.length > 0) setSources(data.sources);
+      }
+    } finally {
+      setIsApplyingChat(false);
+      setLatestChatReply(null);
+    }
+  };
 
   // Viva Defense Form
   const [thesisTitle, setThesisTitle] = useState('');
@@ -258,44 +308,63 @@ export default function ThesisAgentPage() {
         </button>
       </div>
 
-      {/* VIEW MODE 1: CHATBOT */}
-      {viewMode === 'CHAT' ? (
-        <AgentChatInterface
-          agentType="thesis"
-          agentNameAr="مدقق الرسائل ومحاكي لجان المناقشة"
-          agentNameEn="Thesis Reviewer & Viva Defense Examiner"
-          agentRoleAr="نقد الفصول الأكاديمية، محاكاة أسئلة لجان المناقشة العلنية، وتدريب الباحثين على الدفاع العلمي"
-          agentRoleEn="Dissertation chapter evaluation, challenging viva voce simulation, and scholarly defense coaching"
-          initialGreetingAr="مرحباً بك في منصة محاكاة لجان المناقشة والتدقيق الأكاديمي بجامعة الواحة. أنا مستعد لتدريبك على أصعب أسئلة لجان التحكيم ونقد فصول رسالتك. ما هو عنوان رسالتك أو الفصل الذي ترغب بمناقشته؟"
-          initialGreetingEn="Welcome to the Thesis Review & Viva Defense Simulator at Al-Waha University. I am ready to challenge and coach you through the most rigorous external examiner questions and chapter reviews. What is your dissertation title or draft focus?"
-          suggestedPromptsAr={[
-            'وجه لي أصعب 3 أسئلة قد يطرحها الممتحن الخارجي حول حدود دراستي الميدانية.',
-            'راجع هذا المقطع من الفصل الثالث ونبهني إلى أي ضعف في تبرير اختيار العينة.',
-            'كيف أجيب بثقة إذا سألني الممتحن: "ما هي القيمة المضافة الحقيقية لبحثك مقارنة بدراسة فلان؟"',
-            'هل صياغة فرضياتي الأكاديمية دقيقة وقابلة للاختبار التجريبي؟',
-          ]}
-          suggestedPromptsEn={[
-            'Simplify the generated chapter critique or defense guidance above into simple bullet points.',
-            'Ask me the 3 most challenging Viva questions regarding my empirical limitations.',
-            'Review this paragraph from Chapter 3 and flag weaknesses in sample justification.',
-            'How should I respond if an examiner asks: "What is your novel theoretical contribution?"',
-          ]}
-          currentContext={
-            reviewResult
-              ? `Thesis: ${thesisTitle}\nChapter: ${chapterTitle}\nGenerated Critique: ${JSON.stringify(reviewResult)}`
-              : defenseQuestions.length > 0
-              ? `Thesis: ${thesisTitle}\nGenerated Viva Questions: ${defenseQuestions.map(q => q.question).join('; ')}`
-              : thesisTitle
-              ? `Thesis: ${thesisTitle}\nDraft Excerpt: ${chapterText.slice(0, 500)}`
-              : ''
-          }
-        />
-      ) : (
-        <>
-          {activeTab === 'REVIEW' ? (
-        /* Chapter Review Mode */
+      {/* SIDE-BY-SIDE: Left = Form or Interactive Chatbot | Right = Always-Visible Critique / Refined Output */}
+      {activeTab === 'REVIEW' || viewMode === 'CHAT' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 space-y-4">
+          <div className="lg:col-span-5 space-y-4">
+            {viewMode === 'CHAT' ? (
+              <div className="space-y-3">
+                {latestChatReply && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-4 py-3">
+                    <div className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+                      {isArabic
+                        ? 'تم استلام رد جديد — طبّقه مباشرة على اللوحة اليمنى:'
+                        : 'New chat reply ready — apply it to the right panel:'}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleApplyChatToThesis}
+                      disabled={isApplyingChat}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 disabled:opacity-50 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition"
+                    >
+                      {isApplyingChat ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                      <span>{isApplyingChat ? (isArabic ? 'جاري التحديث...' : 'Updating...') : (isArabic ? 'تطبيق على اللوحة اليمنى' : 'Apply to Right Panel')}</span>
+                    </button>
+                  </div>
+                )}
+                <AgentChatInterface
+                  agentType="thesis"
+                  agentNameAr="مدقق الرسائل ومحاكي لجان المناقشة"
+                  agentNameEn="Thesis Reviewer & Viva Defense Examiner"
+                  agentRoleAr="نقد الفصول الأكاديمية، محاكاة أسئلة لجان المناقشة العلنية، وتدريب الباحثين على الدفاع العلمي"
+                  agentRoleEn="Dissertation chapter evaluation, challenging viva voce simulation, and scholarly defense coaching"
+                  initialGreetingAr="مرحباً بك في منصة محاكاة لجان المناقشة والتدقيق الأكاديمي بجامعة الواحة. أنا مستعد لتدريبك على أصعب أسئلة لجان التحكيم ونقد فصول رسالتك. ما هو عنوان رسالتك أو الفصل الذي ترغب بمناقشته؟"
+                  initialGreetingEn="Welcome to the Thesis Review & Viva Defense Simulator at Al-Waha University. I am ready to challenge and coach you through the most rigorous external examiner questions and chapter reviews. What is your dissertation title or draft focus?"
+                  suggestedPromptsAr={[
+                    'وجه لي أصعب 3 أسئلة قد يطرحها الممتحن الخارجي حول حدود دراستي الميدانية.',
+                    'راجع هذا المقطع من الفصل الثالث ونبهني إلى أي ضعف في تبرير اختيار العينة.',
+                    'كيف أجيب بثقة إذا سألني الممتحن: "ما هي القيمة المضافة الحقيقية لبحثك مقارنة بدراسة فلان؟"',
+                    'هل صياغة فرضياتي الأكاديمية دقيقة وقابلة للاختبار التجريبي؟',
+                  ]}
+                  suggestedPromptsEn={[
+                    'Simplify this into 3 short bullet points.',
+                    'Ask me the 3 most challenging Viva questions regarding my empirical limitations.',
+                    'Review this paragraph from Chapter 3 and flag weaknesses in sample justification.',
+                    'How should I respond if an examiner asks: "What is your novel theoretical contribution?"',
+                  ]}
+                  currentContext={
+                    reviewResult
+                      ? `Thesis: ${thesisTitle}\nChapter: ${chapterTitle}\nGenerated Critique: ${JSON.stringify(reviewResult)}`
+                      : defenseQuestions.length > 0
+                      ? `Thesis: ${thesisTitle}\nGenerated Viva Questions: ${defenseQuestions.map(q => q.question).join('; ')}`
+                      : thesisTitle
+                      ? `Thesis: ${thesisTitle}\nDraft Excerpt: ${chapterText.slice(0, 500)}`
+                      : ''
+                  }
+                  onReplyReceived={(reply, userMessage) => setLatestChatReply({ reply, userMessage })}
+                />
+              </div>
+            ) : (
             <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
                 <FileCheck2 className="h-4 w-4 text-amber-600" />
@@ -396,11 +465,35 @@ export default function ThesisAgentPage() {
                 </button>
               </form>
             </div>
+            )}
           </div>
 
           {/* Chapter Review Output */}
-          <div className="lg:col-span-6 space-y-4">
-            {reviewResult ? (
+          <div className="lg:col-span-7 space-y-4">
+            {showChatFormat && refinedChatView ? (
+              <div className="rounded-3xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-600" />
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      {isArabic ? 'المراجعة المبسّطة (من المحادثة)' : 'Refined Review Output (Chat Format)'}
+                    </h3>
+                  </div>
+                  {reviewResult && (
+                    <button
+                      type="button"
+                      onClick={() => setShowChatFormat(false)}
+                      className="px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      {isArabic ? 'العودة للعرض المنظم' : 'Back to Structured'}
+                    </button>
+                  )}
+                </div>
+                <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
+                  {renderBoldText(refinedChatView)}
+                </div>
+              </div>
+            ) : reviewResult ? (
               <div className="space-y-4">
                 <div className="rounded-3xl border border-amber-200 dark:border-amber-900/40 bg-gradient-to-br from-amber-50/50 to-white dark:to-slate-850 p-6 shadow-sm">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400">
@@ -619,8 +712,6 @@ export default function ThesisAgentPage() {
           )}
         </div>
       )}
-    </>
-  )}
-</div>
+    </div>
   );
 }

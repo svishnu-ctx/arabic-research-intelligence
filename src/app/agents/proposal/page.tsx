@@ -25,6 +25,7 @@ import AgentChatInterface from '@/components/agents/AgentChatInterface';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject } from '@/lib/server/storage';
 import { patchCachedProject } from '@/lib/client/project-cache';
+import { shouldUseChatFormat } from '@/lib/agents/chat-apply';
 
 interface ProposalData {
   title: string;
@@ -60,6 +61,19 @@ export default function ProposalAgentPage() {
   const [sources, setSources] = useState<Array<{ index: number; title: string; year?: number; url: string }>>([]);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [latestChatReply, setLatestChatReply] = useState<{ reply: string; userMessage: string } | null>(null);
+  const [refinedChatView, setRefinedChatView] = useState<string | null>(null);
+  const [showChatFormat, setShowChatFormat] = useState(false);
+
+  const renderBoldText = (text: string) =>
+    text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+      /^\*\*[^*]+\*\*$/.test(part) ? (
+        <strong key={idx} className="font-bold text-slate-900 dark:text-white">
+          {part.slice(2, -2)}
+        </strong>
+      ) : (
+        <React.Fragment key={idx}>{part}</React.Fragment>
+      )
+    );
 
   const toText = (val: unknown): string => {
     if (val === null || val === undefined) return '';
@@ -178,6 +192,13 @@ export default function ProposalAgentPage() {
 
   const handleApplyChatToProposal = async () => {
     if (!latestChatReply) return;
+    if (shouldUseChatFormat(latestChatReply.userMessage)) {
+      setRefinedChatView(latestChatReply.reply);
+      setShowChatFormat(true);
+      setLatestChatReply(null);
+      return;
+    }
+    setShowChatFormat(false);
     setIsApplyingChat(true);
     try {
       const refinedIdea = `${initialIdea}\n\nStudent Chat Refinement Request: ${latestChatReply.userMessage}\nRefined Content to Incorporate:\n${latestChatReply.reply}`;
