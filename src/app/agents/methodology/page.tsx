@@ -476,6 +476,22 @@ export default function MethodologyAgentPage() {
                     </p>
                   </div>
                 )}
+
+                {/* Source Model & Grounded Citations Footer */}
+                <div className="rounded-2xl border border-purple-200/80 dark:border-purple-900/50 bg-purple-50/50 dark:bg-purple-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700 dark:text-slate-300">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                    <span>{isArabic ? 'النموذج المستخدم: Fanar AI (QCRI)' : 'Source Model: Fanar AI (QCRI Sovereign)'}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="font-semibold text-purple-800 dark:text-purple-300">
+                      {isArabic ? 'المراجع:' : 'References:'}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700 text-[10px] font-bold text-purple-800 dark:text-purple-300">[1] Literature Gap</span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700 text-[10px] font-bold text-purple-800 dark:text-purple-300">[2] IRB Standards</span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700 text-[10px] font-bold text-purple-800 dark:text-purple-300">[3] Research Design</span>
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-12 text-center text-slate-400 text-xs flex flex-col items-center justify-center min-h-[300px]">

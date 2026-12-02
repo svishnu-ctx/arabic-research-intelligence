@@ -286,7 +286,7 @@ export async function POST(req: Request) {
     }
 
     systemPrompt += `\n\nStrict Governance: Operating within Al-Waha University AI Sandbox. Preserve academic integrity, data boundaries, and bilingual fluency.
-Citation Grounding Protocol: When referencing research findings, methods, or models, reference sources with numeric citation tags like [1] or [2] and list corresponding verifiable references with DOIs at the conclusion of your response.`;
+Citation Grounding Protocol (MANDATORY): For every key academic claim, method, or concept in your response, insert inline numeric citation markers like [1], [2], [3] directly inside the sentences, and end your response with a concise "References:" section listing [1], [2], [3] with real author/venue/DOI or institutional source details.`;
 
     // 2. Format Messages for Fanar AI
     const formattedMessages = [

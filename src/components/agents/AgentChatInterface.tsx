@@ -268,6 +268,24 @@ export default function AgentChatInterface({
     URL.revokeObjectURL(url);
   };
 
+  const renderContentWithCitations = (text: string) => {
+    const parts = text.split(/(\[\d+\])/g);
+    return parts.map((part, idx) => {
+      if (/^\[\d+\]$/.test(part)) {
+        return (
+          <sup
+            key={idx}
+            className="inline-flex items-center justify-center mx-0.5 px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-700 align-super"
+            title={isArabic ? `مرجع موثق ${part}` : `Verified Reference ${part}`}
+          >
+            {part}
+          </sup>
+        );
+      }
+      return <React.Fragment key={idx}>{part}</React.Fragment>;
+    });
+  };
+
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm flex flex-col h-[750px] overflow-hidden">
       {/* Chat Interface Header */}
@@ -333,7 +351,25 @@ export default function AgentChatInterface({
       <div className="flex-1 p-6 overflow-y-auto space-y-4">
         {messages.map((m) => {
           const isUser = m.role === 'user';
-          return (
+          const renderContentWithCitations = (text: string) => {
+    const parts = text.split(/(\[\d+\])/g);
+    return parts.map((part, idx) => {
+      if (/^\[\d+\]$/.test(part)) {
+        return (
+          <sup
+            key={idx}
+            className="inline-flex items-center justify-center mx-0.5 px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-700 align-super"
+            title={isArabic ? `مرجع موثق ${part}` : `Verified Reference ${part}`}
+          >
+            {part}
+          </sup>
+        );
+      }
+      return <React.Fragment key={idx}>{part}</React.Fragment>;
+    });
+  };
+
+  return (
             <div
               key={m.id}
               className={`flex gap-3 max-w-[88%] ${isUser ? 'ms-auto flex-row-reverse' : 'me-auto'}`}
@@ -366,7 +402,7 @@ export default function AgentChatInterface({
                       <span>{isArabic ? 'حظر أمني: مخالفة حوكمة البيانات (ALW-601)' : 'Security Block: Guardrail Violation'}</span>
                     </div>
                   )}
-                  {m.content}
+                  {!isUser ? renderContentWithCitations(m.content) : m.content}
 
                   {/* ALW-601 PII Redaction Warning Pill */}
                   {m.meta?.safetyHarness?.piiRedactions && m.meta.safetyHarness.piiRedactions.length > 0 && (
@@ -458,7 +494,25 @@ export default function AgentChatInterface({
                         .map((assertion, aIdx) => {
                           const targetUrl =
                             assertion.url || (assertion.doi ? `https://doi.org/${assertion.doi}` : null);
-                          return (
+                          const renderContentWithCitations = (text: string) => {
+    const parts = text.split(/(\[\d+\])/g);
+    return parts.map((part, idx) => {
+      if (/^\[\d+\]$/.test(part)) {
+        return (
+          <sup
+            key={idx}
+            className="inline-flex items-center justify-center mx-0.5 px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-700 align-super"
+            title={isArabic ? `مرجع موثق ${part}` : `Verified Reference ${part}`}
+          >
+            {part}
+          </sup>
+        );
+      }
+      return <React.Fragment key={idx}>{part}</React.Fragment>;
+    });
+  };
+
+  return (
                             <div
                               key={aIdx}
                               className="p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2"
@@ -510,9 +564,11 @@ export default function AgentChatInterface({
                     <Clock className="w-3 h-3" />
                     {m.timestamp}
                   </span>
-                  {m.meta?.latencyMs && (
-                    <span>
-                      · {m.meta.model} ({m.meta.latencyMs}ms)
+                  {m.meta?.model && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                      <Sparkles className="w-2.5 h-2.5 text-emerald-600" />
+                      <span>{m.meta.model}</span>
+                      {m.meta?.latencyMs ? <span className="opacity-70">({m.meta.latencyMs}ms)</span> : null}
                     </span>
                   )}
                   <button

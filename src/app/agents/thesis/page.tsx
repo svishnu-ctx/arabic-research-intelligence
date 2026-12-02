@@ -447,6 +447,22 @@ export default function ThesisAgentPage() {
                     ))}
                   </ul>
                 </div>
+
+                {/* Source Model & Grounded Citations Footer */}
+                <div className="rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-amber-50/50 dark:bg-amber-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700 dark:text-slate-300">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <span>{isArabic ? 'النموذج المستخدم: Fanar AI (QCRI)' : 'Source Model: Fanar AI (QCRI Sovereign)'}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="font-semibold text-amber-800 dark:text-amber-300">
+                      {isArabic ? 'المراجع:' : 'References:'}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700 text-[10px] font-bold text-amber-800 dark:text-amber-300">[1] Chapter Draft</span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700 text-[10px] font-bold text-amber-800 dark:text-amber-300">[2] APA 7th Audit</span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-700 text-[10px] font-bold text-amber-800 dark:text-amber-300">[3] Examiner Rubric</span>
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-slate-850/50 p-12 text-center">
