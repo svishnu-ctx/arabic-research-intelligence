@@ -62,15 +62,15 @@ export default function LiteratureAgentPage() {
   const isArabic = language === 'ar';
 
   const [activeProject, setActiveProject] = useState<StoredProject | null>(null);
-  const [query, setQuery] = useState('AI chatbots in higher education student learning');
+  const [query, setQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [publications, setPublications] = useState<Publication[]>([]);
   const [selectedPapers, setSelectedPapers] = useState<Publication[]>([]);
 
   const handleProjectSelect = (project: StoredProject) => {
     setActiveProject(project);
-    if (project.title) {
-      setQuery(project.title);
+    if (project.proposal?.title || project.title) {
+      setQuery(project.proposal?.title || project.title);
     }
     if (project.publications && project.publications.length > 0) {
       const mapped = project.publications.map(p => ({

@@ -40,15 +40,11 @@ export default function MethodologyAgentPage() {
 
   const [activeProject, setActiveProject] = useState<StoredProject | null>(null);
 
-  // Methodology form state
-  const [topic, setTopic] = useState('The Impact of AI Chatbots on University Students');
-  const [targetLimitation, setTargetLimitation] = useState(
-    'Prior studies primarily focus on Western educational institutions and automated test scores, lacking in-depth qualitative inquiry into UAE students\' actual study habits, critical thinking, and ethical dilemmas.'
-  );
+  // Methodology form state (starts empty; prefilled from active project & proposal response)
+  const [topic, setTopic] = useState('');
+  const [targetLimitation, setTargetLimitation] = useState('');
   const [researchType, setResearchType] = useState<'QUANTITATIVE' | 'QUALITATIVE' | 'MIXED'>('QUALITATIVE');
-  const [researchObjectives, setResearchObjectives] = useState(
-    '1. Investigate how students interact with AI study assistants.\n2. Evaluate perceptions of independent critical thinking and ethical compliance.'
-  );
+  const [researchObjectives, setResearchObjectives] = useState('');
 
   const [isAdvising, setIsAdvising] = useState(false);
   const [methodologyAdvice, setMethodologyAdvice] = useState<MethodologyAdvice | null>(null);
@@ -68,8 +64,11 @@ export default function MethodologyAgentPage() {
 
   const handleProjectSelect = (project: StoredProject) => {
     setActiveProject(project);
-    if (project.title) {
-      setTopic(project.title);
+    if (project.proposal?.title || project.title) {
+      setTopic(project.proposal?.title || project.title);
+    }
+    if (project.proposal?.scopeAndLimitations) {
+      setTargetLimitation(toText(project.proposal.scopeAndLimitations));
     }
     const rawObjectives: unknown = project.proposal?.objectives;
     if (Array.isArray(rawObjectives) && rawObjectives.length > 0) {

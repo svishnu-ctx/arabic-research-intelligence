@@ -50,35 +50,34 @@ export default function ThesisAgentPage() {
   const [activeTab, setActiveTab] = useState<'REVIEW' | 'DEFENSE'>('REVIEW');
   const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
 
-  // Chapter Review Form
-  const [chapterTitle, setChapterTitle] = useState('Chapter 1: Introduction and Problem Formulation');
+  // Chapter Review Form (starts empty; prefilled from active project & saved chapters)
+  const [chapterTitle, setChapterTitle] = useState('');
   const [chapterType, setChapterType] = useState('INTRODUCTION');
-  const [chapterText, setChapterText] = useState(
-    `This research investigates the adoption, pedagogical value, and academic integrity safeguards of deploying generative AI assistants within university classrooms and research laboratories. The accelerating capabilities of large language models offer unprecedented opportunities for personalized scaffolding, literature discovery, and synthesis. However, institutional stakeholders face critical challenges regarding data privacy, over-reliance, and contract cheating. To address these tensions, this inquiry establishes an empirical framework evaluated across faculty and graduate student cohorts.`
-  );
+  const [chapterText, setChapterText] = useState('');
   const [isReviewing, setIsReviewing] = useState(false);
   const [reviewResult, setReviewResult] = useState<ThesisReviewResult | null>(null);
   const [sources, setSources] = useState<Array<{ index: number; title: string; year?: number; url: string }>>([]);
 
   // Viva Defense Form
-  const [thesisTitle, setThesisTitle] = useState(
-    'The Impact of AI Chatbots on University Students\' Learning Outcomes and Academic Integrity'
-  );
+  const [thesisTitle, setThesisTitle] = useState('');
   const [isSimulatingDefense, setIsSimulatingDefense] = useState(false);
   const [defenseQuestions, setDefenseQuestions] = useState<DefenseQuestion[]>([]);
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
 
   const handleProjectSelect = (project: StoredProject) => {
     setActiveProject(project);
-    if (project.title) {
-      setThesisTitle(project.title);
+    if (project.proposal?.title || project.title) {
+      setThesisTitle(project.proposal?.title || project.title);
     }
     if (project.chapters && project.chapters.length > 0) {
       const firstChap = project.chapters[0];
-      setChapterTitle(firstChap.title || 'Chapter 1: Introduction');
-      if (firstChap.content && firstChap.content.length > 20) {
+      setChapterTitle(firstChap.title || '');
+      if (firstChap.content && firstChap.content.length > 0) {
         setChapterText(firstChap.content);
       }
+    } else if (project.proposal?.background || project.proposal?.problemStatement) {
+      setChapterTitle('Chapter 1: Introduction & Problem Statement');
+      setChapterText(`${project.proposal.background || ''}\n\n${project.proposal.problemStatement || ''}`.trim());
     }
   };
 

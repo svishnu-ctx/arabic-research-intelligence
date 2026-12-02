@@ -44,14 +44,10 @@ export default function ProposalAgentPage() {
   const isArabic = language === 'ar';
 
   const [activeProject, setActiveProject] = useState<StoredProject | null>(null);
-  const [field, setField] = useState('Computer Science & Artificial Intelligence');
+  const [field, setField] = useState('');
   const [academicLevel, setAcademicLevel] = useState<'UNDERGRADUATE' | 'MASTERS' | 'PHD'>('MASTERS');
-  const [researchInterests, setResearchInterests] = useState(
-    'Natural Language Processing, Generative AI, Higher Education Pedagogy'
-  );
-  const [initialIdea, setInitialIdea] = useState(
-    'The Impact of AI Chatbots on University Students\' Study Habits, Learning Outcomes, and Academic Integrity.'
-  );
+  const [researchInterests, setResearchInterests] = useState('');
+  const [initialIdea, setInitialIdea] = useState('');
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
   const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
 
