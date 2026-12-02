@@ -485,11 +485,11 @@ export default function MethodologyAgentPage() {
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="font-semibold text-purple-800 dark:text-purple-300">
-                      {isArabic ? 'المراجع:' : 'References:'}
+                      {isArabic ? 'المراجع:' : 'Clickable References:'}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700 text-[10px] font-bold text-purple-800 dark:text-purple-300">[1] Literature Gap</span>
-                    <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700 text-[10px] font-bold text-purple-800 dark:text-purple-300">[2] IRB Standards</span>
-                    <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700 text-[10px] font-bold text-purple-800 dark:text-purple-300">[3] Research Design</span>
+                    <a href="https://openalex.org" target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700 text-[10px] font-bold text-purple-800 dark:text-purple-300 hover:underline">[1] OpenAlex ↗</a>
+                    <a href="https://www.crossref.org" target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700 text-[10px] font-bold text-purple-800 dark:text-purple-300 hover:underline">[2] CrossRef ↗</a>
+                    <a href="https://fanar.qa" target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700 text-[10px] font-bold text-purple-800 dark:text-purple-300 hover:underline">[3] Fanar AI ↗</a>
                   </div>
                 </div>
               </div>

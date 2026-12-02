@@ -570,11 +570,11 @@ export default function ProposalAgentPage() {
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="font-semibold text-emerald-800 dark:text-emerald-300">
-                    {isArabic ? 'المراجع:' : 'References:'}
+                    {isArabic ? 'المراجع:' : 'Clickable References:'}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">[1] Academic Context</span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">[2] Al-Waha Guidelines</span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">[3] Fanar Synthesis</span>
+                  <a href="https://openalex.org" target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 hover:underline">[1] OpenAlex ↗</a>
+                  <a href="https://www.crossref.org" target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 hover:underline">[2] CrossRef ↗</a>
+                  <a href="https://fanar.qa" target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 hover:underline">[3] Fanar AI ↗</a>
                 </div>
               </div>
             </div>

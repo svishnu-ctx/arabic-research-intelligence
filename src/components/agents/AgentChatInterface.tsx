@@ -269,7 +269,7 @@ export default function AgentChatInterface({
   };
 
   const renderContentWithCitations = (text: string) => {
-    const parts = text.split(/(\[\d+\])/g);
+    const parts = text.split(/(\[\d+\]|https?:\/\/[^\s)<>]+|10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)/g);
     return parts.map((part, idx) => {
       if (/^\[\d+\]$/.test(part)) {
         return (
@@ -280,6 +280,32 @@ export default function AgentChatInterface({
           >
             {part}
           </sup>
+        );
+      }
+      if (/^https?:\/\//.test(part)) {
+        return (
+          <a
+            key={idx}
+            href={part}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-emerald-700 dark:text-emerald-400 underline hover:text-emerald-900 break-all"
+          >
+            {part}
+          </a>
+        );
+      }
+      if (/^10\.\d{4,9}\//.test(part)) {
+        return (
+          <a
+            key={idx}
+            href={`https://doi.org/${part}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-emerald-700 dark:text-emerald-400 underline hover:text-emerald-900 font-mono text-xs"
+          >
+            {part}
+          </a>
         );
       }
       return <React.Fragment key={idx}>{part}</React.Fragment>;
@@ -351,25 +377,8 @@ export default function AgentChatInterface({
       <div className="flex-1 p-6 overflow-y-auto space-y-4">
         {messages.map((m) => {
           const isUser = m.role === 'user';
-          const renderContentWithCitations = (text: string) => {
-    const parts = text.split(/(\[\d+\])/g);
-    return parts.map((part, idx) => {
-      if (/^\[\d+\]$/.test(part)) {
-        return (
-          <sup
-            key={idx}
-            className="inline-flex items-center justify-center mx-0.5 px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-700 align-super"
-            title={isArabic ? `مرجع موثق ${part}` : `Verified Reference ${part}`}
-          >
-            {part}
-          </sup>
-        );
-      }
-      return <React.Fragment key={idx}>{part}</React.Fragment>;
-    });
-  };
 
-  return (
+          return (
             <div
               key={m.id}
               className={`flex gap-3 max-w-[88%] ${isUser ? 'ms-auto flex-row-reverse' : 'me-auto'}`}
@@ -494,25 +503,7 @@ export default function AgentChatInterface({
                         .map((assertion, aIdx) => {
                           const targetUrl =
                             assertion.url || (assertion.doi ? `https://doi.org/${assertion.doi}` : null);
-                          const renderContentWithCitations = (text: string) => {
-    const parts = text.split(/(\[\d+\])/g);
-    return parts.map((part, idx) => {
-      if (/^\[\d+\]$/.test(part)) {
-        return (
-          <sup
-            key={idx}
-            className="inline-flex items-center justify-center mx-0.5 px-1.5 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-700 align-super"
-            title={isArabic ? `مرجع موثق ${part}` : `Verified Reference ${part}`}
-          >
-            {part}
-          </sup>
-        );
-      }
-      return <React.Fragment key={idx}>{part}</React.Fragment>;
-    });
-  };
-
-  return (
+                          return (
                             <div
                               key={aIdx}
                               className="p-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2"
@@ -550,6 +541,40 @@ export default function AgentChatInterface({
                             </div>
                           );
                         })}
+
+                      {/* Clickable Source Websites & Model Origin */}
+                      <div className="pt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span className="font-semibold text-slate-500 dark:text-slate-400">
+                          {isArabic ? 'مصادر البيانات:' : 'Sources:'}
+                        </span>
+                        <a
+                          href={m.meta?.model?.toLowerCase().includes('gemini') ? 'https://ai.google.dev' : 'https://fanar.qa'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 font-semibold hover:underline"
+                        >
+                          <span>{m.meta?.model?.toLowerCase().includes('gemini') ? 'Google Gemini' : 'Fanar AI (QCRI)'}</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
+                        <a
+                          href="https://openalex.org"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 font-semibold hover:underline"
+                        >
+                          <span>OpenAlex</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
+                        <a
+                          href="https://www.crossref.org"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 font-semibold hover:underline"
+                        >
+                          <span>CrossRef</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </a>
+                      </div>
                     </div>
                   )}
                 </div>
