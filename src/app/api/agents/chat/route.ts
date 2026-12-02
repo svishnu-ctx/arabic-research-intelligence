@@ -317,13 +317,29 @@ export async function POST(req: Request) {
     systemPrompt += `\n\nStrict Governance: Operating within Al-Waha University AI Sandbox. Preserve academic integrity, data boundaries, and bilingual fluency.
 Citation Grounding Protocol (MANDATORY): For every key academic claim, method, or concept in your response, insert inline numeric citation markers like [1], [2], [3] directly inside the sentences, and end your response with a concise "References:" section matching those exact numbered sources.`;
 
-    // 2. Format Messages for Fanar AI
+    // 2. Format Messages for Fanar AI (inject current generated form context directly into the user turn so "this" always refers to the generated content, not the system persona)
+    const slicedMessages = messages.slice(-8).map((m: ChatMessage) => ({
+      role: m.role as 'user' | 'assistant' | 'system',
+      content: m.content,
+    }));
+
+    const lastIdx = slicedMessages.length - 1;
+    if (context && lastIdx >= 0 && slicedMessages[lastIdx].role === 'user') {
+      const sourceNote =
+        groundedSources.length > 0
+          ? `\n\nUse inline citations [1], [2], [3] from these retrieved OpenAlex papers:\n${groundedSources
+              .map((s) => `[${s.index}] ${s.title} (${s.year || 'N/A'}) — ${s.url}`)
+              .join('\n')}`
+          : '';
+      slicedMessages[lastIdx] = {
+        role: 'user',
+        content: `Here is the current generated academic content from my form:\n"""\n${context}\n"""${sourceNote}\n\nMy request about the content above: ${slicedMessages[lastIdx].content}`,
+      };
+    }
+
     const formattedMessages = [
       { role: 'system' as const, content: systemPrompt },
-      ...messages.slice(-8).map((m: ChatMessage) => ({
-        role: m.role as 'user' | 'assistant' | 'system',
-        content: m.content,
-      })),
+      ...slicedMessages,
     ];
 
     // 3. Invoke Live Fanar AI (fast 8s timeout so Vercel never drops the connection)

@@ -191,7 +191,6 @@ export default function ProposalAgentPage() {
       });
     }
     setLatestChatReply(null);
-    setViewMode('FORM');
   };
 
   return (
@@ -264,61 +263,61 @@ export default function ProposalAgentPage() {
         </button>
       </div>
 
-      {/* VIEW MODE 1: CHATBOT */}
-      {viewMode === 'CHAT' ? (
-        <div className="space-y-3">
-          {latestChatReply && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3">
-              <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-                {isArabic
-                  ? 'تم استلام رد جديد من المحادثة — يمكنك تطبيقه مباشرة على المقترح المهيكل:'
-                  : 'New chat response ready — apply it directly to your Structured Proposal on the right:'}
-              </div>
-              <button
-                type="button"
-                onClick={handleApplyChatToProposal}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{isArabic ? 'تطبيق على المقترح والعودة للنموذج' : 'Apply to Structured Proposal'}</span>
-              </button>
-            </div>
-          )}
-          <AgentChatInterface
-            agentType="proposal"
-            agentNameAr="مطور المقترحات البحثية وصياغة الفرضيات"
-            agentNameEn="Research Proposal & Hypothesis Architect"
-            agentRoleAr="بلورة مشكلة البحث، اشتقاق الأهداف الذكية، وتوليد الفرضيات الصفرية والبديلة"
-            agentRoleEn="Problem statement crystallization, SMART objectives, null & directional hypotheses formulation"
-            initialGreetingAr="أهلاً بك! أنا مطور المقترحات البحثية في جامعة الواحة. دعنا نعمل معاً على بلورة فكرتك البحثية، تحويلها إلى مشكلة علمية دقيقة، وصياغة فرضيات رصينة قابلة للقياس. ما هي فكرتك الأولية؟"
-            initialGreetingEn="Welcome! I am your Research Proposal & Hypothesis Architect at Al-Waha University. Let us turn your research idea into a rigorous problem statement with SMART objectives and testable hypotheses. What is your initial idea?"
-            suggestedPromptsAr={[
-              'ساعدني في صياغة مشكلة بحث حول تطبيقات الذكاء الاصطناعي في الاستدامة المائية.',
-              'كيف أحول هذا الهدف العام إلى 3 أهداف فرعية ذكية وقابلة للقياس؟',
-              'اقترح صياغة فرضيات صفرية وفرضيات بديلة لبحث مقارن.',
-              'ما هي العناصر الأساسية التي يجب أن يتضمنها مقترح الماجستير ليحظى بموافقة اللجنة؟',
-            ]}
-            suggestedPromptsEn={[
-              'Simplify the generated proposal above into clear, easy-to-understand bullet points.',
-              'Help me formulate a sharp problem statement on AI for water conservation.',
-              'How do I convert a broad research aim into 3 measurable specific objectives?',
-              'Suggest directional and null hypotheses for a comparative experimental study.',
-            ]}
-            currentContext={
-              proposal
-                ? `Generated Proposal:\nTitle: ${proposal.title}\nBackground: ${proposal.background}\nProblem Statement: ${proposal.problemStatement}\nObjectives: ${(proposal.objectives || []).join('; ')}\nQuestions: ${(proposal.researchQuestions || []).join('; ')}\nScope & Limitations: ${proposal.scopeAndLimitations}`
-                : initialIdea
-                ? `Initial Idea: ${initialIdea}`
-                : ''
-            }
-            onReplyReceived={(reply, userMessage) => setLatestChatReply({ reply, userMessage })}
-          />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Input Parameters Form (Left Column) */}
+      {/* SIDE-BY-SIDE: Left = Form or Interactive Chatbot | Right = Always-Visible Structured Proposal */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column: Chatbot OR Proposal Parameters Form */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
+          {viewMode === 'CHAT' ? (
+            <div className="space-y-3">
+              {latestChatReply && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3">
+                  <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+                    {isArabic
+                      ? 'تم استلام رد جديد — طبّقه مباشرة على المقترح المهيكل:'
+                      : 'New chat reply ready — apply it to the Structured Proposal on the right:'}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleApplyChatToProposal}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>{isArabic ? 'تطبيق على المقترح' : 'Apply to Right Panel'}</span>
+                  </button>
+                </div>
+              )}
+              <AgentChatInterface
+                agentType="proposal"
+                agentNameAr="مطور المقترحات البحثية وصياغة الفرضيات"
+                agentNameEn="Research Proposal & Hypothesis Architect"
+                agentRoleAr="بلورة مشكلة البحث، اشتقاق الأهداف الذكية، وتوليد الفرضيات الصفرية والبديلة"
+                agentRoleEn="Problem statement crystallization, SMART objectives, null & directional hypotheses formulation"
+                initialGreetingAr="أهلاً بك! أنا مطور المقترحات البحثية في جامعة الواحة. دعنا نعمل معاً على بلورة فكرتك البحثية، تحويلها إلى مشكلة علمية دقيقة، وصياغة فرضيات رصينة قابلة للقياس. ما هي فكرتك الأولية؟"
+                initialGreetingEn="Welcome! I am your Research Proposal & Hypothesis Architect at Al-Waha University. Let us turn your research idea into a rigorous problem statement with SMART objectives and testable hypotheses. What is your initial idea?"
+                suggestedPromptsAr={[
+                  'ساعدني في صياغة مشكلة بحث حول تطبيقات الذكاء الاصطناعي في الاستدامة المائية.',
+                  'كيف أحول هذا الهدف العام إلى 3 أهداف فرعية ذكية وقابلة للقياس؟',
+                  'اقترح صياغة فرضيات صفرية وفرضيات بديلة لبحث مقارن.',
+                  'ما هي العناصر الأساسية التي يجب أن يتضمنها مقترح الماجستير ليحظى بموافقة اللجنة؟',
+                ]}
+                suggestedPromptsEn={[
+                  'Simplify this into 3 short bullet points.',
+                  'Help me formulate a sharp problem statement on EV fast charging.',
+                  'How do I convert a broad research aim into 3 measurable specific objectives?',
+                  'Suggest directional and null hypotheses for a comparative experimental study.',
+                ]}
+                currentContext={
+                  proposal
+                    ? `Generated Proposal:\nTitle: ${proposal.title}\nBackground: ${proposal.background}\nProblem Statement: ${proposal.problemStatement}\nObjectives: ${(proposal.objectives || []).join('; ')}\nQuestions: ${(proposal.researchQuestions || []).join('; ')}\nScope & Limitations: ${proposal.scopeAndLimitations}`
+                    : initialIdea
+                    ? `Initial Idea: ${initialIdea}`
+                    : ''
+                }
+                onReplyReceived={(reply, userMessage) => setLatestChatReply({ reply, userMessage })}
+              />
+            </div>
+          ) : (
+            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
               <Compass className="h-4 w-4 text-emerald-600" />
               <span>{isArabic ? 'محددات المقترح الأكاديمي' : 'Proposal Parameters'}</span>
@@ -429,6 +428,7 @@ export default function ProposalAgentPage() {
               </button>
             </form>
           </div>
+          )}
         </div>
 
         {/* Structured Proposal Output (Right Column) */}
@@ -618,7 +618,6 @@ export default function ProposalAgentPage() {
           )}
         </div>
       </div>
-      )}
     </div>
   );
 }
