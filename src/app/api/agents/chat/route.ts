@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { FanarProviderAdapter } from '@/lib/fanar/adapter';
 import { callGemini } from '@/lib/ai/provider/gemini';
-import { searchOpenAlex } from '@/lib/publications/openalex';
+import { fetchGroundedPapers } from '@/lib/publications/grounding';
 import { getSandboxAgents } from '@/lib/agents/sandbox';
 import { 
   enforceSafetyGuardrails, 
@@ -286,26 +286,12 @@ export async function POST(req: Request) {
       systemPrompt += `\n\n[Current Academic Context: ${context}]`;
     }
 
-    // Retrieve top 3 real OpenAlex papers quickly (max 2.5s) for ChatGPT-style inline [1][2][3] clickable citations
+    // Retrieve top 3 real OpenAlex/CrossRef papers quickly for ChatGPT-style inline [1][2][3] clickable citations
     const rawQuerySource =
-      lastMessage?.content && lastMessage.content.trim().length >= 20
+      lastMessage?.content && lastMessage.content.trim().length >= 25
         ? lastMessage.content.trim()
-        : (context || lastMessage?.content || 'university academic research').slice(0, 120);
-    const cleanQuery = rawQuerySource.replace(/[^\w\s\u0600-\u06FF]/g, ' ').trim().slice(0, 90);
-    const livePapers = await Promise.race([
-      searchOpenAlex(cleanQuery, 3),
-      new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 2500)),
-    ]);
-
-    const groundedSources = livePapers.map((p, idx) => ({
-      index: idx + 1,
-      title: p.title,
-      authors: p.authors,
-      year: p.year,
-      venue: p.venue,
-      doi: p.doi,
-      url: p.url || (p.doi ? `https://doi.org/${p.doi}` : 'https://openalex.org'),
-    }));
+        : (context || lastMessage?.content || 'university academic research').slice(0, 140);
+    const groundedSources = await fetchGroundedPapers(rawQuerySource, 3);
 
     if (groundedSources.length > 0) {
       const sourceLines = groundedSources

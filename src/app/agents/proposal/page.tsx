@@ -170,27 +170,46 @@ export default function ProposalAgentPage() {
     }
   };
 
-  const handleApplyChatToProposal = () => {
+  const [isApplyingChat, setIsApplyingChat] = useState(false);
+
+  const handleApplyChatToProposal = async () => {
     if (!latestChatReply) return;
-    const updated: ProposalData = {
-      title: proposal?.title || initialIdea || 'Research Proposal',
-      background: latestChatReply.reply,
-      problemStatement: proposal?.problemStatement || initialIdea,
-      objectives: proposal?.objectives || [],
-      researchQuestions: proposal?.researchQuestions || [],
-      hypotheses: proposal?.hypotheses || [],
-      scopeAndLimitations: proposal?.scopeAndLimitations || '',
-      potentialContributions: proposal?.potentialContributions || [],
-      suggestedNextSteps: proposal?.suggestedNextSteps || [],
-    };
-    setProposal(updated);
-    if (activeProject?.id) {
-      patchCachedProject(activeProject.id, {
-        proposal: updated as any,
-        title: updated.title,
+    setIsApplyingChat(true);
+    try {
+      const refinedIdea = `${initialIdea}\n\nStudent Chat Refinement Request: ${latestChatReply.userMessage}\nRefined Content to Incorporate:\n${latestChatReply.reply}`;
+      const res = await fetch('/api/agents/proposal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: activeProject?.id,
+          field,
+          academicLevel,
+          level: academicLevel,
+          interests: researchInterests,
+          initialIdea: refinedIdea,
+          idea: refinedIdea,
+          language: targetLanguage,
+        }),
       });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.proposal) {
+          setProposal(data.proposal);
+          if (Array.isArray(data.sources) && data.sources.length > 0) {
+            setSources(data.sources);
+          }
+          if (activeProject?.id) {
+            patchCachedProject(activeProject.id, {
+              proposal: data.proposal,
+              title: data.proposal.title || activeProject.title,
+            });
+          }
+        }
+      }
+    } finally {
+      setIsApplyingChat(false);
+      setLatestChatReply(null);
     }
-    setLatestChatReply(null);
   };
 
   return (
@@ -279,10 +298,11 @@ export default function ProposalAgentPage() {
                   <button
                     type="button"
                     onClick={handleApplyChatToProposal}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition"
+                    disabled={isApplyingChat}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition"
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>{isArabic ? 'تطبيق على المقترح' : 'Apply to Right Panel'}</span>
+                    {isApplyingChat ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                    <span>{isApplyingChat ? (isArabic ? 'جاري التحديث...' : 'Updating...') : (isArabic ? 'تطبيق على المقترح' : 'Apply to Right Panel')}</span>
                   </button>
                 </div>
               )}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateMethodologyPlan } from '@/lib/agents/methodology';
-import { searchOpenAlex } from '@/lib/publications/openalex';
+import { fetchGroundedPapers } from '@/lib/publications/grounding';
 import { ServerStorage } from '@/lib/server/storage';
 
 export const maxDuration = 60;
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
 
     const language = body.language || 'en';
 
-    const [methodology, livePapers] = await Promise.all([
+    const [methodology, sources] = await Promise.all([
       generateMethodologyPlan({
         topic,
         researchType,
@@ -41,20 +41,8 @@ export async function POST(req: NextRequest) {
         objectives,
         language: language === 'ar' ? 'ar' : 'en',
       }),
-      Promise.race([
-        searchOpenAlex(`${topic} ${researchType} methodology`.slice(0, 90), 3),
-        new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 2500)),
-      ]),
+      fetchGroundedPapers(`${topic} ${researchType}`, 3),
     ]);
-
-    const sources = livePapers.map((p, idx) => ({
-      index: idx + 1,
-      title: p.title,
-      authors: p.authors,
-      year: p.year,
-      doi: p.doi,
-      url: p.url || (p.doi ? `https://doi.org/${p.doi}` : 'https://openalex.org'),
-    }));
 
     if (projectId) {
       try {

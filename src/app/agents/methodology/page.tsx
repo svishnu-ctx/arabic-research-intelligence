@@ -53,6 +53,8 @@ export default function MethodologyAgentPage() {
   const [isAdvising, setIsAdvising] = useState(false);
   const [methodologyAdvice, setMethodologyAdvice] = useState<MethodologyAdvice | null>(null);
   const [sources, setSources] = useState<Array<{ index: number; title: string; year?: number; url: string }>>([]);
+  const [latestChatReply, setLatestChatReply] = useState<{ reply: string; userMessage: string } | null>(null);
+  const [isApplyingChat, setIsApplyingChat] = useState(false);
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
   const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
 
@@ -172,6 +174,39 @@ export default function MethodologyAgentPage() {
     }
   };
 
+  const handleApplyChatToMethodology = async () => {
+    if (!latestChatReply) return;
+    setIsApplyingChat(true);
+    try {
+      const res = await fetch('/api/agents/methodology', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: activeProject?.id,
+          topic: `${topic}\n\nRefinement: ${latestChatReply.userMessage} — ${latestChatReply.reply.slice(0, 400)}`,
+          targetLimitation,
+          researchType: researchType === 'QUANTITATIVE' ? 'Quantitative' : researchType === 'QUALITATIVE' ? 'Qualitative' : 'Mixed-Methods',
+          researchObjectives,
+          academicLevel: 'MASTERS',
+          level: 'Masters',
+          language: targetLanguage,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.methodology) {
+          setMethodologyAdvice(data.methodology);
+        }
+        if (Array.isArray(data.sources) && data.sources.length > 0) {
+          setSources(data.sources);
+        }
+      }
+    } finally {
+      setIsApplyingChat(false);
+      setLatestChatReply(null);
+    }
+  };
+
   return (
     <div className="space-y-6" dir={direction}>
       {/* Active Project Banner */}
@@ -221,40 +256,59 @@ export default function MethodologyAgentPage() {
         </button>
       </div>
 
-      {/* VIEW MODE 1: CHATBOT */}
-      {viewMode === 'CHAT' ? (
-        <AgentChatInterface
-          agentType="methodology"
-          agentNameAr="مستشار المنهجية وتصميم البحث"
-          agentNameEn="Methodology & Research Design Advisor"
-          agentRoleAr="تصميم المنهجيات البحثية، فحص العينات، ومواءمة أخلاقيات البحث العلمي"
-          agentRoleEn="Qualitative, quantitative, and mixed-methods research design, participant sampling, and ethics"
-          initialGreetingAr="أهلاً بك! أنا مستشار المنهجية البحثية في جامعة الواحة. كيف يمكنني مساعدتك في صياغة خطتك المنهجية، تحديد استراتيجية العينات، أو التأكد من سلامة بروتوكول الأخلاقيات؟"
-          initialGreetingEn="Welcome! I am your Research Methodology Advisor at Al-Waha University. How can I assist you with structuring your qualitative or quantitative research design, sampling strategy, or ethical compliance?"
-          suggestedPromptsAr={[
-            'كيف أصمم دراسة نوعية لمقابلات شبه مهيكلة حول تبني الذكاء الاصطناعي؟',
-            'ما هي استراتيجية اختيار العينة الأنسب لبحث يستهدف طلبة الدراسات العليا؟',
-            'ما هي الضوابط الأخلاقية المطلوبة لحماية خصوصية المشاركين وبياناتهم؟'
-          ]}
-          suggestedPromptsEn={[
-            'Simplify the generated methodology plan above into clear, step-by-step points.',
-            'How should I justify a qualitative phenomenological design for my study?',
-            'What is the appropriate sampling strategy for graduate student research interviews?',
-            'What ethical considerations and consent forms are required under UAE data laws?'
-          ]}
-          currentContext={
-            methodologyAdvice
-              ? `Generated Methodology for "${topic}":\nDesign: ${methodologyAdvice.researchDesign}\nJustification: ${methodologyAdvice.justification}\nData Collection: ${methodologyAdvice.dataCollectionApproach}\nSampling: ${methodologyAdvice.samplingStrategy}\nAnalysis Plan: ${(methodologyAdvice.dataAnalysisPlan || []).join('; ')}\nEthics: ${(methodologyAdvice.ethicalConsiderations || []).join('; ')}`
-              : topic
-              ? `Research Topic: ${topic}\nApproach: ${researchType}`
-              : ''
-          }
-        />
-      ) : (
-        /* VIEW MODE 2: FORM & ARCHITECTURE OUTPUT */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Methodology Input Form */}
-          <div className="lg:col-span-5 space-y-4">
+      {/* SIDE-BY-SIDE: Left = Form or Interactive Chatbot | Right = Always-Visible Methodology */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-5 space-y-4">
+          {viewMode === 'CHAT' ? (
+            <div className="space-y-3">
+              {latestChatReply && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/40 px-4 py-3">
+                  <div className="text-xs font-semibold text-purple-900 dark:text-purple-200">
+                    {isArabic
+                      ? 'تم استلام رد جديد — طبّقه مباشرة على المنهجية:'
+                      : 'New chat reply ready — apply it to the Methodology panel on the right:'}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleApplyChatToMethodology}
+                    disabled={isApplyingChat}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 disabled:opacity-50 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition"
+                  >
+                    {isApplyingChat ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                    <span>{isApplyingChat ? (isArabic ? 'جاري التحديث...' : 'Updating...') : (isArabic ? 'تطبيق على المنهجية' : 'Apply to Right Panel')}</span>
+                  </button>
+                </div>
+              )}
+              <AgentChatInterface
+                agentType="methodology"
+                agentNameAr="مستشار المنهجية وتصميم البحث"
+                agentNameEn="Methodology & Research Design Advisor"
+                agentRoleAr="تصميم المنهجيات البحثية، فحص العينات، ومواءمة أخلاقيات البحث العلمي"
+                agentRoleEn="Qualitative, quantitative, and mixed-methods research design, participant sampling, and ethics"
+                initialGreetingAr="أهلاً بك! أنا مستشار المنهجية البحثية في جامعة الواحة. كيف يمكنني مساعدتك في صياغة خطتك المنهجية، تحديد استراتيجية العينات، أو التأكد من سلامة بروتوكول الأخلاقيات؟"
+                initialGreetingEn="Welcome! I am your Research Methodology Advisor at Al-Waha University. How can I assist you with structuring your qualitative or quantitative research design, sampling strategy, or ethical compliance?"
+                suggestedPromptsAr={[
+                  'كيف أصمم دراسة نوعية لمقابلات شبه مهيكلة حول تبني الذكاء الاصطناعي؟',
+                  'ما هي استراتيجية اختيار العينة الأنسب لبحث يستهدف طلبة الدراسات العليا؟',
+                  'ما هي الضوابط الأخلاقية المطلوبة لحماية خصوصية المشاركين وبياناتهم؟'
+                ]}
+                suggestedPromptsEn={[
+                  'Simplify this into 3 short bullet points.',
+                  'How should I justify a qualitative phenomenological design for my study?',
+                  'What is the appropriate sampling strategy for graduate student research interviews?',
+                  'What ethical considerations and consent forms are required under UAE data laws?'
+                ]}
+                currentContext={
+                  methodologyAdvice
+                    ? `Generated Methodology for "${topic}":\nDesign: ${methodologyAdvice.researchDesign}\nJustification: ${methodologyAdvice.justification}\nData Collection: ${methodologyAdvice.dataCollectionApproach}\nSampling: ${methodologyAdvice.samplingStrategy}\nAnalysis Plan: ${(methodologyAdvice.dataAnalysisPlan || []).join('; ')}\nEthics: ${(methodologyAdvice.ethicalConsiderations || []).join('; ')}`
+                    : topic
+                    ? `Research Topic: ${topic}\nApproach: ${researchType}`
+                    : ''
+                }
+                onReplyReceived={(reply, userMessage) => setLatestChatReply({ reply, userMessage })}
+              />
+            </div>
+          ) : (
             <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
                 <Layers className="h-4 w-4 text-purple-600" />
@@ -387,6 +441,7 @@ export default function MethodologyAgentPage() {
                 </button>
               </form>
             </div>
+          )}
           </div>
 
           {/* Methodology Output Display */}
@@ -533,7 +588,6 @@ export default function MethodologyAgentPage() {
             )}
           </div>
         </div>
-      )}
     </div>
   );
 }
