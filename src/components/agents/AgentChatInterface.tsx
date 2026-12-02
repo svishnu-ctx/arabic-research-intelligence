@@ -353,7 +353,7 @@ export default function AgentChatInterface({
               <h3 className="font-bold text-slate-900 dark:text-white text-base">{agentName}</h3>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
                 <Sparkles className="w-3 h-3" />
-                Fanar-C-2-27B
+                Jais / Gemini Chat
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{agentRole}</p>
@@ -600,12 +600,24 @@ export default function AgentChatInterface({
                           {isArabic ? 'مصادر البيانات:' : 'Sources:'}
                         </span>
                         <a
-                          href={m.meta?.model?.toLowerCase().includes('gemini') ? 'https://ai.google.dev' : 'https://fanar.qa'}
+                          href={
+                            m.meta?.model?.toLowerCase().includes('jais')
+                              ? 'https://www.inception.ai'
+                              : m.meta?.model?.toLowerCase().includes('gemini')
+                              ? 'https://ai.google.dev'
+                              : 'https://fanar.qa'
+                          }
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 font-semibold hover:underline"
                         >
-                          <span>{m.meta?.model?.toLowerCase().includes('gemini') ? 'Google Gemini' : 'Fanar AI (QCRI)'}</span>
+                          <span>
+                            {m.meta?.model?.toLowerCase().includes('jais')
+                              ? 'Jais Bilingual AI'
+                              : m.meta?.model?.toLowerCase().includes('gemini')
+                              ? 'Google Gemini'
+                              : 'Fanar AI (QCRI)'}
+                          </span>
                           <ExternalLink className="w-2.5 h-2.5" />
                         </a>
                         <a
@@ -679,8 +691,8 @@ export default function AgentChatInterface({
               </div>
               <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 ms-1">
                 {isArabic
-                  ? 'جاري التحليل الأكاديمي وصياغة الاستجابة عبر نموذج Fanar...'
-                  : 'Analyzing academic inquiry via Fanar AI...'}
+                  ? 'جاري التحليل الأكاديمي وصياغة الاستجابة عبر نموذج Jais / Gemini...'
+                  : 'Analyzing academic inquiry via Jais / Gemini AI...'}
               </span>
             </div>
           </div>
