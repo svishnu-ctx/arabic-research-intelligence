@@ -324,7 +324,7 @@ export default function ProposalAgentPage() {
                 ]}
                 currentContext={
                   proposal
-                    ? `Generated Proposal:\nTitle: ${proposal.title}\nBackground: ${proposal.background}\nProblem Statement: ${proposal.problemStatement}\nObjectives: ${(proposal.objectives || []).join('; ')}\nQuestions: ${(proposal.researchQuestions || []).join('; ')}\nScope & Limitations: ${proposal.scopeAndLimitations}`
+                    ? `Generated Proposal:\nTitle: ${toText(proposal.title)}\nBackground: ${toText(proposal.background)}\nProblem Statement: ${toText(proposal.problemStatement)}\nObjectives: ${toText(proposal.objectives)}\nQuestions: ${toText(proposal.researchQuestions)}\nScope & Limitations: ${toText(proposal.scopeAndLimitations)}`
                     : initialIdea
                     ? `Initial Idea: ${initialIdea}`
                     : ''

@@ -300,7 +300,7 @@ export default function MethodologyAgentPage() {
                 ]}
                 currentContext={
                   methodologyAdvice
-                    ? `Generated Methodology for "${topic}":\nDesign: ${methodologyAdvice.researchDesign}\nJustification: ${methodologyAdvice.justification}\nData Collection: ${methodologyAdvice.dataCollectionApproach}\nSampling: ${methodologyAdvice.samplingStrategy}\nAnalysis Plan: ${(methodologyAdvice.dataAnalysisPlan || []).join('; ')}\nEthics: ${(methodologyAdvice.ethicalConsiderations || []).join('; ')}`
+                    ? `Generated Methodology for "${topic}":\nDesign: ${toText(methodologyAdvice.researchDesign)}\nJustification: ${toText(methodologyAdvice.justification)}\nData Collection: ${toText(methodologyAdvice.dataCollectionApproach)}\nSampling: ${toText(methodologyAdvice.samplingStrategy)}\nAnalysis Plan: ${toText(methodologyAdvice.dataAnalysisPlan)}\nEthics: ${toText(methodologyAdvice.ethicalConsiderations)}`
                     : topic
                     ? `Research Topic: ${topic}\nApproach: ${researchType}`
                     : ''

@@ -98,20 +98,49 @@ export default function ThesisAgentPage() {
   const [defenseQuestions, setDefenseQuestions] = useState<DefenseQuestion[]>([]);
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
 
+  const buildDraftFromAgents123 = (project: StoredProject): string => {
+    const sections: string[] = [];
+    if (project.proposal) {
+      sections.push(`1. Introduction & Background:\n${project.proposal.background || ''}`);
+      if (project.proposal.problemStatement) {
+        sections.push(`Problem Statement:\n${project.proposal.problemStatement}`);
+      }
+      if (Array.isArray(project.proposal.objectives) && project.proposal.objectives.length > 0) {
+        sections.push(`Objectives:\n${project.proposal.objectives.map((o, i) => `${i + 1}. ${o}`).join('\n')}`);
+      }
+    }
+    if (Array.isArray(project.publications) && project.publications.length > 0) {
+      sections.push(
+        `2. Literature Synthesis (${project.publications.length} Verified Papers):\n` +
+          project.publications
+            .slice(0, 4)
+            .map((p, i) => `[${i + 1}] ${p.title} (${p.year || 'N/A'}) — DOI: ${p.doi || p.url || 'Verified'}`)
+            .join('\n')
+      );
+    }
+    if (project.methodology && project.methodology.suggestedDesign) {
+      sections.push(
+        `3. Methodology (${project.methodology.researchType || 'Mixed-Methods'}):\n${project.methodology.suggestedDesign}\nSampling: ${project.methodology.samplingStrategy || ''}\nEthics: ${project.methodology.ethicalConsiderations || ''}`
+      );
+    }
+    return sections.join('\n\n').trim();
+  };
+
   const handleProjectSelect = (project: StoredProject) => {
     setActiveProject(project);
     if (project.proposal?.title || project.title) {
       setThesisTitle(project.proposal?.title || project.title);
     }
-    if (project.chapters && project.chapters.length > 0) {
+    if (project.chapters && project.chapters.length > 0 && project.chapters[0].content?.trim()) {
       const firstChap = project.chapters[0];
-      setChapterTitle(firstChap.title || '');
-      if (firstChap.content && firstChap.content.length > 0) {
-        setChapterText(firstChap.content);
+      setChapterTitle(firstChap.title || 'Chapter 1: Integrated Thesis Draft');
+      setChapterText(firstChap.content);
+    } else {
+      const assembled = buildDraftFromAgents123(project);
+      if (assembled) {
+        setChapterTitle('Integrated Draft (From Agents 1, 2 & 3)');
+        setChapterText(assembled);
       }
-    } else if (project.proposal?.background || project.proposal?.problemStatement) {
-      setChapterTitle('Chapter 1: Introduction & Problem Statement');
-      setChapterText(`${project.proposal.background || ''}\n\n${project.proposal.problemStatement || ''}`.trim());
     }
   };
 
@@ -242,25 +271,25 @@ export default function ThesisAgentPage() {
 
           {/* Tab Switcher */}
           <div className="inline-flex rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-1 shadow-sm">
-          <button
-            onClick={() => setActiveTab('REVIEW')}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${activeTab === 'REVIEW'
+            <button
+              onClick={() => setActiveTab('REVIEW')}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${activeTab === 'REVIEW'
                 ? 'bg-amber-700 text-white'
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100'
-              }`}
-          >
-            {isArabic ? 'مراجعة فصول الأطروحة' : 'Chapter Review'}
-          </button>
-          <button
-            onClick={() => setActiveTab('DEFENSE')}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${activeTab === 'DEFENSE'
+                }`}
+            >
+              {isArabic ? 'مراجعة فصول الأطروحة' : 'Chapter Review'}
+            </button>
+            <button
+              onClick={() => setActiveTab('DEFENSE')}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${activeTab === 'DEFENSE'
                 ? 'bg-amber-700 text-white'
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100'
-              }`}
-          >
-            {isArabic ? 'محاكاة لجنة الدفاع (Viva)' : 'Viva Defense Simulator'}
-          </button>
-        </div>
+                }`}
+            >
+              {isArabic ? 'محاكاة لجنة الدفاع (Viva)' : 'Viva Defense Simulator'}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -269,11 +298,10 @@ export default function ThesisAgentPage() {
         <button
           type="button"
           onClick={() => setViewMode('FORM')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            viewMode === 'FORM'
-              ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 shadow-sm border border-slate-200/50 dark:border-slate-700'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'FORM'
+            ? 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 shadow-sm border border-slate-200/50 dark:border-slate-700'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
         >
           <Sliders className="w-4 h-4" />
           <span>{isArabic ? 'نموذج التدقيق المنظم ومحاكي اللجنة' : 'Structured Review & Viva Matrix'}</span>
@@ -281,11 +309,10 @@ export default function ThesisAgentPage() {
         <button
           type="button"
           onClick={() => setViewMode('CHAT')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            viewMode === 'CHAT'
-              ? 'bg-amber-600 text-white shadow-md shadow-amber-500/20'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${viewMode === 'CHAT'
+            ? 'bg-amber-600 text-white shadow-md shadow-amber-500/20'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
         >
           <Bot className="w-4 h-4" />
           <span>{isArabic ? 'المحادثة التفاعلية مع لجنة المناقشة (Viva Chatbot)' : 'Interactive Viva Chatbot'}</span>
@@ -340,115 +367,115 @@ export default function ThesisAgentPage() {
                     reviewResult
                       ? `Thesis: ${thesisTitle}\nChapter: ${chapterTitle}\nGenerated Critique: ${JSON.stringify(reviewResult)}`
                       : defenseQuestions.length > 0
-                      ? `Thesis: ${thesisTitle}\nGenerated Viva Questions: ${defenseQuestions.map(q => q.question).join('; ')}`
-                      : thesisTitle
-                      ? `Thesis: ${thesisTitle}\nDraft Excerpt: ${chapterText.slice(0, 500)}`
-                      : ''
+                        ? `Thesis: ${thesisTitle}\nGenerated Viva Questions: ${defenseQuestions.map(q => q.question).join('; ')}`
+                        : thesisTitle
+                          ? `Thesis: ${thesisTitle}\nDraft Excerpt: ${chapterText.slice(0, 500)}`
+                          : ''
                   }
                   onReplyReceived={(reply, userMessage) => setLatestChatReply({ reply, userMessage })}
                 />
               </div>
             ) : (
-            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
-                <FileCheck2 className="h-4 w-4 text-amber-600" />
-                <span>{isArabic ? 'فحص ونقد مسودة الفصل' : 'Input Chapter Draft'}</span>
-              </h2>
+              <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
+                  <FileCheck2 className="h-4 w-4 text-amber-600" />
+                  <span>{isArabic ? 'فحص ونقد مسودة الفصل' : 'Input Chapter Draft'}</span>
+                </h2>
 
-              <form onSubmit={handleReviewChapter} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {isArabic ? 'عنوان الفصل' : 'Chapter Title'}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={chapterTitle}
-                    onChange={(e) => setChapterTitle(e.target.value)}
-                    className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-amber-600 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {isArabic ? 'نوع الفصل' : 'Chapter Type'}
-                  </label>
-                  <select
-                    value={chapterType}
-                    onChange={(e) => setChapterType(e.target.value)}
-                    className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-amber-600 focus:outline-none"
-                  >
-                    <option value="INTRODUCTION">Introduction (المقدمة والخلفية)</option>
-                    <option value="LITERATURE_REVIEW">Literature Review (مراجعة الأدبيات)</option>
-                    <option value="METHODOLOGY">Methodology (المنهجية العلمية)</option>
-                    <option value="RESULTS">Results & Findings (النتائج والتحليل)</option>
-                    <option value="DISCUSSION">Discussion & Limitations (المناقشة والمحددات)</option>
-                    <option value="CONCLUSION">Conclusion (الخاتمة والتوصيات)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {isArabic ? 'نص الفصل الأكاديمي' : 'Chapter Draft Text'}
-                  </label>
-                  <textarea
-                    rows={8}
-                    required
-                    value={chapterText}
-                    onChange={(e) => setChapterText(e.target.value)}
-                    className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-3 text-xs text-slate-900 dark:text-white focus:border-amber-600 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    {isArabic ? 'لغة المراجعة النقدية' : 'Critique Language'}
-                  </label>
-                  <div className="flex items-center gap-4 text-xs font-medium text-slate-700 dark:text-slate-300">
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="thesisCritiqueLang"
-                        value="ar"
-                        checked={targetLanguage === 'ar'}
-                        onChange={() => setTargetLanguage('ar')}
-                        className="text-amber-700 focus:ring-amber-600"
-                      />
-                      <span>العربية (Arabic)</span>
+                <form onSubmit={handleReviewChapter} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      {isArabic ? 'عنوان الفصل' : 'Chapter Title'}
                     </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="thesisCritiqueLang"
-                        value="en"
-                        checked={targetLanguage === 'en'}
-                        onChange={() => setTargetLanguage('en')}
-                        className="text-amber-700 focus:ring-amber-600"
-                      />
-                      <span>English</span>
-                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={chapterTitle}
+                      onChange={(e) => setChapterTitle(e.target.value)}
+                      className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-amber-600 focus:outline-none"
+                    />
                   </div>
-                </div>
 
-                <button
-                  type="submit"
-                  disabled={isReviewing}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-amber-700 py-3 text-xs font-bold text-white shadow hover:bg-amber-800 disabled:opacity-50 transition"
-                >
-                  {isReviewing ? (
-                    <>
-                      <RefreshCw className="h-4 w-4 animate-spin" />
-                      <span>{isArabic ? 'جاري الفحص الأكاديمي بواسطة نموذج فنار...' : 'Fanar Critiquing Draft...'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4" />
-                      <span>{isArabic ? 'بدء الفحص والمراجعة النقدية' : 'Critique Chapter with Fanar'}</span>
-                    </>
-                  )}
-                </button>
-              </form>
-            </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      {isArabic ? 'نوع الفصل' : 'Chapter Type'}
+                    </label>
+                    <select
+                      value={chapterType}
+                      onChange={(e) => setChapterType(e.target.value)}
+                      className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-amber-600 focus:outline-none"
+                    >
+                      <option value="INTRODUCTION">Introduction (المقدمة والخلفية)</option>
+                      <option value="LITERATURE_REVIEW">Literature Review (مراجعة الأدبيات)</option>
+                      <option value="METHODOLOGY">Methodology (المنهجية العلمية)</option>
+                      <option value="RESULTS">Results & Findings (النتائج والتحليل)</option>
+                      <option value="DISCUSSION">Discussion & Limitations (المناقشة والمحددات)</option>
+                      <option value="CONCLUSION">Conclusion (الخاتمة والتوصيات)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      {isArabic ? 'نص الفصل الأكاديمي' : 'Chapter Draft Text'}
+                    </label>
+                    <textarea
+                      rows={8}
+                      required
+                      value={chapterText}
+                      onChange={(e) => setChapterText(e.target.value)}
+                      className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-3 text-xs text-slate-900 dark:text-white focus:border-amber-600 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {isArabic ? 'لغة المراجعة النقدية' : 'Critique Language'}
+                    </label>
+                    <div className="flex items-center gap-4 text-xs font-medium text-slate-700 dark:text-slate-300">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="thesisCritiqueLang"
+                          value="ar"
+                          checked={targetLanguage === 'ar'}
+                          onChange={() => setTargetLanguage('ar')}
+                          className="text-amber-700 focus:ring-amber-600"
+                        />
+                        <span>العربية (Arabic)</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="thesisCritiqueLang"
+                          value="en"
+                          checked={targetLanguage === 'en'}
+                          onChange={() => setTargetLanguage('en')}
+                          className="text-amber-700 focus:ring-amber-600"
+                        />
+                        <span>English</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isReviewing}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-amber-700 py-3 text-xs font-bold text-white shadow hover:bg-amber-800 disabled:opacity-50 transition"
+                  >
+                    {isReviewing ? (
+                      <>
+                        <RefreshCw className="h-4 w-4 animate-spin" />
+                        <span>{isArabic ? 'جاري الفحص الأكاديمي بواسطة نموذج فنار...' : 'Fanar Critiquing Draft...'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4" />
+                        <span>{isArabic ? 'بدء الفحص والمراجعة النقدية' : 'Critique Chapter with Fanar'}</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+              </div>
             )}
           </div>
 
@@ -556,11 +583,11 @@ export default function ThesisAgentPage() {
                     {(sources.length > 0
                       ? sources
                       : (activeProject?.publications || []).slice(0, 3).map((p, idx) => ({
-                          index: idx + 1,
-                          title: p.title,
-                          year: p.year,
-                          url: p.url || (p.doi ? `https://doi.org/${p.doi}` : ''),
-                        })).filter((s) => s.url)
+                        index: idx + 1,
+                        title: p.title,
+                        year: p.year,
+                        url: p.url || (p.doi ? `https://doi.org/${p.doi}` : ''),
+                      })).filter((s) => s.url)
                     ).map((src) => (
                       <a
                         key={src.index}
