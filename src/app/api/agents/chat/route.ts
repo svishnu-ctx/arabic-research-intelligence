@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { FanarProviderAdapter } from '@/lib/fanar/adapter';
+import { callGemini } from '@/lib/ai/provider/gemini';
 import { getSandboxAgents } from '@/lib/agents/sandbox';
 import { 
   enforceSafetyGuardrails, 
@@ -10,6 +11,7 @@ import {
 } from '@/lib/safety/guardrails';
 
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -295,27 +297,46 @@ Citation Grounding Protocol: When referencing research findings, methods, or mod
       })),
     ];
 
-    // 3. Invoke Live Fanar AI
+    // 3. Invoke Live Fanar AI (fast 8s timeout so Vercel never drops the connection)
     const fanar = new FanarProviderAdapter();
     const startTime = Date.now();
 
     try {
-      const fanarRes = await fanar.generateResponse({
-        messages: formattedMessages,
-        temperature,
-        maxTokens: 1000,
-      });
+      let rawReply = '';
+      let usedModel = 'Fanar-C-2-27B';
+
+      try {
+        const fanarRes = await fanar.generateResponse({
+          messages: formattedMessages,
+          temperature,
+          maxTokens: 1000,
+          timeoutMs: 8000,
+        });
+        rawReply = fanarRes.content;
+        usedModel = fanarRes.model || 'Fanar-C-2-27B';
+      } catch (fanarErr) {
+        // Fallback to Gemini 2.5 Flash if Fanar is slow or unreachable from Vercel
+        const userHistory = messages
+          .slice(-6)
+          .map((m: ChatMessage) => `${m.role === 'user' ? 'Student' : 'Advisor'}: ${m.content}`)
+          .join('\n');
+        rawReply = await callGemini({
+          systemInstruction: systemPrompt,
+          prompt: userHistory || 'Hello',
+        });
+        usedModel = 'Gemini 2.5 Flash (Academic Fallback)';
+      }
 
       // Epic 6: ALW-601 Redaction on Output + ALW-602 Evidence Grounding & Hallucination Defense
-      const outputRedaction = enforceSafetyGuardrails(fanarRes.content, 'output');
+      const outputRedaction = enforceSafetyGuardrails(rawReply, 'output');
       const groundingAudit = auditEvidenceGrounding(outputRedaction.sanitizedText);
 
       return NextResponse.json({
         success: true,
         reply: outputRedaction.sanitizedText,
         agentName,
-        model: fanarRes.model || 'Fanar-C-2-27B',
-        latencyMs: fanarRes.latencyMs || Date.now() - startTime,
+        model: usedModel,
+        latencyMs: Date.now() - startTime,
         suggestedPrompts,
         safetyHarness: {
           piiRedactions: [...piiDetections, ...outputRedaction.redactedEntities],
