@@ -80,7 +80,6 @@ export default function ProjectsManagementPage() {
   const [newTitleAr, setNewTitleAr] = useState('');
   const [newField, setNewField] = useState('Artificial Intelligence & Computing');
   const [newLevel, setNewLevel] = useState<'Masters' | 'PhD' | 'Undergraduate'>('Masters');
-  const [newClassification, setNewClassification] = useState<'Restricted' | 'Internal' | 'Public'>('Restricted');
   const [newDescription, setNewDescription] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
@@ -127,7 +126,7 @@ export default function ProjectsManagementPage() {
           titleAr: newTitleAr.trim() || newTitle.trim(),
           researchField: newField,
           academicLevel: newLevel,
-          dataClassification: newClassification,
+          dataClassification: 'Restricted',
           description: newDescription.trim(),
         }),
       });
@@ -625,21 +624,6 @@ export default function ProjectsManagementPage() {
                     <option value="Undergraduate">Undergraduate (بكالوريوس)</option>
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  {isArabic ? 'مستوى تصنيف أمان البيانات:' : 'Initial Data Classification:'}
-                </label>
-                <select
-                  value={newClassification}
-                  onChange={(e: any) => setNewClassification(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 outline-none focus:border-emerald-500"
-                >
-                  <option value="Restricted">Restricted (مقيد - تشفير تام وإذن تصدير مشدد)</option>
-                  <option value="Internal">Internal (داخلي - محصور في شبكة جامعة الواحة)</option>
-                  <option value="Public">Public (عام - متاح للتبادل الأكاديمي المفتوح)</option>
-                </select>
               </div>
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
