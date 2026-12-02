@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { FanarProviderAdapter } from '@/lib/fanar/adapter';
+import { JaisProviderAdapter } from '@/lib/jais/adapter';
 import { callGemini } from '@/lib/ai/provider/gemini';
 import { fetchGroundedPapers } from '@/lib/publications/grounding';
 import { getSandboxAgents } from '@/lib/agents/sandbox';
@@ -286,7 +287,7 @@ export async function POST(req: Request) {
       systemPrompt += `\n\n[Current Academic Context: ${context}]`;
     }
 
-    // Retrieve top 3 real OpenAlex/CrossRef papers quickly for ChatGPT-style inline [1][2][3] clickable citations
+    // Retrieve top 3 real OpenAlex/CrossRef papers for clickable source links
     const rawQuerySource =
       lastMessage?.content && lastMessage.content.trim().length >= 25
         ? lastMessage.content.trim()
@@ -295,15 +296,14 @@ export async function POST(req: Request) {
 
     if (groundedSources.length > 0) {
       const sourceLines = groundedSources
-        .map((s) => `[${s.index}] ${s.title} (${s.year || 'N/A'}) by ${s.authors} — ${s.url}`)
+        .map((s) => `[${s.index}] ${s.title} (${s.year || 'N/A'}) — ${s.url}`)
         .join('\n');
-      systemPrompt += `\n\nRetrieved OpenAlex Scholarly Sources (Cite these inline as [1], [2], [3] inside your paragraphs):\n${sourceLines}`;
+      systemPrompt += `\n\nAvailable Reference Sources (cite [1], [2], [3] when relevant):\n${sourceLines}`;
     }
 
-    systemPrompt += `\n\nStrict Governance: Operating within Al-Waha University AI Sandbox. Preserve academic integrity, data boundaries, and bilingual fluency.
-Citation Grounding Protocol (MANDATORY): For every key academic claim, method, or concept in your response, insert inline numeric citation markers like [1], [2], [3] directly inside the sentences, and end your response with a concise "References:" section matching those exact numbered sources.`;
+    systemPrompt += `\n\nStrict Governance: Operating within Al-Waha University AI Sandbox. Preserve academic integrity, data boundaries, and bilingual fluency.`;
 
-    // 2. Format Messages for Fanar AI (inject current generated form context directly into the user turn so "this" always refers to the generated content, not the system persona)
+    // 2. Format Messages (inject current generated form context directly into the user turn so follow-ups refer to the generated content)
     const slicedMessages = messages.slice(-8).map((m: ChatMessage) => ({
       role: m.role as 'user' | 'assistant' | 'system',
       content: m.content,
@@ -311,15 +311,9 @@ Citation Grounding Protocol (MANDATORY): For every key academic claim, method, o
 
     const lastIdx = slicedMessages.length - 1;
     if (context && lastIdx >= 0 && slicedMessages[lastIdx].role === 'user') {
-      const sourceNote =
-        groundedSources.length > 0
-          ? `\n\nUse inline citations [1], [2], [3] from these retrieved OpenAlex papers:\n${groundedSources
-              .map((s) => `[${s.index}] ${s.title} (${s.year || 'N/A'}) — ${s.url}`)
-              .join('\n')}`
-          : '';
       slicedMessages[lastIdx] = {
         role: 'user',
-        content: `Here is the current generated academic content from my form:\n"""\n${context}\n"""${sourceNote}\n\nMy request about the content above: ${slicedMessages[lastIdx].content}`,
+        content: `Here is the current generated academic content from my form:\n"""\n${context}\n"""\n\nMy request about the content above: ${slicedMessages[lastIdx].content}`,
       };
     }
 
@@ -328,34 +322,50 @@ Citation Grounding Protocol (MANDATORY): For every key academic claim, method, o
       ...slicedMessages,
     ];
 
-    // 3. Invoke Live Fanar AI (fast 8s timeout so Vercel never drops the connection)
+    // 3. Invoke Interactive Chat Model: Jais (if configured) -> Gemini 2.5 Flash -> Fanar AI
+    const jais = new JaisProviderAdapter();
     const fanar = new FanarProviderAdapter();
     const startTime = Date.now();
 
     try {
       let rawReply = '';
-      let usedModel = 'Fanar-C-2-27B';
+      let usedModel = 'Jais-70B-Chat';
 
-      try {
-        const fanarRes = await fanar.generateResponse({
-          messages: formattedMessages,
-          temperature,
-          maxTokens: 1000,
-          timeoutMs: 8000,
-        });
-        rawReply = fanarRes.content;
-        usedModel = fanarRes.model || 'Fanar-C-2-27B';
-      } catch (fanarErr) {
-        // Fallback to Gemini 2.5 Flash if Fanar is slow or unreachable from Vercel
-        const userHistory = messages
-          .slice(-6)
-          .map((m: ChatMessage) => `${m.role === 'user' ? 'Student' : 'Advisor'}: ${m.content}`)
-          .join('\n');
-        rawReply = await callGemini({
-          systemInstruction: systemPrompt,
-          prompt: userHistory || 'Hello',
-        });
-        usedModel = 'Gemini 2.5 Flash (Academic Fallback)';
+      if (jais.isConfigured()) {
+        try {
+          const jaisRes = await jais.generateResponse({
+            messages: formattedMessages,
+            temperature,
+            maxTokens: 1000,
+            timeoutMs: 10000,
+          });
+          rawReply = jaisRes.content;
+          usedModel = jaisRes.model;
+        } catch {
+          // Fall through to Gemini / Fanar
+        }
+      }
+
+      if (!rawReply) {
+        try {
+          const userHistory = slicedMessages
+            .map((m: ChatMessage) => `${m.role === 'user' ? 'Student' : 'Advisor'}: ${m.content}`)
+            .join('\n');
+          rawReply = await callGemini({
+            systemInstruction: systemPrompt,
+            prompt: userHistory || 'Hello',
+          });
+          usedModel = 'Gemini 2.5 Flash';
+        } catch {
+          const fanarRes = await fanar.generateResponse({
+            messages: formattedMessages,
+            temperature,
+            maxTokens: 1000,
+            timeoutMs: 8000,
+          });
+          rawReply = fanarRes.content;
+          usedModel = fanarRes.model || 'Fanar-C-2-27B';
+        }
       }
 
       // Epic 6: ALW-601 Redaction on Output + ALW-602 Evidence Grounding & Hallucination Defense
