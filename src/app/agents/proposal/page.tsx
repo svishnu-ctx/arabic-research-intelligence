@@ -61,6 +61,7 @@ export default function ProposalAgentPage() {
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [proposal, setProposal] = useState<ProposalData | null>(null);
+  const [sources, setSources] = useState<Array<{ index: number; title: string; year?: number; url: string }>>([]);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [latestChatReply, setLatestChatReply] = useState<{ reply: string; userMessage: string } | null>(null);
 
@@ -121,6 +122,9 @@ export default function ProposalAgentPage() {
       if (res.ok) {
         const data = await res.json();
         setProposal(data.proposal);
+        if (Array.isArray(data.sources) && data.sources.length > 0) {
+          setSources(data.sources);
+        }
         if (activeProject?.id && data.proposal) {
           patchCachedProject(activeProject.id, {
             proposal: data.proposal,
@@ -562,19 +566,40 @@ export default function ProposalAgentPage() {
                 </div>
               </div>
 
-              {/* Source Model & Grounded Citations Footer */}
-              <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700 dark:text-slate-300">
-                <div className="flex items-center gap-2 font-semibold">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{isArabic ? 'النموذج المستخدم: Fanar AI (QCRI)' : 'Source Model: Fanar AI (QCRI Sovereign)'}</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-semibold text-emerald-800 dark:text-emerald-300">
-                    {isArabic ? 'المراجع:' : 'Clickable References:'}
+              {/* Source Model & Direct Clickable Paper References */}
+              <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/30 px-4 py-3 space-y-2 text-[11px] text-slate-700 dark:text-slate-300">
+                <div className="flex items-center justify-between gap-2 font-semibold">
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{isArabic ? 'النموذج المستخدم: Fanar AI (QCRI)' : 'Source Model: Fanar AI (QCRI Sovereign)'}</span>
                   </span>
-                  <a href="https://openalex.org" target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 hover:underline">[1] OpenAlex ↗</a>
-                  <a href="https://www.crossref.org" target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 hover:underline">[2] CrossRef ↗</a>
-                  <a href="https://fanar.qa" target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 hover:underline">[3] Fanar AI ↗</a>
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">
+                    {isArabic ? 'المراجع المباشرة:' : 'Direct Paper References:'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(sources.length > 0
+                    ? sources
+                    : (activeProject?.publications || []).slice(0, 3).map((p, idx) => ({
+                        index: idx + 1,
+                        title: p.title,
+                        year: p.year,
+                        url: p.url || (p.doi ? `https://doi.org/${p.doi}` : ''),
+                      })).filter((s) => s.url)
+                  ).map((src) => (
+                    <a
+                      key={src.index}
+                      href={src.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 hover:border-emerald-500 hover:underline max-w-full"
+                      title={src.url}
+                    >
+                      <span className="font-bold">[{src.index}]</span>
+                      <span className="truncate max-w-[260px]">{src.title}{src.year ? ` (${src.year})` : ''}</span>
+                      <span>↗</span>
+                    </a>
+                  ))}
                 </div>
               </div>
             </div>

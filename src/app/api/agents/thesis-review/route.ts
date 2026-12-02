@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { reviewThesisChapter } from '@/lib/agents/thesis';
+import { searchOpenAlex } from '@/lib/publications/openalex';
 import { ServerStorage } from '@/lib/server/storage';
 
 export const maxDuration = 60;
@@ -21,12 +22,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const review = await reviewThesisChapter({
-      chapterTitle,
-      chapterContent,
-      projectContext,
-      language: language === 'ar' ? 'ar' : 'en',
-    });
+    const [review, livePapers] = await Promise.all([
+      reviewThesisChapter({
+        chapterTitle,
+        chapterContent,
+        projectContext,
+        language: language === 'ar' ? 'ar' : 'en',
+      }),
+      Promise.race([
+        searchOpenAlex(`${chapterTitle} ${chapterContent.slice(0, 60)}`.slice(0, 90), 3),
+        new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 2500)),
+      ]),
+    ]);
+
+    const sources = livePapers.map((p, idx) => ({
+      index: idx + 1,
+      title: p.title,
+      authors: p.authors,
+      year: p.year,
+      doi: p.doi,
+      url: p.url || (p.doi ? `https://doi.org/${p.doi}` : 'https://openalex.org'),
+    }));
 
     if (projectId && chapterId) {
       try {
@@ -39,6 +55,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       review,
+      sources,
       provider: 'Fanar AI (QCRI)',
     });
   } catch (error) {
