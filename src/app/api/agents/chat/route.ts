@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { FanarProviderAdapter } from '@/lib/fanar/adapter';
-import { JaisProviderAdapter } from '@/lib/jais/adapter';
 import { callGemini } from '@/lib/ai/provider/gemini';
 import { fetchGroundedPapers } from '@/lib/publications/grounding';
 import { getSandboxAgents } from '@/lib/agents/sandbox';
@@ -322,50 +321,32 @@ export async function POST(req: Request) {
       ...slicedMessages,
     ];
 
-    // 3. Invoke Interactive Chat Model: Jais (if configured) -> Gemini 2.5 Flash -> Fanar AI
-    const jais = new JaisProviderAdapter();
+    // 3. Invoke Interactive Chat Model: Gemini 2.5 Flash (Free Tier Primary) -> Fanar AI (Fallback)
     const fanar = new FanarProviderAdapter();
     const startTime = Date.now();
 
     try {
       let rawReply = '';
-      let usedModel = 'Jais-70B-Chat';
+      let usedModel = 'Gemini 2.5 Flash';
 
-      if (jais.isConfigured()) {
-        try {
-          const jaisRes = await jais.generateResponse({
-            messages: formattedMessages,
-            temperature,
-            maxTokens: 1000,
-            timeoutMs: 10000,
-          });
-          rawReply = jaisRes.content;
-          usedModel = jaisRes.model;
-        } catch {
-          // Fall through to Gemini / Fanar
-        }
-      }
-
-      if (!rawReply) {
-        try {
-          const userHistory = slicedMessages
-            .map((m: ChatMessage) => `${m.role === 'user' ? 'Student' : 'Advisor'}: ${m.content}`)
-            .join('\n');
-          rawReply = await callGemini({
-            systemInstruction: systemPrompt,
-            prompt: userHistory || 'Hello',
-          });
-          usedModel = 'Gemini 2.5 Flash';
-        } catch {
-          const fanarRes = await fanar.generateResponse({
-            messages: formattedMessages,
-            temperature,
-            maxTokens: 1000,
-            timeoutMs: 8000,
-          });
-          rawReply = fanarRes.content;
-          usedModel = fanarRes.model || 'Fanar-C-2-27B';
-        }
+      try {
+        const userHistory = slicedMessages
+          .map((m: ChatMessage) => `${m.role === 'user' ? 'Student' : 'Advisor'}: ${m.content}`)
+          .join('\n');
+        rawReply = await callGemini({
+          systemInstruction: systemPrompt,
+          prompt: userHistory || 'Hello',
+        });
+        usedModel = 'Gemini 2.5 Flash';
+      } catch {
+        const fanarRes = await fanar.generateResponse({
+          messages: formattedMessages,
+          temperature,
+          maxTokens: 1000,
+          timeoutMs: 8000,
+        });
+        rawReply = fanarRes.content;
+        usedModel = fanarRes.model || 'Fanar-C-2-27B';
       }
 
       // Epic 6: ALW-601 Redaction on Output + ALW-602 Evidence Grounding & Hallucination Defense
