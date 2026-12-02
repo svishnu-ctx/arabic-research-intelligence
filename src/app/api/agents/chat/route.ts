@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { FanarProviderAdapter } from '@/lib/fanar/adapter';
 import { callGemini } from '@/lib/ai/provider/gemini';
 import { fetchGroundedPapers } from '@/lib/publications/grounding';
 import { getSandboxAgents } from '@/lib/agents/sandbox';
@@ -321,33 +320,18 @@ export async function POST(req: Request) {
       ...slicedMessages,
     ];
 
-    // 3. Invoke Interactive Chat Model: Gemini 2.5 Flash (Free Tier Primary) -> Fanar AI (Fallback)
-    const fanar = new FanarProviderAdapter();
+    // 3. Invoke Gemini 3.5 Flash-Lite directly (no Fanar fallback; surface exact error if it fails)
     const startTime = Date.now();
 
     try {
-      let rawReply = '';
-      let usedModel = 'Gemini 3.5 Flash-Lite';
-
-      try {
-        const userHistory = slicedMessages
-          .map((m: ChatMessage) => `${m.role === 'user' ? 'Student' : 'Advisor'}: ${m.content}`)
-          .join('\n');
-        rawReply = await callGemini({
-          systemInstruction: systemPrompt,
-          prompt: userHistory || 'Hello',
-        });
-        usedModel = 'Gemini 3.5 Flash-Lite';
-      } catch {
-        const fanarRes = await fanar.generateResponse({
-          messages: formattedMessages,
-          temperature,
-          maxTokens: 1000,
-          timeoutMs: 8000,
-        });
-        rawReply = fanarRes.content;
-        usedModel = fanarRes.model || 'Fanar-C-2-27B';
-      }
+      const userHistory = slicedMessages
+        .map((m: ChatMessage) => `${m.role === 'user' ? 'Student' : 'Advisor'}: ${m.content}`)
+        .join('\n');
+      const rawReply = await callGemini({
+        systemInstruction: systemPrompt,
+        prompt: userHistory || 'Hello',
+      });
+      const usedModel = 'Gemini 3.5 Flash-Lite';
 
       // Epic 6: ALW-601 Redaction on Output + ALW-602 Evidence Grounding & Hallucination Defense
       const outputRedaction = enforceSafetyGuardrails(rawReply, 'output');
@@ -383,31 +367,15 @@ export async function POST(req: Request) {
       }
 
       const errorMsg = err instanceof Error ? err.message : String(err);
-      const lastUserMsg = (messages.length > 0 ? messages[messages.length - 1]?.content : '') || 'استفسار أكاديمي';
-
-      // Intelligent Fallback
-      const fallbackReply = isArabic
-        ? `بصفتي "${agentName}" في جامعة الواحة، تلقيت استفسارك الأكاديمي: "${lastUserMsg}". 
-وفقاً للمنظومة الأكاديمية ومعايير النزاهة العلمية، نقوم بمراجعة هذا الطلب ومواءمته مع المنهجية المعتمدة والأدبيات المحكّمة لضمان موثوقية النتائج.`
-        : `As the "${agentName}" at Al-Waha University, I received your academic inquiry: "${lastUserMsg}".
-In alignment with our sovereign academic standards and research integrity, this is systematically synthesized with peer-reviewed literature.`;
-
-      const groundingAudit = auditEvidenceGrounding(fallbackReply);
-
-      return NextResponse.json({
-        success: true,
-        reply: fallbackReply,
-        agentName,
-        model: 'Fanar-C-2-27B (Institutional Adapter)',
-        latencyMs: Date.now() - startTime,
-        suggestedPrompts,
-        sources: groundedSources,
-        safetyHarness: {
-          piiRedactions: piiDetections,
-          groundingAudit,
-          irbProtocol,
+      console.error('Gemini Chat Error:', errorMsg);
+      return NextResponse.json(
+        {
+          success: false,
+          error: errorMsg,
+          model: 'Gemini 3.5 Flash-Lite',
         },
-      });
+        { status: 500 }
+      );
     }
   } catch (error: any) {
     console.error('Agent Chat API Error:', error);
