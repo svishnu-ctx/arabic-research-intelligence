@@ -85,6 +85,7 @@ interface AgentChatInterfaceProps {
   suggestedPromptsEn?: string[];
   currentContext?: string;
   accentColor?: 'emerald' | 'indigo' | 'purple' | 'amber';
+  onReplyReceived?: (reply: string, userMessage: string) => void;
 }
 
 export default function AgentChatInterface({
@@ -100,6 +101,7 @@ export default function AgentChatInterface({
   suggestedPromptsEn = [],
   currentContext = '',
   accentColor = 'emerald',
+  onReplyReceived,
 }: AgentChatInterfaceProps) {
   const { language } = useI18n();
   const isArabic = language === 'ar';
@@ -197,6 +199,9 @@ export default function AgentChatInterface({
           },
         };
         setMessages([...updatedMessages, assistantMsg]);
+        if (onReplyReceived) {
+          onReplyReceived(data.reply, textToSend || '');
+        }
       } else {
         const errMsg: ChatMessage = {
           id: `asst-err-${Date.now()}`,

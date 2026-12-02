@@ -19,6 +19,7 @@ import {
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject } from '@/lib/server/storage';
+import { patchCachedProject } from '@/lib/client/project-cache';
 
 interface MethodologyAdvice {
   addressedLimitation?: string;
@@ -111,6 +112,22 @@ export default function MethodologyAgentPage() {
       if (res.ok) {
         const data = await res.json();
         setMethodologyAdvice(data.methodology);
+        if (activeProject?.id && data.methodology) {
+          patchCachedProject(activeProject.id, {
+            methodology: {
+              researchType: researchType === 'QUANTITATIVE' ? 'Quantitative' : researchType === 'QUALITATIVE' ? 'Qualitative' : 'Mixed-Methods',
+              suggestedDesign: data.methodology.researchDesign || data.methodology.suggestedDesign || '',
+              justification: data.methodology.justification || '',
+              dataCollection: data.methodology.dataCollectionApproach || data.methodology.dataCollection || '',
+              samplingStrategy: data.methodology.samplingStrategy || '',
+              instruments: Array.isArray(data.methodology.instruments) ? data.methodology.instruments.join(', ') : (data.methodology.instruments || ''),
+              analysisPlan: Array.isArray(data.methodology.dataAnalysisPlan) ? data.methodology.dataAnalysisPlan.join('\n') : (data.methodology.analysisPlan || ''),
+              limitations: Array.isArray(data.methodology.limitations) ? data.methodology.limitations.join('; ') : (data.methodology.limitations || ''),
+              ethicalConsiderations: Array.isArray(data.methodology.ethicalConsiderations) ? data.methodology.ethicalConsiderations.join('; ') : (data.methodology.ethicalConsiderations || ''),
+              updatedAt: new Date().toISOString(),
+            },
+          });
+        }
       }
     } catch (err) {
       console.error(err);

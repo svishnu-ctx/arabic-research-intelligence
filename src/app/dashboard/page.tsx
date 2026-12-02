@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth/context';
 import { useI18n } from '@/lib/i18n/context';
+import { mergeWithCachedProjects, upsertCachedProject } from '@/lib/client/project-cache';
 import {
   Sparkles,
   GraduationCap,
@@ -63,7 +64,7 @@ export default function StudentDashboardPage() {
       const res = await fetch('/api/research-projects');
       if (res.ok) {
         const data = await res.json();
-        const list = data.projects || [];
+        const list = mergeWithCachedProjects(data.projects || []) as unknown as Project[];
         setProjects(list);
         if (typeof window !== 'undefined') {
           const savedId = localStorage.getItem('alwaha_active_project_id');
@@ -113,9 +114,7 @@ export default function StudentDashboardPage() {
 
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.project) {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('alwaha_active_project_id', data.project.id);
-        }
+        upsertCachedProject(data.project);
         setActiveProjectId(data.project.id);
         setShowCreateModal(false);
         setNewTitle('');

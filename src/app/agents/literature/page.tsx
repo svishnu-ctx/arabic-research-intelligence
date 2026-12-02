@@ -25,6 +25,7 @@ import {
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject } from '@/lib/server/storage';
+import { patchCachedProject } from '@/lib/client/project-cache';
 
 interface Publication {
   id: string;
@@ -161,6 +162,22 @@ export default function LiteratureAgentPage() {
       if (res.ok) {
         const data = await res.json();
         setReviewResult(data.synthesis);
+        if (activeProject?.id) {
+          patchCachedProject(activeProject.id, {
+            publications: selectedPapers.map((p) => ({
+              id: p.id,
+              title: p.title,
+              authors: Array.isArray(p.authors) ? p.authors.join(', ') : p.authors,
+              year: p.year,
+              venue: p.venue,
+              doi: p.doi,
+              abstract: p.abstract,
+              url: p.url,
+              source: (p.source === 'crossref' ? 'crossref' : 'openalex') as 'crossref' | 'openalex',
+              savedAt: new Date().toISOString(),
+            })),
+          });
+        }
       } else {
         const errData = await res.json().catch(() => ({}));
         alert(errData.error || (isArabic ? 'تعذر توليف الأدبيات. يرجى المحاولة مرة أخرى.' : 'Synthesis failed. Please try again.'));

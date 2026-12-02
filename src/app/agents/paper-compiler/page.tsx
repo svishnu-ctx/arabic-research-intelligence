@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useI18n } from '@/lib/i18n/context';
 import { AcademicSubmissionPaper } from '@/components/academic/AcademicSubmissionPaper';
 import { StoredProject, StudentProfile } from '@/lib/server/storage';
+import { mergeWithCachedProjects, getCachedProjects, patchCachedProject } from '@/lib/client/project-cache';
 import {
   transformRawDraftToProject,
   DEMO_SAMPLE_RAW_DRAFT
@@ -69,15 +70,16 @@ export default function UniversityPaperCompilerPage() {
     fetch('/api/research-projects')
       .then((res) => res.json())
       .then((data) => {
-        if (data.projects && data.projects.length > 0) {
-          setProjects(data.projects);
+        const merged = mergeWithCachedProjects(data.projects || []);
+        if (merged.length > 0) {
+          setProjects(merged);
           if (data.student) {
             setStudent(data.student);
           }
           const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
-          const defaultProj = (savedId && data.projects.find((p: StoredProject) => p.id === savedId))
-            || data.projects.find((p: StoredProject) => p.id === 'proj_ai_alwaha_01')
-            || data.projects[0];
+          const defaultProj = (savedId && merged.find((p: StoredProject) => p.id === savedId))
+            || merged.find((p: StoredProject) => p.id === 'proj_ai_alwaha_01')
+            || merged[0];
           setSelectedProjectId(defaultProj.id);
           setActiveProject(defaultProj);
         }
@@ -92,10 +94,13 @@ export default function UniversityPaperCompilerPage() {
     setLoading(true);
     setSubmitSuccess(false);
 
+    const cachedMatch = getCachedProjects().find((p) => p.id === projectId);
     fetch(`/api/research-projects/${projectId}`)
       .then((res) => res.json())
       .then((data) => {
-        if (data.project) {
+        if (cachedMatch) {
+          setActiveProject({ ...(data.project || {}), ...cachedMatch });
+        } else if (data.project) {
           setActiveProject(data.project);
         }
       })
@@ -463,6 +468,10 @@ export default function UniversityPaperCompilerPage() {
           project={activeProject}
           student={student}
           initialLanguage={isArabic ? 'ar' : 'en'}
+          onProjectUpdate={(updated) => {
+            setActiveProject(updated);
+            patchCachedProject(updated.id, updated);
+          }}
         />
       ) : (
         <div className="p-12 text-center text-slate-500 text-xs">

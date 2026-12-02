@@ -26,16 +26,50 @@ interface AcademicSubmissionPaperProps {
   project: StoredProject;
   student?: StudentProfile;
   initialLanguage?: 'en' | 'ar';
+  onProjectUpdate?: (updated: StoredProject) => void;
 }
 
 export function AcademicSubmissionPaper({
-  project,
+  project: initialProject,
   student,
   initialLanguage = 'en',
+  onProjectUpdate,
 }: AcademicSubmissionPaperProps) {
+  const [project, setProject] = useState<StoredProject>(initialProject);
   const [language, setLanguage] = useState<'en' | 'ar'>(initialLanguage);
   const [copied, setCopied] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editSaved, setEditSaved] = useState(false);
   const isArabic = language === 'ar';
+
+  React.useEffect(() => {
+    setProject(initialProject);
+  }, [initialProject]);
+
+  const handleSavePaperEdits = async () => {
+    setIsEditing(false);
+    setEditSaved(true);
+    setTimeout(() => setEditSaved(false), 2500);
+    if (onProjectUpdate) {
+      onProjectUpdate(project);
+    }
+    try {
+      await fetch(`/api/research-projects/${project.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: project.title,
+          titleAr: project.titleAr,
+          description: project.description,
+          proposal: project.proposal,
+          methodology: project.methodology,
+          chapters: project.chapters,
+        }),
+      });
+    } catch {
+      // Non-fatal
+    }
+  };
 
   const defaultStudent: StudentProfile = student || {
     id: 'std_alwaha_2026_01',
@@ -149,6 +183,26 @@ ${project.publications?.map((p, i) => `[${i + 1}] ${p.authors} (${p.year || 2024
             <span>{copied ? (isArabic ? 'تم النسخ!' : 'Copied!') : (isArabic ? 'نسخ النص' : 'Copy Text')}</span>
           </button>
 
+          {/* Edit Paper Inline Toggle */}
+          <button
+            type="button"
+            onClick={() => (isEditing ? handleSavePaperEdits() : setIsEditing(true))}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${
+              isEditing
+                ? 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700'
+                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+            }`}
+          >
+            {isEditing ? <Check className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5 text-amber-600" />}
+            <span>
+              {isEditing
+                ? isArabic ? 'حفظ التعديلات' : 'Save Paper Edits'
+                : editSaved
+                ? isArabic ? 'تم الحفظ!' : 'Saved!'
+                : isArabic ? 'تعديل الورقة البحثية' : 'Edit Paper'}
+            </span>
+          </button>
+
           {/* PRINT TO OFFICIAL PDF */}
           <button
             type="button"
@@ -160,6 +214,128 @@ ${project.publications?.map((p, i) => `[${i + 1}] ${p.authors} (${p.year || 2024
           </button>
         </div>
       </div>
+
+      {/* INLINE PAPER EDITOR PANEL (SCREEN-ONLY) */}
+      {isEditing && (
+        <div className="no-print bg-amber-50/70 dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-2xl p-6 space-y-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Edit3 className="w-4 h-4 text-amber-600" />
+              <span>{isArabic ? 'تعديل محتوى الورقة البحثية قبل الطباعة' : 'Edit University Paper Sections Before Printing'}</span>
+            </h3>
+            <button
+              type="button"
+              onClick={handleSavePaperEdits}
+              className="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold"
+            >
+              {isArabic ? 'حفظ وتطبيق' : 'Save & Apply'}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Title (English)</label>
+              <input
+                type="text"
+                value={project.title}
+                onChange={(e) => setProject({ ...project, title: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-slate-900 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Research Field</label>
+              <input
+                type="text"
+                value={project.researchField}
+                onChange={(e) => setProject({ ...project, researchField: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-slate-900 dark:text-white"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Executive Abstract / Background</label>
+              <textarea
+                rows={3}
+                value={project.proposal?.background || project.description || ''}
+                onChange={(e) =>
+                  setProject({
+                    ...project,
+                    description: e.target.value,
+                    proposal: {
+                      ...(project.proposal || {
+                        id: 'prop_edit',
+                        title: project.title,
+                        background: '',
+                        problemStatement: '',
+                        objectives: [],
+                        questions: [],
+                        scopeAndLimitations: '',
+                        expectedContribution: '',
+                        updatedAt: new Date().toISOString(),
+                      }),
+                      background: e.target.value,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-slate-900 dark:text-white"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Problem Statement</label>
+              <textarea
+                rows={2}
+                value={project.proposal?.problemStatement || ''}
+                onChange={(e) =>
+                  setProject({
+                    ...project,
+                    proposal: {
+                      ...(project.proposal || {
+                        id: 'prop_edit',
+                        title: project.title,
+                        background: '',
+                        problemStatement: '',
+                        objectives: [],
+                        questions: [],
+                        scopeAndLimitations: '',
+                        expectedContribution: '',
+                        updatedAt: new Date().toISOString(),
+                      }),
+                      problemStatement: e.target.value,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-slate-900 dark:text-white"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Methodology Design</label>
+              <textarea
+                rows={2}
+                value={project.methodology?.suggestedDesign || ''}
+                onChange={(e) =>
+                  setProject({
+                    ...project,
+                    methodology: {
+                      ...(project.methodology || {
+                        researchType: 'Mixed-Methods',
+                        suggestedDesign: '',
+                        justification: '',
+                        dataCollection: '',
+                        samplingStrategy: '',
+                        instruments: '',
+                        analysisPlan: '',
+                        limitations: '',
+                        ethicalConsiderations: '',
+                        updatedAt: new Date().toISOString(),
+                      }),
+                      suggestedDesign: e.target.value,
+                    },
+                  })
+                }
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-slate-900 dark:text-white"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* PRINTABLE DOCUMENT BODY */}
       <div

@@ -1,0 +1,72 @@
+import { StoredProject } from '@/lib/server/storage';
+
+const CACHE_KEY = 'alwaha_projects_cache_v1';
+const ACTIVE_ID_KEY = 'alwaha_active_project_id';
+
+export function getCachedProjects(): StoredProject[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function upsertCachedProject(project: StoredProject): void {
+  if (typeof window === 'undefined' || !project?.id) return;
+  try {
+    const list = getCachedProjects();
+    const idx = list.findIndex((p) => p.id === project.id);
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...project };
+    } else {
+      list.unshift(project);
+    }
+    localStorage.setItem(CACHE_KEY, JSON.stringify(list.slice(0, 20)));
+    localStorage.setItem(ACTIVE_ID_KEY, project.id);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function patchCachedProject(projectId: string, patch: Partial<StoredProject>): StoredProject | null {
+  if (typeof window === 'undefined' || !projectId) return null;
+  try {
+    const list = getCachedProjects();
+    const idx = list.findIndex((p) => p.id === projectId);
+    if (idx >= 0) {
+      const updated = { ...list[idx], ...patch, updatedAt: new Date().toISOString() };
+      list[idx] = updated;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+      return updated;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function mergeWithCachedProjects(serverProjects: StoredProject[]): StoredProject[] {
+  const cached = getCachedProjects();
+  if (cached.length === 0) return serverProjects;
+
+  const map = new Map<string, StoredProject>();
+  for (const p of serverProjects) {
+    map.set(p.id, p);
+  }
+  for (const c of cached) {
+    const existing = map.get(c.id);
+    if (!existing) {
+      map.set(c.id, c);
+    } else {
+      // Prefer whichever has richer saved sections or newer updatedAt
+      const cTime = new Date(c.updatedAt || 0).getTime();
+      const eTime = new Date(existing.updatedAt || 0).getTime();
+      map.set(c.id, cTime >= eTime ? { ...existing, ...c } : { ...c, ...existing });
+    }
+  }
+  return Array.from(map.values());
+}

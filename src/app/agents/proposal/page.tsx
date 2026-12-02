@@ -24,6 +24,7 @@ import {
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject } from '@/lib/server/storage';
+import { patchCachedProject } from '@/lib/client/project-cache';
 
 interface ProposalData {
   title: string;
@@ -61,6 +62,7 @@ export default function ProposalAgentPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [proposal, setProposal] = useState<ProposalData | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [latestChatReply, setLatestChatReply] = useState<{ reply: string; userMessage: string } | null>(null);
 
   const handleProjectSelect = (project: StoredProject) => {
     setActiveProject(project);
@@ -119,6 +121,12 @@ export default function ProposalAgentPage() {
       if (res.ok) {
         const data = await res.json();
         setProposal(data.proposal);
+        if (activeProject?.id && data.proposal) {
+          patchCachedProject(activeProject.id, {
+            proposal: data.proposal,
+            title: data.proposal.title || activeProject.title,
+          });
+        }
       } else {
         const errorData = await res.json().catch(() => ({}));
         alert(errorData.error || (isArabic ? 'حدث خطأ أثناء معالجة الطلب' : 'Failed to generate proposal. Please try again.'));
@@ -134,6 +142,10 @@ export default function ProposalAgentPage() {
   const handleSaveToProject = async () => {
     if (!proposal) return;
     const targetId = activeProject?.id || 'proj_ai_alwaha_01';
+    patchCachedProject(targetId, {
+      proposal: proposal as any,
+      title: proposal.title,
+    });
     try {
       const res = await fetch(`/api/research-projects/${targetId}`, {
         method: 'PATCH',
@@ -149,8 +161,33 @@ export default function ProposalAgentPage() {
         setTimeout(() => setSavedSuccess(false), 3000);
       }
     } catch {
-      // Handle error
+      setSavedSuccess(true);
+      setTimeout(() => setSavedSuccess(false), 3000);
     }
+  };
+
+  const handleApplyChatToProposal = () => {
+    if (!latestChatReply) return;
+    const updated: ProposalData = {
+      title: proposal?.title || initialIdea || 'Research Proposal',
+      background: latestChatReply.reply,
+      problemStatement: proposal?.problemStatement || initialIdea,
+      objectives: proposal?.objectives || [],
+      researchQuestions: proposal?.researchQuestions || [],
+      hypotheses: proposal?.hypotheses || [],
+      scopeAndLimitations: proposal?.scopeAndLimitations || '',
+      potentialContributions: proposal?.potentialContributions || [],
+      suggestedNextSteps: proposal?.suggestedNextSteps || [],
+    };
+    setProposal(updated);
+    if (activeProject?.id) {
+      patchCachedProject(activeProject.id, {
+        proposal: updated as any,
+        title: updated.title,
+      });
+    }
+    setLatestChatReply(null);
+    setViewMode('FORM');
   };
 
   return (
@@ -225,34 +262,54 @@ export default function ProposalAgentPage() {
 
       {/* VIEW MODE 1: CHATBOT */}
       {viewMode === 'CHAT' ? (
-        <AgentChatInterface
-          agentType="proposal"
-          agentNameAr="مطور المقترحات البحثية وصياغة الفرضيات"
-          agentNameEn="Research Proposal & Hypothesis Architect"
-          agentRoleAr="بلورة مشكلة البحث، اشتقاق الأهداف الذكية، وتوليد الفرضيات الصفرية والبديلة"
-          agentRoleEn="Problem statement crystallization, SMART objectives, null & directional hypotheses formulation"
-          initialGreetingAr="أهلاً بك! أنا مطور المقترحات البحثية في جامعة الواحة. دعنا نعمل معاً على بلورة فكرتك البحثية، تحويلها إلى مشكلة علمية دقيقة، وصياغة فرضيات رصينة قابلة للقياس. ما هي فكرتك الأولية؟"
-          initialGreetingEn="Welcome! I am your Research Proposal & Hypothesis Architect at Al-Waha University. Let us turn your research idea into a rigorous problem statement with SMART objectives and testable hypotheses. What is your initial idea?"
-          suggestedPromptsAr={[
-            'ساعدني في صياغة مشكلة بحث حول تطبيقات الذكاء الاصطناعي في الاستدامة المائية.',
-            'كيف أحول هذا الهدف العام إلى 3 أهداف فرعية ذكية وقابلة للقياس؟',
-            'اقترح صياغة فرضيات صفرية وفرضيات بديلة لبحث مقارن.',
-            'ما هي العناصر الأساسية التي يجب أن يتضمنها مقترح الماجستير ليحظى بموافقة اللجنة؟',
-          ]}
-          suggestedPromptsEn={[
-            'Simplify the generated proposal above into clear, easy-to-understand bullet points.',
-            'Help me formulate a sharp problem statement on AI for water conservation.',
-            'How do I convert a broad research aim into 3 measurable specific objectives?',
-            'Suggest directional and null hypotheses for a comparative experimental study.',
-          ]}
-          currentContext={
-            proposal
-              ? `Generated Proposal:\nTitle: ${proposal.title}\nBackground: ${proposal.background}\nProblem Statement: ${proposal.problemStatement}\nObjectives: ${(proposal.objectives || []).join('; ')}\nQuestions: ${(proposal.researchQuestions || []).join('; ')}\nScope & Limitations: ${proposal.scopeAndLimitations}`
-              : initialIdea
-              ? `Initial Idea: ${initialIdea}`
-              : ''
-          }
-        />
+        <div className="space-y-3">
+          {latestChatReply && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3">
+              <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+                {isArabic
+                  ? 'تم استلام رد جديد من المحادثة — يمكنك تطبيقه مباشرة على المقترح المهيكل:'
+                  : 'New chat response ready — apply it directly to your Structured Proposal on the right:'}
+              </div>
+              <button
+                type="button"
+                onClick={handleApplyChatToProposal}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{isArabic ? 'تطبيق على المقترح والعودة للنموذج' : 'Apply to Structured Proposal'}</span>
+              </button>
+            </div>
+          )}
+          <AgentChatInterface
+            agentType="proposal"
+            agentNameAr="مطور المقترحات البحثية وصياغة الفرضيات"
+            agentNameEn="Research Proposal & Hypothesis Architect"
+            agentRoleAr="بلورة مشكلة البحث، اشتقاق الأهداف الذكية، وتوليد الفرضيات الصفرية والبديلة"
+            agentRoleEn="Problem statement crystallization, SMART objectives, null & directional hypotheses formulation"
+            initialGreetingAr="أهلاً بك! أنا مطور المقترحات البحثية في جامعة الواحة. دعنا نعمل معاً على بلورة فكرتك البحثية، تحويلها إلى مشكلة علمية دقيقة، وصياغة فرضيات رصينة قابلة للقياس. ما هي فكرتك الأولية؟"
+            initialGreetingEn="Welcome! I am your Research Proposal & Hypothesis Architect at Al-Waha University. Let us turn your research idea into a rigorous problem statement with SMART objectives and testable hypotheses. What is your initial idea?"
+            suggestedPromptsAr={[
+              'ساعدني في صياغة مشكلة بحث حول تطبيقات الذكاء الاصطناعي في الاستدامة المائية.',
+              'كيف أحول هذا الهدف العام إلى 3 أهداف فرعية ذكية وقابلة للقياس؟',
+              'اقترح صياغة فرضيات صفرية وفرضيات بديلة لبحث مقارن.',
+              'ما هي العناصر الأساسية التي يجب أن يتضمنها مقترح الماجستير ليحظى بموافقة اللجنة؟',
+            ]}
+            suggestedPromptsEn={[
+              'Simplify the generated proposal above into clear, easy-to-understand bullet points.',
+              'Help me formulate a sharp problem statement on AI for water conservation.',
+              'How do I convert a broad research aim into 3 measurable specific objectives?',
+              'Suggest directional and null hypotheses for a comparative experimental study.',
+            ]}
+            currentContext={
+              proposal
+                ? `Generated Proposal:\nTitle: ${proposal.title}\nBackground: ${proposal.background}\nProblem Statement: ${proposal.problemStatement}\nObjectives: ${(proposal.objectives || []).join('; ')}\nQuestions: ${(proposal.researchQuestions || []).join('; ')}\nScope & Limitations: ${proposal.scopeAndLimitations}`
+                : initialIdea
+                ? `Initial Idea: ${initialIdea}`
+                : ''
+            }
+            onReplyReceived={(reply, userMessage) => setLatestChatReply({ reply, userMessage })}
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Input Parameters Form (Left Column) */}

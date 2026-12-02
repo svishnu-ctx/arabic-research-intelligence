@@ -24,6 +24,7 @@ import {
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject } from '@/lib/server/storage';
+import { patchCachedProject } from '@/lib/client/project-cache';
 
 interface ThesisReviewResult {
   overallAssessment: string;
@@ -110,6 +111,24 @@ export default function ThesisAgentPage() {
       if (res.ok) {
         const data = await res.json();
         setReviewResult(data.review);
+        if (activeProject?.id) {
+          patchCachedProject(activeProject.id, {
+            chapters: [
+              {
+                id: 'chap_01',
+                chapterNumber: 1,
+                title: chapterTitle,
+                content: chapterText,
+                wordCount: chapterText.split(/\s+/).filter(Boolean).length,
+                version: 1,
+                updatedAt: new Date().toISOString(),
+                reviews: data.review
+                  ? [{ reviewedAt: new Date().toISOString(), feedback: data.review.overallAssessment || '', suggestions: data.review.suggestions || [] }]
+                  : [],
+              },
+            ],
+          });
+        }
       }
     } catch (err) {
       console.error(err);
@@ -138,7 +157,13 @@ export default function ThesisAgentPage() {
 
       if (res.ok) {
         const data = await res.json();
-        setDefenseQuestions(data.questions || []);
+        const qs = data.questions || [];
+        setDefenseQuestions(qs);
+        if (activeProject?.id && qs.length > 0) {
+          patchCachedProject(activeProject.id, {
+            defenseQuestions: qs.map((q: DefenseQuestion) => q.question),
+          });
+        }
       }
     } catch (err) {
       console.error(err);

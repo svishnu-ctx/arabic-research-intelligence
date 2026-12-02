@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@/lib/i18n/context';
 import { StoredProject } from '@/lib/server/storage';
+import { mergeWithCachedProjects, upsertCachedProject } from '@/lib/client/project-cache';
 import {
   FolderOpen,
   Plus,
@@ -45,17 +46,19 @@ export function ActiveProjectBanner({
     try {
       const res = await fetch('/api/research-projects');
       const data = await res.json();
-      if (data.projects && data.projects.length > 0) {
-        setProjects(data.projects);
+      const merged = mergeWithCachedProjects(data.projects || []);
+      if (merged.length > 0) {
+        setProjects(merged);
 
         // Check localStorage or default
         const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
-        const validId = (propActiveId || savedId && data.projects.some((p: StoredProject) => p.id === savedId))
-          ? (propActiveId || savedId)
-          : data.projects[0].id;
+        const targetId = propActiveId || savedId;
+        const validId = targetId && merged.some((p: StoredProject) => p.id === targetId)
+          ? targetId
+          : merged[0].id;
 
         setSelectedId(validId);
-        const active = data.projects.find((p: StoredProject) => p.id === validId) || data.projects[0];
+        const active = merged.find((p: StoredProject) => p.id === validId) || merged[0];
         if (onProjectSelect) {
           onProjectSelect(active);
         }
@@ -102,6 +105,7 @@ export function ActiveProjectBanner({
       if (res.ok) {
         const data = await res.json();
         const created: StoredProject = data.project;
+        upsertCachedProject(created);
         setProjects((prev) => [created, ...prev]);
         setSelectedId(created.id);
         if (typeof window !== 'undefined') {
