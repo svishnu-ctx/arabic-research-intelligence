@@ -60,6 +60,16 @@ interface SafetyHarnessMeta {
   };
 }
 
+interface GroundedSource {
+  index: number;
+  title: string;
+  authors?: string;
+  year?: number;
+  venue?: string;
+  doi?: string;
+  url: string;
+}
+
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -68,6 +78,7 @@ interface ChatMessage {
   meta?: {
     model?: string;
     latencyMs?: number;
+    sources?: GroundedSource[];
     safetyHarness?: SafetyHarnessMeta;
   };
 }
@@ -195,6 +206,7 @@ export default function AgentChatInterface({
           meta: {
             model: data.model || 'Fanar-C-2-27B',
             latencyMs: data.latencyMs || 250,
+            sources: Array.isArray(data.sources) ? data.sources : [],
             safetyHarness: data.safetyHarness,
           },
         };
@@ -268,10 +280,26 @@ export default function AgentChatInterface({
     URL.revokeObjectURL(url);
   };
 
-  const renderContentWithCitations = (text: string) => {
+  const renderContentWithCitations = (text: string, sources?: GroundedSource[]) => {
     const parts = text.split(/(\[\d+\]|https?:\/\/[^\s)<>]+|10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)/g);
     return parts.map((part, idx) => {
       if (/^\[\d+\]$/.test(part)) {
+        const num = parseInt(part.slice(1, -1), 10);
+        const matched = sources?.find((s) => s.index === num);
+        if (matched?.url) {
+          return (
+            <a
+              key={idx}
+              href={matched.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center mx-0.5 px-1.5 py-0.2 rounded-full bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/70 dark:hover:bg-emerald-800 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-700 align-super transition"
+              title={`${matched.title}${matched.year ? ` (${matched.year})` : ''} — ${matched.url}`}
+            >
+              {part}
+            </a>
+          );
+        }
         return (
           <sup
             key={idx}
@@ -411,7 +439,7 @@ export default function AgentChatInterface({
                       <span>{isArabic ? 'حظر أمني: مخالفة حوكمة البيانات (ALW-601)' : 'Security Block: Guardrail Violation'}</span>
                     </div>
                   )}
-                  {!isUser ? renderContentWithCitations(m.content) : m.content}
+                  {!isUser ? renderContentWithCitations(m.content, m.meta?.sources) : m.content}
 
                   {/* ALW-601 PII Redaction Warning Pill */}
                   {m.meta?.safetyHarness?.piiRedactions && m.meta.safetyHarness.piiRedactions.length > 0 && (
@@ -542,7 +570,31 @@ export default function AgentChatInterface({
                           );
                         })}
 
-                      {/* Clickable Source Websites & Model Origin */}
+                      {/* Clickable Source Websites & Retrieved OpenAlex Papers */}
+                      {m.meta?.sources && m.meta.sources.length > 0 && (
+                        <div className="pt-1.5 space-y-1">
+                          <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                            {isArabic ? 'الأوراق العلمية المسترجعة (OpenAlex):' : 'Retrieved Scholarly References (Click to Open):'}
+                          </div>
+                          {m.meta.sources.map((src) => (
+                            <a
+                              key={src.index}
+                              href={src.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center justify-between gap-2 p-2 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 text-[11px] text-slate-800 dark:text-slate-200 transition group/link"
+                            >
+                              <span className="truncate">
+                                <strong className="text-emerald-700 dark:text-emerald-400 mr-1.5">[{src.index}]</strong>
+                                <span className="font-medium">{src.title}</span>
+                                {src.year ? <span className="text-slate-400 ml-1">({src.year})</span> : null}
+                              </span>
+                              <ExternalLink className="w-3 h-3 text-emerald-600 shrink-0 opacity-70 group-hover/link:opacity-100" />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+
                       <div className="pt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
                         <span className="font-semibold text-slate-500 dark:text-slate-400">
                           {isArabic ? 'مصادر البيانات:' : 'Sources:'}

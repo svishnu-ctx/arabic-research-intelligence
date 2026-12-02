@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { FanarProviderAdapter } from '@/lib/fanar/adapter';
 import { callGemini } from '@/lib/ai/provider/gemini';
+import { searchOpenAlex } from '@/lib/publications/openalex';
 import { getSandboxAgents } from '@/lib/agents/sandbox';
 import { 
   enforceSafetyGuardrails, 
@@ -285,8 +286,36 @@ export async function POST(req: Request) {
       systemPrompt += `\n\n[Current Academic Context: ${context}]`;
     }
 
+    // Retrieve top 3 real OpenAlex papers quickly (max 2.5s) for ChatGPT-style inline [1][2][3] clickable citations
+    const rawQuerySource =
+      lastMessage?.content && lastMessage.content.trim().length >= 20
+        ? lastMessage.content.trim()
+        : (context || lastMessage?.content || 'university academic research').slice(0, 120);
+    const cleanQuery = rawQuerySource.replace(/[^\w\s\u0600-\u06FF]/g, ' ').trim().slice(0, 90);
+    const livePapers = await Promise.race([
+      searchOpenAlex(cleanQuery, 3),
+      new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 2500)),
+    ]);
+
+    const groundedSources = livePapers.map((p, idx) => ({
+      index: idx + 1,
+      title: p.title,
+      authors: p.authors,
+      year: p.year,
+      venue: p.venue,
+      doi: p.doi,
+      url: p.url || (p.doi ? `https://doi.org/${p.doi}` : 'https://openalex.org'),
+    }));
+
+    if (groundedSources.length > 0) {
+      const sourceLines = groundedSources
+        .map((s) => `[${s.index}] ${s.title} (${s.year || 'N/A'}) by ${s.authors} — ${s.url}`)
+        .join('\n');
+      systemPrompt += `\n\nRetrieved OpenAlex Scholarly Sources (Cite these inline as [1], [2], [3] inside your paragraphs):\n${sourceLines}`;
+    }
+
     systemPrompt += `\n\nStrict Governance: Operating within Al-Waha University AI Sandbox. Preserve academic integrity, data boundaries, and bilingual fluency.
-Citation Grounding Protocol (MANDATORY): For every key academic claim, method, or concept in your response, insert inline numeric citation markers like [1], [2], [3] directly inside the sentences, and end your response with a concise "References:" section listing [1], [2], [3] with real author/venue/DOI or institutional source details.`;
+Citation Grounding Protocol (MANDATORY): For every key academic claim, method, or concept in your response, insert inline numeric citation markers like [1], [2], [3] directly inside the sentences, and end your response with a concise "References:" section matching those exact numbered sources.`;
 
     // 2. Format Messages for Fanar AI
     const formattedMessages = [
@@ -338,6 +367,7 @@ Citation Grounding Protocol (MANDATORY): For every key academic claim, method, o
         model: usedModel,
         latencyMs: Date.now() - startTime,
         suggestedPrompts,
+        sources: groundedSources,
         safetyHarness: {
           piiRedactions: [...piiDetections, ...outputRedaction.redactedEntities],
           groundingAudit,
@@ -378,6 +408,7 @@ In alignment with our sovereign academic standards and research integrity, this 
         model: 'Fanar-C-2-27B (Institutional Adapter)',
         latencyMs: Date.now() - startTime,
         suggestedPrompts,
+        sources: groundedSources,
         safetyHarness: {
           piiRedactions: piiDetections,
           groundingAudit,
