@@ -49,7 +49,7 @@ export async function callGemini(options: GeminiRequestOptions): Promise<string>
     throw new Error('AI Engine circuit breaker is OPEN due to rate limiting. Please retry in 60 seconds.');
   }
 
-  const model = 'gemini-2.5-flash';
+  const model = 'gemini-3.5-flash-lite';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   const controller = new AbortController();

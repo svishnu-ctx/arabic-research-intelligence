@@ -327,7 +327,7 @@ export async function POST(req: Request) {
 
     try {
       let rawReply = '';
-      let usedModel = 'Gemini 2.5 Flash';
+      let usedModel = 'Gemini 3.5 Flash-Lite';
 
       try {
         const userHistory = slicedMessages
@@ -337,7 +337,7 @@ export async function POST(req: Request) {
           systemInstruction: systemPrompt,
           prompt: userHistory || 'Hello',
         });
-        usedModel = 'Gemini 2.5 Flash';
+        usedModel = 'Gemini 3.5 Flash-Lite';
       } catch {
         const fanarRes = await fanar.generateResponse({
           messages: formattedMessages,

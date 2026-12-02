@@ -353,7 +353,7 @@ export default function AgentChatInterface({
               <h3 className="font-bold text-slate-900 dark:text-white text-base">{agentName}</h3>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
                 <Sparkles className="w-3 h-3" />
-                Gemini 2.5 Flash
+                Gemini 3.5 Flash-Lite
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{agentRole}</p>
@@ -691,8 +691,8 @@ export default function AgentChatInterface({
               </div>
               <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 ms-1">
                 {isArabic
-                  ? 'جاري التحليل الأكاديمي وصياغة الاستجابة عبر Gemini 2.5 Flash...'
-                  : 'Analyzing academic inquiry via Gemini 2.5 Flash...'}
+                  ? 'جاري التحليل الأكاديمي وصياغة الاستجابة عبر Gemini 3.5 Flash-Lite...'
+                  : 'Analyzing academic inquiry via Gemini 3.5 Flash-Lite...'}
               </span>
             </div>
           </div>
