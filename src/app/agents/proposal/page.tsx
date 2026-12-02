@@ -240,12 +240,18 @@ export default function ProposalAgentPage() {
             'ما هي العناصر الأساسية التي يجب أن يتضمنها مقترح الماجستير ليحظى بموافقة اللجنة؟',
           ]}
           suggestedPromptsEn={[
+            'Simplify the generated proposal above into clear, easy-to-understand bullet points.',
             'Help me formulate a sharp problem statement on AI for water conservation.',
             'How do I convert a broad research aim into 3 measurable specific objectives?',
             'Suggest directional and null hypotheses for a comparative experimental study.',
-            'What are the essential components for a winning Master proposal submission?',
           ]}
-          currentContext={initialIdea ? `Initial Idea: ${initialIdea}` : ''}
+          currentContext={
+            proposal
+              ? `Generated Proposal:\nTitle: ${proposal.title}\nBackground: ${proposal.background}\nProblem Statement: ${proposal.problemStatement}\nObjectives: ${(proposal.objectives || []).join('; ')}\nQuestions: ${(proposal.researchQuestions || []).join('; ')}\nScope & Limitations: ${proposal.scopeAndLimitations}`
+              : initialIdea
+              ? `Initial Idea: ${initialIdea}`
+              : ''
+          }
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

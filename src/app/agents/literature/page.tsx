@@ -269,12 +269,20 @@ export default function LiteratureAgentPage() {
             'صغ لي اقتباسات دقيقة بأسلوب APA 7th Edition حول تعلم التعزيز في شبكات الطاقة.',
           ]}
           suggestedPromptsEn={[
+            'Simplify the generated literature review above into clear, easy-to-understand points.',
             'What are the key research gaps in UAE renewable microgrid intelligence?',
             'How do I structure a comparative literature synthesis matrix for 2020-2026 papers?',
             'Outline Chapter 2 (Literature Review) for an AI engineering dissertation.',
-            'Provide APA 7th Edition citation templates for institutional repository reports.',
           ]}
-          currentContext={query ? `Search query: ${query}` : ''}
+          currentContext={
+            reviewResult
+              ? `Literature Review Output for "${query}":\nThemes: ${(reviewResult.themes || []).map(t => `${t.theme}: ${t.description}`).join('\n')}\nVerified Gaps: ${(reviewResult.verifiedGaps || []).join('; ')}`
+              : selectedPapers.length > 0
+              ? `Selected Papers for "${query}": ${selectedPapers.map(p => `${p.title} (${p.year || 'N/A'}, DOI: ${p.doi || 'N/A'})`).join('; ')}`
+              : query
+              ? `Search query: ${query}`
+              : ''
+          }
         />
       ) : (
         <>

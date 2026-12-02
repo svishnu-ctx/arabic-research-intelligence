@@ -184,10 +184,18 @@ export default function MethodologyAgentPage() {
             'ما هي الضوابط الأخلاقية المطلوبة لحماية خصوصية المشاركين وبياناتهم؟'
           ]}
           suggestedPromptsEn={[
+            'Simplify the generated methodology plan above into clear, step-by-step points.',
             'How should I justify a qualitative phenomenological design for my study?',
             'What is the appropriate sampling strategy for graduate student research interviews?',
             'What ethical considerations and consent forms are required under UAE data laws?'
           ]}
+          currentContext={
+            methodologyAdvice
+              ? `Generated Methodology for "${topic}":\nDesign: ${methodologyAdvice.researchDesign}\nJustification: ${methodologyAdvice.justification}\nData Collection: ${methodologyAdvice.dataCollectionApproach}\nSampling: ${methodologyAdvice.samplingStrategy}\nAnalysis Plan: ${(methodologyAdvice.dataAnalysisPlan || []).join('; ')}\nEthics: ${(methodologyAdvice.ethicalConsiderations || []).join('; ')}`
+              : topic
+              ? `Research Topic: ${topic}\nApproach: ${researchType}`
+              : ''
+          }
         />
       ) : (
         /* VIEW MODE 2: FORM & ARCHITECTURE OUTPUT */

@@ -247,12 +247,20 @@ export default function ThesisAgentPage() {
             'هل صياغة فرضياتي الأكاديمية دقيقة وقابلة للاختبار التجريبي؟',
           ]}
           suggestedPromptsEn={[
+            'Simplify the generated chapter critique or defense guidance above into simple bullet points.',
             'Ask me the 3 most challenging Viva questions regarding my empirical limitations.',
             'Review this paragraph from Chapter 3 and flag weaknesses in sample justification.',
             'How should I respond if an examiner asks: "What is your novel theoretical contribution?"',
-            'Check if my research hypotheses are empirically testable and falsifiable.',
           ]}
-          currentContext={thesisTitle ? `Thesis: ${thesisTitle}` : ''}
+          currentContext={
+            reviewResult
+              ? `Thesis: ${thesisTitle}\nChapter: ${chapterTitle}\nGenerated Critique: ${JSON.stringify(reviewResult)}`
+              : defenseQuestions.length > 0
+              ? `Thesis: ${thesisTitle}\nGenerated Viva Questions: ${defenseQuestions.map(q => q.question).join('; ')}`
+              : thesisTitle
+              ? `Thesis: ${thesisTitle}\nDraft Excerpt: ${chapterText.slice(0, 500)}`
+              : ''
+          }
         />
       ) : (
         <>
