@@ -22,6 +22,7 @@ import {
   Sliders
 } from 'lucide-react';
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
+import { RichTextRenderer } from '@/components/agents/RichTextRenderer';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject } from '@/lib/server/storage';
 import { patchCachedProject } from '@/lib/client/project-cache';
@@ -63,6 +64,7 @@ export default function ProposalAgentPage() {
   const [latestChatReply, setLatestChatReply] = useState<{ reply: string; userMessage: string } | null>(null);
   const [refinedChatView, setRefinedChatView] = useState<string | null>(null);
   const [showChatFormat, setShowChatFormat] = useState(false);
+  const [chatAdditions, setChatAdditions] = useState<Array<{ title: string; content: string }>>([]);
 
   const renderBoldText = (text: string) =>
     text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
@@ -190,7 +192,7 @@ export default function ProposalAgentPage() {
 
   const [isApplyingChat, setIsApplyingChat] = useState(false);
 
-  const handleApplyChatToProposal = async () => {
+  const handleApplyChatToProposal = () => {
     if (!latestChatReply) return;
     if (shouldUseChatFormat(latestChatReply.userMessage)) {
       setRefinedChatView(latestChatReply.reply);
@@ -199,42 +201,11 @@ export default function ProposalAgentPage() {
       return;
     }
     setShowChatFormat(false);
-    setIsApplyingChat(true);
-    try {
-      const refinedIdea = `${initialIdea}\n\nStudent Chat Refinement Request: ${latestChatReply.userMessage}\nRefined Content to Incorporate:\n${latestChatReply.reply}`;
-      const res = await fetch('/api/agents/proposal', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          projectId: activeProject?.id,
-          field,
-          academicLevel,
-          level: academicLevel,
-          interests: researchInterests,
-          initialIdea: refinedIdea,
-          idea: refinedIdea,
-          language: targetLanguage,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.proposal) {
-          setProposal(data.proposal);
-          if (Array.isArray(data.sources) && data.sources.length > 0) {
-            setSources(data.sources);
-          }
-          if (activeProject?.id) {
-            patchCachedProject(activeProject.id, {
-              proposal: data.proposal,
-              title: data.proposal.title || activeProject.title,
-            });
-          }
-        }
-      }
-    } finally {
-      setIsApplyingChat(false);
-      setLatestChatReply(null);
-    }
+    setChatAdditions((prev) => [
+      ...prev,
+      { title: latestChatReply.userMessage, content: latestChatReply.reply },
+    ]);
+    setLatestChatReply(null);
   };
 
   return (
@@ -610,6 +581,21 @@ export default function ProposalAgentPage() {
                   </ul>
                 </div>
               </div>
+
+              {/* Added Sections / Tables from Interactive Chat */}
+              {chatAdditions.map((item, idx) => (
+                <div key={idx} className="rounded-3xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>{isArabic ? 'إضافة من المحادثة:' : 'Added from Interactive Chat:'} {item.title}</span>
+                    </h4>
+                  </div>
+                  <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+                    <RichTextRenderer content={item.content} />
+                  </div>
+                </div>
+              ))}
 
               {/* Source Model & Direct Clickable Paper References */}
               <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/30 px-4 py-3 space-y-2 text-[11px] text-slate-700 dark:text-slate-300">

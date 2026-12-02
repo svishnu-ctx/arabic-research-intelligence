@@ -17,6 +17,7 @@ import {
   Award
 } from 'lucide-react';
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
+import { RichTextRenderer } from '@/components/agents/RichTextRenderer';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject } from '@/lib/server/storage';
 import { patchCachedProject } from '@/lib/client/project-cache';
@@ -54,6 +55,7 @@ export default function MethodologyAgentPage() {
   const [isApplyingChat, setIsApplyingChat] = useState(false);
   const [refinedChatView, setRefinedChatView] = useState<string | null>(null);
   const [showChatFormat, setShowChatFormat] = useState(false);
+  const [chatAdditions, setChatAdditions] = useState<Array<{ title: string; content: string }>>([]);
 
   const renderBoldText = (text: string) =>
     text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
@@ -198,35 +200,11 @@ export default function MethodologyAgentPage() {
     }
 
     setShowChatFormat(false);
-    setIsApplyingChat(true);
-    try {
-      const res = await fetch('/api/agents/methodology', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          projectId: activeProject?.id,
-          topic: `${topic}\n\nRefinement: ${latestChatReply.userMessage} — ${latestChatReply.reply.slice(0, 400)}`,
-          targetLimitation,
-          researchType: researchType === 'QUANTITATIVE' ? 'Quantitative' : researchType === 'QUALITATIVE' ? 'Qualitative' : 'Mixed-Methods',
-          researchObjectives,
-          academicLevel: 'MASTERS',
-          level: 'Masters',
-          language: targetLanguage,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.methodology) {
-          setMethodologyAdvice(data.methodology);
-        }
-        if (Array.isArray(data.sources) && data.sources.length > 0) {
-          setSources(data.sources);
-        }
-      }
-    } finally {
-      setIsApplyingChat(false);
-      setLatestChatReply(null);
-    }
+    setChatAdditions((prev) => [
+      ...prev,
+      { title: latestChatReply.userMessage, content: latestChatReply.reply },
+    ]);
+    setLatestChatReply(null);
   };
 
   return (
@@ -487,8 +465,8 @@ export default function MethodologyAgentPage() {
                     </button>
                   )}
                 </div>
-                <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
-                  {renderBoldText(refinedChatView)}
+                <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  <RichTextRenderer content={refinedChatView} />
                 </div>
               </div>
             ) : methodologyAdvice ? (
@@ -580,6 +558,19 @@ export default function MethodologyAgentPage() {
                     </p>
                   </div>
                 )}
+
+                {/* Added Sections / Tables from Interactive Chat */}
+                {chatAdditions.map((item, idx) => (
+                  <div key={idx} className="rounded-3xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-slate-850 p-5 shadow-sm space-y-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-purple-800 dark:text-purple-300 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>{isArabic ? 'إضافة من المحادثة:' : 'Added from Interactive Chat:'} {item.title}</span>
+                    </h4>
+                    <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+                      <RichTextRenderer content={item.content} />
+                    </div>
+                  </div>
+                ))}
 
                 {/* Source Model & Direct Clickable Paper References */}
                 <div className="rounded-2xl border border-purple-200/80 dark:border-purple-900/50 bg-purple-50/50 dark:bg-purple-950/30 px-4 py-3 space-y-2 text-[11px] text-slate-700 dark:text-slate-300">
