@@ -2,107 +2,98 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useI18n } from '@/lib/i18n/context';
+import { StoredProject } from '@/lib/server/storage';
 import {
   FolderKanban,
   Plus,
-  Calendar,
-  BookOpen,
-  LineChart,
-  Lightbulb,
-  GraduationCap,
-  ArrowRight,
-  ChevronRight,
   CheckCircle2,
   Trash2,
   Edit3,
-  ExternalLink,
-  Layers,
-  ShieldCheck,
-  ShieldAlert,
-  Lock,
-  Download,
-  FileText,
-  AlertTriangle,
-  History,
-  KeyRound,
-  Check,
   X,
   Sparkles,
-  Award
+  Award,
+  BarChart3,
+  FolderOpen,
+  RefreshCw,
 } from 'lucide-react';
 
-interface SecurityAuditEntry {
-  id: string;
-  timestamp: string;
-  action: string;
-  actor: string;
-  details: string;
-  status: 'Allowed' | 'Protected' | 'Flagged';
-}
+const RESEARCH_FIELD_PRESETS = [
+  'Computer Science & AI',
+  'Engineering & Energy (Vision 2030)',
+  'Health & Medical Sciences',
+  'Business & Economics',
+  'Arabic & Islamic Studies',
+  'Education & Humanities',
+  'Other',
+];
 
-interface Project {
-  id: string;
-  title: string;
-  titleAr?: string;
-  researchField: string;
-  academicLevel: 'Undergraduate' | 'Masters' | 'PhD' | string;
-  description?: string;
-  completionProgress: number;
-  dataClassification: 'Restricted' | 'Internal' | 'Public';
-  encryptionAtRest: boolean;
-  exportRestricted: boolean;
-  auditLogs?: SecurityAuditEntry[];
-  createdAt: string;
-  updatedAt: string;
+function computeProjectProgress(proj: StoredProject): number {
+  const hasProposal = Boolean(proj.proposal?.problemStatement || proj.proposal?.title);
+  const pubCount = Array.isArray(proj.publications) ? proj.publications.length : 0;
+  const hasMethodology = Boolean(proj.methodology?.suggestedDesign);
+  const datasetCount = Array.isArray(proj.datasets) ? proj.datasets.length : 0;
+  const chapterCount = Array.isArray(proj.chapters) ? proj.chapters.length : 0;
+  const hasDefense = Array.isArray(proj.defenseQuestions) && proj.defenseQuestions.length > 0;
+
+  const proposalPct = hasProposal ? 100 : 0;
+  const literaturePct = pubCount >= 3 ? 100 : pubCount > 0 ? Math.min(90, pubCount * 35) : 0;
+  const methodologyPct = hasMethodology && datasetCount > 0 ? 100 : hasMethodology || datasetCount > 0 ? 60 : 0;
+  const thesisPct = chapterCount > 0 && hasDefense ? 100 : chapterCount > 0 ? 65 : hasDefense ? 40 : 0;
+
+  return Math.round((proposalPct + literaturePct + methodologyPct + thesisPct) / 4);
 }
 
 export default function ProjectsManagementPage() {
   const { language, direction } = useI18n();
+  const router = useRouter();
   const isArabic = language === 'ar';
 
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [projects, setProjects] = useState<StoredProject[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>('');
-
-  // ALW-201: Export & Security Override Modal State
-  const [exportModalProject, setExportModalProject] = useState<Project | null>(null);
-  const [overrideCode, setOverrideCode] = useState<string>('');
-  const [exportLoading, setExportLoading] = useState<boolean>(false);
-  const [exportMessage, setExportMessage] = useState<{ success: boolean; text: string } | null>(null);
-
-  // Security Audit Drawer
-  const [activeAuditProject, setActiveAuditProject] = useState<Project | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<string>('');
+  const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
 
   // Create Project Modal State
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [newTitle, setNewTitle] = useState('');
-  const [newTitleAr, setNewTitleAr] = useState('');
-  const [newField, setNewField] = useState('Artificial Intelligence & Computing');
+  const [newField, setNewField] = useState('Computer Science & AI');
+  const [customField, setCustomField] = useState('');
   const [newLevel, setNewLevel] = useState<'Masters' | 'PhD' | 'Undergraduate'>('Masters');
+  const [newLang, setNewLang] = useState<'ar' | 'en'>(language === 'ar' ? 'ar' : 'en');
   const [newDescription, setNewDescription] = useState('');
+  const [launchAfterCreate, setLaunchAfterCreate] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
 
   // Edit Project Modal State
-  const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [editingProject, setEditingProject] = useState<StoredProject | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editField, setEditField] = useState('');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   const loadProjects = async () => {
+    setIsLoading(true);
     try {
-      const res = await fetch('/api/research-projects');
+      const res = await fetch('/api/research-projects', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        const list = data.projects || [];
+        const list: StoredProject[] = data.projects || [];
         setProjects(list);
-        if (list.length > 0 && !selectedProjectId) {
-          setSelectedProjectId(list[0].id);
+        if (typeof window !== 'undefined') {
+          const savedId = localStorage.getItem('alwaha_active_project_id') || '';
+          if (savedId && list.some((p) => p.id === savedId)) {
+            setActiveProjectId(savedId);
+          } else if (list.length > 0) {
+            setActiveProjectId(list[0].id);
+            localStorage.setItem('alwaha_active_project_id', list[0].id);
+          } else {
+            setActiveProjectId('');
+          }
         }
       }
     } catch {
-      // Fallback
+      // Handled by empty state
     } finally {
       setIsLoading(false);
     }
@@ -112,10 +103,19 @@ export default function ProjectsManagementPage() {
     loadProjects();
   }, []);
 
+  const setProjectActive = (id: string) => {
+    setActiveProjectId(id);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('alwaha_active_project_id', id);
+      window.dispatchEvent(new Event('alwaha-project-changed'));
+    }
+  };
+
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
 
+    const resolvedField = newField === 'Other' ? (customField.trim() || 'General Research') : newField;
     setIsCreating(true);
     try {
       const res = await fetch('/api/research-projects', {
@@ -123,29 +123,30 @@ export default function ProjectsManagementPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: newTitle.trim(),
-          titleAr: newTitleAr.trim() || newTitle.trim(),
-          researchField: newField,
+          researchField: resolvedField,
           academicLevel: newLevel,
-          dataClassification: 'Restricted',
+          preferredLanguage: newLang,
           description: newDescription.trim(),
         }),
       });
 
       if (res.ok) {
         const data = await res.json();
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('alwaha_active_project_id', data.project.id);
-        }
-        setActionSuccessMsg(
-          isArabic
-            ? `تم إنشاء المشروع البحثي "${data.project.title}" بنجاح وتعيينه كمشروع نشط!`
-            : `Project "${data.project.title}" created successfully and set as active!`
-        );
+        setProjectActive(data.project.id);
         setShowCreateModal(false);
         setNewTitle('');
-        setNewTitleAr('');
+        setCustomField('');
         setNewDescription('');
+        setActionSuccessMsg(
+          isArabic
+            ? `تم إنشاء المشروع "${data.project.title}" وتعيينه كمشروع نشط.`
+            : `Project "${data.project.title}" created and set as active.`
+        );
         await loadProjects();
+        if (launchAfterCreate) {
+          setLaunchAfterCreate(false);
+          router.push('/agents/proposal');
+        }
       }
     } catch (err) {
       console.error(err);
@@ -165,11 +166,13 @@ export default function ProjectsManagementPage() {
         method: 'DELETE',
       });
       if (res.ok) {
-        setActionSuccessMsg(
-          isArabic
-            ? `تم حذف المشروع بنجاح.`
-            : `Project deleted successfully.`
-        );
+        if (typeof window !== 'undefined') {
+          if (localStorage.getItem('alwaha_active_project_id') === projectId) {
+            localStorage.removeItem('alwaha_active_project_id');
+          }
+          window.dispatchEvent(new Event('alwaha-project-changed'));
+        }
+        setActionSuccessMsg(isArabic ? 'تم حذف المشروع بنجاح.' : 'Project deleted successfully.');
         await loadProjects();
       }
     } catch (err) {
@@ -187,12 +190,15 @@ export default function ProjectsManagementPage() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: editTitle,
-          researchField: editField,
+          title: editTitle.trim() || editingProject.title,
+          researchField: editField.trim() || editingProject.researchField,
         }),
       });
       if (res.ok) {
-        setActionSuccessMsg(isArabic ? 'تم تحديث بيانات المشروع بنجاح!' : 'Project updated successfully!');
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('alwaha-project-changed'));
+        }
+        setActionSuccessMsg(isArabic ? 'تم تحديث بيانات المشروع بنجاح.' : 'Project updated successfully.');
         setEditingProject(null);
         await loadProjects();
       }
@@ -204,82 +210,21 @@ export default function ProjectsManagementPage() {
     }
   };
 
-  const handleUpdateClassification = async (projectId: string, newLevel: 'Restricted' | 'Internal' | 'Public') => {
-    try {
-      const res = await fetch(`/api/research-projects/${projectId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          dataClassification: newLevel,
-        }),
-      });
+  const avgProgress =
+    projects.length > 0
+      ? Math.round(projects.reduce((sum, p) => sum + computeProjectProgress(p), 0) / projects.length)
+      : 0;
 
-      if (res.ok) {
-        setProjects((prev) =>
-          prev.map((p) =>
-            p.id === projectId
-              ? {
-                  ...p,
-                  dataClassification: newLevel,
-                  exportRestricted: newLevel !== 'Public',
-                }
-              : p
-          )
-        );
-      }
-    } catch (err) {
-      console.error('Update classification error:', err);
-    }
-  };
+  const activeProjectTitle =
+    projects.find((p) => p.id === activeProjectId)?.title ||
+    projects[0]?.title ||
+    (isArabic ? 'لا يوجد مشروع نشط' : 'None yet');
 
-  const handleExportWithOverride = async () => {
-    if (!exportModalProject) return;
-
-    setExportLoading(true);
-    setExportMessage(null);
-
-    try {
-      const res = await fetch(`/api/research-projects/${exportModalProject.id}/export`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          overrideCode: overrideCode.trim(),
-        }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        setExportMessage({
-          success: true,
-          text: isArabic
-            ? `تم الاعتماد وتنزيل الحزمة الأكاديمية المشفرة بنجاح (Hash: ${data.exportHash?.slice(0, 10)}...).`
-            : `Authorized! Encrypted research bundle downloaded successfully (Hash: ${data.exportHash?.slice(0, 10)}...).`,
-        });
-
-        const blob = new Blob([JSON.stringify(data.bundle, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `AlWaha_${exportModalProject.title.replace(/\s+/g, '_')}_Bundle.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-
-        loadProjects();
-      } else {
-        setExportMessage({
-          success: false,
-          text: data.error || (isArabic ? 'رمز المشرف غير صالح. تم تسجيل محاولة غير مصرح بها في سجل الأمان.' : 'Invalid supervisor override code.'),
-        });
-      }
-    } catch {
-      setExportMessage({
-        success: false,
-        text: isArabic ? 'حدث خطأ في الاتصال بالخادم.' : 'Connection error during export.',
-      });
-    } finally {
-      setExportLoading(false);
-    }
+  const formatLevelLabel = (lvl: string) => {
+    const upper = String(lvl || '').toUpperCase();
+    if (upper.includes('PHD')) return isArabic ? 'دكتوراه' : 'Ph.D.';
+    if (upper.includes('UNDERGRAD')) return isArabic ? 'بكالوريوس' : 'Bachelor’s';
+    return isArabic ? 'ماجستير' : 'Master’s';
   };
 
   return (
@@ -289,19 +234,27 @@ export default function ProjectsManagementPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">
             <FolderKanban className="h-3.5 w-3.5" />
-            <span>{isArabic ? 'بيئة الأبحاث المحمية (Protected Research Workspace)' : 'Protected Research Workspace'}</span>
+            <span>{isArabic ? 'مساحة المشاريع البحثية' : 'Student Research Workspace'}</span>
           </div>
           <h1 className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
-            {isArabic ? 'مشاريعي الأكاديمية ونطاق الحماية' : 'My Research Projects & Security Boundaries'}
+            {isArabic ? 'مشاريعي البحثية' : 'My Research Projects'}
           </h1>
           <p className="mt-1 text-xs text-slate-500 max-w-2xl leading-relaxed">
             {isArabic
-              ? 'إنشاء وإدارة حدود أمان المشاريع البحثية (Public, Internal, Restricted)، مع تشفير تام أثناء السكون ومنع التسريب دون موافقة المشرف.'
-              : 'Create, edit, classify datasets, enforce AES-256 encryption-at-rest, and prevent data leakage.'}
+              ? 'أنشئ مشاريعك البحثية، تابع نسبة الإنجاز، وانتقل مباشرة للعمل مع وكلاء الذكاء الاصطناعي.'
+              : 'Create your research projects, track completion progress, and jump straight into your AI research agents.'}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={loadProjects}
+            title={isArabic ? 'تحديث' : 'Refresh'}
+            className="inline-flex items-center justify-center rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 transition"
+          >
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
           <button
             onClick={() => setShowCreateModal(true)}
             className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 transition shadow-md"
@@ -314,7 +267,7 @@ export default function ProjectsManagementPage() {
 
       {/* Success Alert Banner */}
       {actionSuccessMsg && (
-        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 flex items-center justify-between shadow-sm animate-fade-in">
+        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <p className="text-sm font-semibold">{actionSuccessMsg}</p>
@@ -325,45 +278,42 @@ export default function ProjectsManagementPage() {
         </div>
       )}
 
-      {/* Security Governance Indicator Bar */}
+      {/* Clean Student Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/50 dark:bg-rose-950/20 space-y-1">
+        <div className="p-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20 space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-rose-800 dark:text-rose-300">{isArabic ? 'نطاق البحث المقيد (Restricted)' : 'Restricted Projects'}</span>
-            <Lock className="w-4 h-4 text-rose-600" />
+            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+              {isArabic ? 'إجمالي المشاريع' : 'Total Projects'}
+            </span>
+            <FolderOpen className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="text-xl font-black text-rose-900 dark:text-rose-200">
-            {projects.filter((p) => p.dataClassification === 'Restricted').length} {isArabic ? 'مشاريع' : 'projects'}
+          <div className="text-xl font-black text-emerald-900 dark:text-emerald-200">
+            {projects.length} {isArabic ? 'مشاريع' : projects.length === 1 ? 'Project' : 'Projects'}
           </div>
-          <p className="text-[11px] text-rose-700/80 dark:text-rose-300/80">
-            {isArabic ? 'تشفير AES-256 · موافقة المشرف إلزامية للتصدير' : 'AES-256 Encrypted · Supervisor approval required'}
-          </p>
+        </div>
+
+        <div className="p-4 rounded-2xl border border-blue-200 dark:border-blue-900/40 bg-blue-50/50 dark:bg-blue-950/20 space-y-1">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-blue-800 dark:text-blue-300">
+              {isArabic ? 'المشروع النشط' : 'Active Project'}
+            </span>
+            <Sparkles className="w-4 h-4 text-blue-600" />
+          </div>
+          <div className="text-sm font-bold text-blue-900 dark:text-blue-200 truncate">
+            {activeProjectTitle}
+          </div>
         </div>
 
         <div className="p-4 rounded-2xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/50 dark:bg-amber-950/20 space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-amber-800 dark:text-amber-300">{isArabic ? 'نطاق داخلي (Campus Internal)' : 'Campus Internal'}</span>
-            <ShieldCheck className="w-4 h-4 text-amber-600" />
+            <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
+              {isArabic ? 'متوسط الإنجاز' : 'Average Progress'}
+            </span>
+            <BarChart3 className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-xl font-black text-amber-900 dark:text-amber-200">
-            {projects.filter((p) => p.dataClassification === 'Internal').length} {isArabic ? 'مشاريع' : 'projects'}
+            {avgProgress}%
           </div>
-          <p className="text-[11px] text-amber-700/80 dark:text-amber-300/80">
-            {isArabic ? 'محصور داخل شبكة جامعة الواحة فقط' : 'Accessible strictly within Al-Waha University'}
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20 space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">{isArabic ? 'سجل التدقيق الأمني (Audit Logs)' : 'Security Audit Records'}</span>
-            <History className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="text-xl font-black text-emerald-900 dark:text-emerald-200">
-            {projects.reduce((acc, p) => acc + (p.auditLogs?.length || 0), 0)} {isArabic ? 'عمليات' : 'events'}
-          </div>
-          <p className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
-            {isArabic ? 'توثيق فوري للقراءة، الاستعلام، والتصدير' : 'Immutable audit trail of reads, queries & exports'}
-          </p>
         </div>
       </div>
 
@@ -372,10 +322,12 @@ export default function ProjectsManagementPage() {
         <div className="bg-white dark:bg-slate-800 rounded-3xl p-12 text-center border border-slate-200 dark:border-slate-700">
           <FolderKanban className="w-12 h-12 text-slate-400 mx-auto mb-3" />
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">
-            {isArabic ? 'لا توجد مشاريع بحثية حالياً' : 'No research projects found'}
+            {isArabic ? 'لا توجد مشاريع بحثية حالياً' : 'No research projects yet'}
           </h3>
           <p className="text-xs text-slate-500 mt-1 mb-4">
-            {isArabic ? 'ابدأ بإنشاء أول مشروع بحثي في بيئة أمان جامعة الواحة.' : 'Start by creating your first academic project.'}
+            {isArabic
+              ? 'ابدأ بإنشاء مشروعك البحثي الأول للعمل مع وكلاء الذكاء الاصطناعي.'
+              : 'Create your first research project to start working with your AI agents.'}
           </p>
           <button
             onClick={() => setShowCreateModal(true)}
@@ -388,45 +340,47 @@ export default function ProjectsManagementPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {projects.map((proj) => {
-            const isRestricted = proj.dataClassification === 'Restricted';
-            const isInternal = proj.dataClassification === 'Internal';
+            const isActive = proj.id === activeProjectId;
+            const progress = computeProjectProgress(proj);
 
             return (
               <div
                 key={proj.id}
                 className={`rounded-3xl border p-6 bg-white dark:bg-slate-850 shadow-sm transition flex flex-col justify-between ${
-                  isRestricted
-                    ? 'border-rose-200 dark:border-rose-900/40'
+                  isActive
+                    ? 'border-emerald-400 dark:border-emerald-700'
                     : 'border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <div className="space-y-4">
-                  {/* Classification and Level Header */}
+                  {/* Header Pills & Edit/Delete */}
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      {isRestricted ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-950/70 border border-rose-300 dark:border-rose-800 px-2.5 py-0.5 text-[10px] font-bold text-rose-800 dark:text-rose-300">
-                          <Lock className="w-3 h-3 text-rose-600" />
-                          <span>Restricted</span>
-                        </span>
-                      ) : isInternal ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/70 border border-amber-300 dark:border-amber-800 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                          <ShieldCheck className="w-3 h-3 text-amber-600" />
-                          <span>Internal</span>
-                        </span>
-                      ) : (
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {isActive ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-300 dark:border-emerald-800 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                           <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                          <span>Public</span>
+                          <span>{isArabic ? 'نشط' : 'Active'}</span>
                         </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setProjectActive(proj.id)}
+                          className="rounded-full border border-slate-200 dark:border-slate-700 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:border-emerald-400 hover:text-emerald-700 transition"
+                        >
+                          {isArabic ? 'تعيين كنشط' : 'Set Active'}
+                        </button>
                       )}
 
                       <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
-                        {proj.academicLevel}
+                        {formatLevelLabel(proj.academicLevel)}
+                      </span>
+
+                      <span className="rounded-full bg-blue-50 dark:bg-blue-950 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300 uppercase">
+                        {proj.preferredLanguage === 'en' ? 'EN' : 'AR'}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() => {
                           setEditingProject(proj);
@@ -434,20 +388,21 @@ export default function ProjectsManagementPage() {
                           setEditField(proj.researchField);
                         }}
                         className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600"
-                        title={isArabic ? 'تعديل بيانات المشروع' : 'Edit Project'}
+                        title={isArabic ? 'تعديل' : 'Edit Project'}
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleDeleteProject(proj.id, proj.title)}
                         className="p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600"
-                        title={isArabic ? 'حذف المشروع' : 'Delete Project'}
+                        title={isArabic ? 'حذف' : 'Delete Project'}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
 
+                  {/* Title & Field */}
                   <div>
                     <h3 className="text-base font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug">
                       {proj.title}
@@ -457,91 +412,40 @@ export default function ProjectsManagementPage() {
                     </div>
                   </div>
 
-                  {/* Classification Switcher Pill */}
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                      {isArabic ? 'تعديل مستوى تصنيف الأمان:' : 'Data Classification:'}
+                  {/* Live Completion Progress */}
+                  <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center justify-between text-[11px] font-semibold">
+                      <span className="text-slate-500">{isArabic ? 'نسبة الإنجاز' : 'Research Progress'}</span>
+                      <span className="text-emerald-700 dark:text-emerald-400 font-bold">{progress}%</span>
                     </div>
-                    <div className="grid grid-cols-3 gap-1 text-[11px] font-bold">
-                      {(['Restricted', 'Internal', 'Public'] as const).map((level) => (
-                        <button
-                          key={level}
-                          onClick={() => handleUpdateClassification(proj.id, level)}
-                          className={`py-1 rounded-lg border text-center transition ${
-                            proj.dataClassification === level
-                              ? level === 'Restricted'
-                                ? 'bg-rose-600 text-white border-rose-600'
-                                : level === 'Internal'
-                                ? 'bg-amber-600 text-white border-amber-600'
-                                : 'bg-emerald-600 text-white border-emerald-600'
-                              : 'border-slate-200 dark:border-slate-800 text-slate-500 hover:bg-slate-50'
-                          }`}
-                        >
-                          {level}
-                        </button>
-                      ))}
+                    <div className="h-2 w-full rounded-full bg-emerald-100 dark:bg-emerald-950 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-emerald-600 transition-all duration-500"
+                        style={{ width: `${progress}%` }}
+                      />
                     </div>
                   </div>
                 </div>
 
                 {/* Action Buttons */}
-                <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setActiveAuditProject(proj)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold transition"
-                    >
-                      <History className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{isArabic ? 'سجل التدقيق' : 'Audit Logs'}</span>
-                      {proj.auditLogs && proj.auditLogs.length > 0 && (
-                        <span className="w-4 h-4 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] flex items-center justify-center font-bold">
-                          {proj.auditLogs.length}
-                        </span>
-                      )}
-                    </button>
-
-                    <Link
-                      href={`/agents/proposal`}
-                      onClick={() => {
-                        if (typeof window !== 'undefined') {
-                          localStorage.setItem('alwaha_active_project_id', proj.id);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 text-xs font-bold transition shadow-sm"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600" />
-                      <span>{isArabic ? 'بدء العمل بالوكلاء' : 'Work with AI Agents'}</span>
-                    </Link>
-
-                    <Link
-                      href={`/agents/paper-compiler`}
-                      onClick={() => {
-                        if (typeof window !== 'undefined') {
-                          localStorage.setItem('alwaha_active_project_id', proj.id);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-300 text-xs font-bold transition shadow-sm"
-                    >
-                      <Award className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                      <span>{isArabic ? 'وثيقة الجامعة (PDF)' : 'University Paper'}</span>
-                    </Link>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      setExportModalProject(proj);
-                      setOverrideCode('');
-                      setExportMessage(null);
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white transition shadow-sm ${
-                      isRestricted
-                        ? 'bg-rose-600 hover:bg-rose-500'
-                        : 'bg-emerald-600 hover:bg-emerald-500'
-                    }`}
+                <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 flex-wrap">
+                  <Link
+                    href="/agents/proposal"
+                    onClick={() => setProjectActive(proj.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 text-xs font-bold transition shadow-sm"
                   >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>{isArabic ? 'تصدير الحزمة' : 'Export'}</span>
-                  </button>
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600" />
+                    <span>{isArabic ? 'العمل بالوكلاء' : 'Work with AI Agents'}</span>
+                  </Link>
+
+                  <Link
+                    href="/agents/paper-compiler"
+                    onClick={() => setProjectActive(proj.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-300 text-xs font-bold transition shadow-sm"
+                  >
+                    <Award className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>{isArabic ? 'وثيقة الجامعة' : 'University Paper'}</span>
+                  </Link>
                 </div>
               </div>
             );
@@ -552,12 +456,12 @@ export default function ProjectsManagementPage() {
       {/* CREATE PROJECT MODAL */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-8 space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <FolderKanban className="w-5 h-5 text-emerald-600" />
                 <h3 className="font-extrabold text-slate-900 dark:text-white text-base">
-                  {isArabic ? 'إنشاء مشروع بحثي جديد في جامعة الواحة' : 'Create New Research Project'}
+                  {isArabic ? 'إنشاء مشروع بحثي جديد' : 'Create New Research Project'}
                 </h3>
               </div>
               <button
@@ -571,62 +475,120 @@ export default function ProjectsManagementPage() {
             <form onSubmit={handleCreateProject} className="space-y-4 text-xs">
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  {isArabic ? 'عنوان المشروع (الإنجليزية أو العربية):' : 'Project Title:'}
+                  {isArabic ? 'عنوان البحث المقترح' : 'Proposed Research Title'} *
                 </label>
                 <input
                   type="text"
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. Sovereign Arabic Speech Recognition using Conformer Architectures"
+                  placeholder={
+                    isArabic
+                      ? 'مثال: تحسين شبكات الطاقة الذكية وفق رؤية السعودية 2030'
+                      : 'e.g., AI Smart Grid Optimization for Vision 2030'
+                  }
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 outline-none focus:border-emerald-500 font-sans"
                 />
               </div>
 
-              <div>
-                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  {isArabic ? 'العنوان بالعربية (اختياري):' : 'Arabic Title (Optional):'}
-                </label>
-                <input
-                  type="text"
-                  value={newTitleAr}
-                  onChange={(e) => setNewTitleAr(e.target.value)}
-                  placeholder="مثال: التعرف الآلي على الكلام العربي السيادي باستخدام معمارية الكونفورمر"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 outline-none focus:border-emerald-500 font-sans"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    {isArabic ? 'مجال البحث:' : 'Research Field:'}
+                    {isArabic ? 'المجال الأكاديمي' : 'Research Field'}
                   </label>
-                  <input
-                    type="text"
-                    required
+                  <select
                     value={newField}
                     onChange={(e) => setNewField(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 outline-none focus:border-emerald-500"
-                  />
+                  >
+                    {RESEARCH_FIELD_PRESETS.map((fieldOpt) => (
+                      <option key={fieldOpt} value={fieldOpt}>
+                        {fieldOpt === 'Other' ? (isArabic ? 'أخرى (تحديد يدوي)' : 'Other (Custom)') : fieldOpt}
+                      </option>
+                    ))}
+                  </select>
+                  {newField === 'Other' && (
+                    <input
+                      type="text"
+                      required
+                      value={customField}
+                      onChange={(e) => setCustomField(e.target.value)}
+                      placeholder={isArabic ? 'اكتب تخصصك البحثي...' : 'Enter your research field...'}
+                      className="mt-2 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2 outline-none focus:border-emerald-500"
+                    />
+                  )}
                 </div>
 
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    {isArabic ? 'المرحلة الأكاديمية:' : 'Degree Level:'}
+                    {isArabic ? 'المستوى الدراسي' : 'Academic Level'}
                   </label>
                   <select
                     value={newLevel}
                     onChange={(e: any) => setNewLevel(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 outline-none focus:border-emerald-500"
                   >
-                    <option value="Masters">Masters (ماجستير)</option>
-                    <option value="PhD">PhD (دكتوراه)</option>
-                    <option value="Undergraduate">Undergraduate (بكالوريوس)</option>
+                    <option value="Undergraduate">
+                      {isArabic ? 'مشروع تخرج (بكالوريوس)' : 'Bachelor’s Graduation Project'}
+                    </option>
+                    <option value="Masters">
+                      {isArabic ? 'رسالة ماجستير' : 'Master’s Thesis'}
+                    </option>
+                    <option value="PhD">
+                      {isArabic ? 'أطروحة دكتوراه' : 'Ph.D. Dissertation'}
+                    </option>
                   </select>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+              <div>
+                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  {isArabic ? 'لغة البحث المفضلة' : 'Preferred Research Language'}
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNewLang('ar')}
+                    className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                      newLang === 'ar'
+                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    العربية (Arabic)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewLang('en')}
+                    className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                      newLang === 'en'
+                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    English
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
+                  {isArabic ? 'فكرة البحث الأولية (اختياري)' : 'Initial Research Idea (Optional)'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={newDescription}
+                  onChange={(e) => setNewDescription(e.target.value)}
+                  placeholder={
+                    isArabic
+                      ? 'صف المشكلة البحثية باختصار...'
+                      : 'Briefly describe the research problem or motivation...'
+                  }
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
@@ -636,10 +598,19 @@ export default function ProjectsManagementPage() {
                 </button>
                 <button
                   type="submit"
+                  onClick={() => setLaunchAfterCreate(false)}
+                  disabled={isCreating}
+                  className="px-4 py-2 rounded-xl text-xs font-bold border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 disabled:opacity-50"
+                >
+                  {isCreating ? (isArabic ? 'جارِ الحفظ...' : 'Saving...') : (isArabic ? 'حفظ المشروع' : 'Save Project')}
+                </button>
+                <button
+                  type="submit"
+                  onClick={() => setLaunchAfterCreate(true)}
                   disabled={isCreating}
                   className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 shadow-sm disabled:opacity-50"
                 >
-                  {isCreating ? (isArabic ? 'جارِ الحفظ...' : 'Saving...') : (isArabic ? 'حفظ وإنشاء المشروع' : 'Create Project')}
+                  {isCreating ? (isArabic ? 'جارِ البدء...' : 'Starting...') : (isArabic ? 'حفظ وبدء المقترح' : 'Save & Start Proposal')}
                 </button>
               </div>
             </form>
@@ -650,10 +621,10 @@ export default function ProjectsManagementPage() {
       {/* EDIT PROJECT MODAL */}
       {editingProject && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="font-bold text-slate-900 dark:text-white text-sm">
-                {isArabic ? 'تعديل بيانات المشروع البحثي' : 'Edit Project Details'}
+                {isArabic ? 'تعديل بيانات المشروع' : 'Edit Project Details'}
               </h3>
               <button onClick={() => setEditingProject(null)} className="text-slate-400 hover:text-slate-600">
                 ✕
@@ -663,7 +634,7 @@ export default function ProjectsManagementPage() {
             <div className="space-y-3 text-xs">
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  {isArabic ? 'عنوان المشروع:' : 'Project Title:'}
+                  {isArabic ? 'عنوان المشروع' : 'Project Title'}
                 </label>
                 <input
                   type="text"
@@ -675,7 +646,7 @@ export default function ProjectsManagementPage() {
 
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  {isArabic ? 'مجال البحث الأكاديمي:' : 'Research Field:'}
+                  {isArabic ? 'مجال البحث' : 'Research Field'}
                 </label>
                 <input
                   type="text"
@@ -702,166 +673,6 @@ export default function ProjectsManagementPage() {
               >
                 {isSavingEdit ? (isArabic ? 'جارِ الحفظ...' : 'Saving...') : (isArabic ? 'حفظ التعديل' : 'Save Changes')}
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* EXPORT OVERRIDE MODAL */}
-      {exportModalProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-8 space-y-5 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <ShieldAlert className="w-5 h-5 text-rose-600" />
-                <h3 className="font-extrabold text-slate-900 dark:text-white text-base">
-                  {isArabic ? 'تصريح تصدير البيانات المقيدة' : 'Supervisor Export Authorization'}
-                </h3>
-              </div>
-              <button
-                onClick={() => setExportModalProject(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                {isArabic
-                  ? `مشروع "${exportModalProject.title}" خاضع لتصنيف الأمان (${exportModalProject.dataClassification}). لتصدير الحزمة الأكاديمية خارج بيئة جامعة الواحة، يجب إدخال رمز اعتماد المشرف الأكاديمي.`
-                  : `Project "${exportModalProject.title}" is classified as ${exportModalProject.dataClassification}. To export this research bundle, enter the authorized supervisor override code.`}
-              </p>
-
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  {isArabic ? 'رمز المشرف التجريبي للاختبار:' : 'Demo Supervisor Code:'}
-                </span>
-                <div className="flex items-center justify-between">
-                  <code className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                    ALWAHA-SUP-2026
-                  </code>
-                  <button
-                    onClick={() => setOverrideCode('ALWAHA-SUP-2026')}
-                    className="text-[11px] text-emerald-600 hover:underline font-bold"
-                  >
-                    {isArabic ? 'إدراج الرمز تلقائياً' : 'Auto-fill Code'}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  {isArabic ? 'أدخل رمز تفويض المشرف:' : 'Supervisor Authorization Code:'}
-                </label>
-                <input
-                  type="text"
-                  value={overrideCode}
-                  onChange={(e) => setOverrideCode(e.target.value)}
-                  placeholder="e.g. ALWAHA-SUP-2026"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 font-mono text-xs outline-none focus:border-emerald-500 uppercase"
-                />
-              </div>
-
-              {exportMessage && (
-                <div
-                  className={`p-3 rounded-xl text-xs font-medium ${
-                    exportMessage.success
-                      ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200'
-                      : 'bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-200'
-                  }`}
-                >
-                  {exportMessage.text}
-                </div>
-              )}
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setExportModalProject(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100"
-              >
-                {isArabic ? 'إلغاء' : 'Cancel'}
-              </button>
-              <button
-                type="button"
-                onClick={handleExportWithOverride}
-                disabled={exportLoading}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 shadow-sm disabled:opacity-50"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>
-                  {exportLoading
-                    ? (isArabic ? 'جارِ التحقق...' : 'Verifying...')
-                    : (isArabic ? 'اعتماد وتصدير' : 'Authorize & Export')}
-                </span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* SECURITY AUDIT LOG DRAWER */}
-      {activeAuditProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-8 space-y-6 max-h-[85vh] flex flex-col animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                  <History className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-slate-900 dark:text-white text-base">
-                    {isArabic ? 'سجل التدقيق الأمني ومراقبة النفاذ' : 'Security Audit Trail'}
-                  </h3>
-                  <p className="text-xs text-slate-500">{activeAuditProject.title}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setActiveAuditProject(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-3">
-              {activeAuditProject.auditLogs && activeAuditProject.auditLogs.length > 0 ? (
-                activeAuditProject.auditLogs.map((log) => (
-                  <div
-                    key={log.id}
-                    className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-xs space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <span className={`w-2 h-2 rounded-full ${
-                          log.status === 'Allowed' ? 'bg-emerald-500' : 'bg-rose-500'
-                        }`} />
-                        {log.action}
-                      </span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        log.status === 'Allowed'
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                      }`}>
-                        {log.status}
-                      </span>
-                    </div>
-
-                    <p className="text-slate-600 dark:text-slate-300">{log.details}</p>
-
-                    <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-200/50 dark:border-slate-700/50">
-                      <span>{log.actor}</span>
-                      <span>{new Date(log.timestamp).toLocaleString()}</span>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-8 text-xs text-slate-400">
-                  {isArabic ? 'لا توجد سجلات أمنية مسجلة بعد لهذا المشروع.' : 'No audit records yet.'}
-                </div>
-              )}
             </div>
           </div>
         </div>
