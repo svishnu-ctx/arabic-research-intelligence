@@ -126,6 +126,38 @@ export class FanarProviderAdapter {
     }
 
     const start = Date.now();
+
+    // Primary: Google Gemini 2.5 Flash when GEMINI_API_KEY is configured
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (geminiKey) {
+      try {
+        const systemText = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+        const userText = messages.filter((m) => m.role !== 'system').map((m) => `${m.role}: ${m.content}`).join('\n\n');
+        const gemRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
+              contents: [{ role: 'user', parts: [{ text: userText }] }],
+              generationConfig: { temperature, maxOutputTokens: maxTokens },
+            }),
+            signal: AbortSignal.timeout(timeoutMs),
+          }
+        );
+        if (gemRes.ok) {
+          const gemData = await gemRes.json();
+          const gemText = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (gemText) {
+            return { content: gemText, model: 'gemini-2.5-flash', latencyMs: Date.now() - start };
+          }
+        }
+      } catch {
+        // Fall through to Fanar
+      }
+    }
+
     let attempts = 0;
     const maxAttempts = 2;
     let lastError: Error | null = null;
@@ -178,37 +210,7 @@ export class FanarProviderAdapter {
       }
     }
 
-    // Optional free-tier cloud fallbacks (Gemini 2.5 Flash -> Groq Llama 3.3 70B)
-    const geminiKey = process.env.GEMINI_API_KEY;
-    if (geminiKey) {
-      try {
-        const systemText = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
-        const userText = messages.filter((m) => m.role !== 'system').map((m) => `${m.role}: ${m.content}`).join('\n\n');
-        const gemRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
-              contents: [{ role: 'user', parts: [{ text: userText }] }],
-              generationConfig: { temperature, maxOutputTokens: maxTokens },
-            }),
-            signal: AbortSignal.timeout(timeoutMs),
-          }
-        );
-        if (gemRes.ok) {
-          const gemData = await gemRes.json();
-          const gemText = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          if (gemText) {
-            return { content: gemText, model: 'gemini-2.5-flash', latencyMs: Date.now() - start };
-          }
-        }
-      } catch {
-        // Fall through to Groq
-      }
-    }
-
+    // Optional free-tier cloud fallback (Groq Llama 3.3 70B)
     const groqKey = process.env.GROQ_API_KEY;
     if (groqKey) {
       try {
