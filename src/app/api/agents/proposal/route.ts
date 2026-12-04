@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
         idea,
         language: language === 'en' ? 'en' : 'ar',
       }),
-      fetchGroundedPapers(`${idea} ${field}`, 3),
+      fetchGroundedPapers(`${idea} ${field}`, 5),
     ]);
 
     if (projectId) {

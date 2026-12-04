@@ -38,17 +38,20 @@ const RESEARCH_FIELD_PRESETS = [
 function computeProjectProgress(proj: StoredProject): number {
   const hasProposal = Boolean(proj.proposal?.problemStatement || proj.proposal?.title);
   const pubCount = Array.isArray(proj.publications) ? proj.publications.length : 0;
-  const hasMethodology = Boolean(proj.methodology?.suggestedDesign);
-  const datasetCount = Array.isArray(proj.datasets) ? proj.datasets.length : 0;
-  const chapterCount = Array.isArray(proj.chapters) ? proj.chapters.length : 0;
-  const hasDefense = Array.isArray(proj.defenseQuestions) && proj.defenseQuestions.length > 0;
+  const hasLitSynthesis = Boolean(proj.literatureSynthesis?.refinedProblemStatement);
+  const hasExpDesign = Boolean(proj.experimentDesign?.experimentTitle || proj.methodology?.suggestedDesign);
+  const labCount = Array.isArray(proj.experimentLogs) ? proj.experimentLogs.length : 0;
+  const hasResults = Boolean(proj.resultsAnalysis?.executiveSummary);
+  const hasCompiledPaper = Boolean(proj.compiledPaper?.title);
 
-  const proposalPct = hasProposal ? 100 : 0;
-  const literaturePct = pubCount >= 3 ? 100 : pubCount > 0 ? Math.min(90, pubCount * 35) : 0;
-  const methodologyPct = hasMethodology && datasetCount > 0 ? 100 : hasMethodology || datasetCount > 0 ? 60 : 0;
-  const thesisPct = chapterCount > 0 && hasDefense ? 100 : chapterCount > 0 ? 65 : hasDefense ? 40 : 0;
+  const s1 = hasProposal ? 100 : 0;
+  const s2 = hasLitSynthesis ? 100 : pubCount > 0 ? 50 : 0;
+  const s3 = hasExpDesign ? 100 : 0;
+  const s4 = labCount > 0 ? 100 : 0;
+  const s5 = hasResults ? 100 : 0;
+  const s6 = hasCompiledPaper ? 100 : 0;
 
-  return Math.round((proposalPct + literaturePct + methodologyPct + thesisPct) / 4);
+  return Math.round((s1 + s2 + s3 + s4 + s5 + s6) / 6);
 }
 
 export default function ProjectsManagementPage() {

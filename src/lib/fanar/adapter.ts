@@ -178,6 +178,63 @@ export class FanarProviderAdapter {
       }
     }
 
+    // Optional free-tier cloud fallbacks (Gemini 2.5 Flash -> Groq Llama 3.3 70B)
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (geminiKey) {
+      try {
+        const systemText = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+        const userText = messages.filter((m) => m.role !== 'system').map((m) => `${m.role}: ${m.content}`).join('\n\n');
+        const gemRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
+              contents: [{ role: 'user', parts: [{ text: userText }] }],
+              generationConfig: { temperature, maxOutputTokens: maxTokens },
+            }),
+            signal: AbortSignal.timeout(timeoutMs),
+          }
+        );
+        if (gemRes.ok) {
+          const gemData = await gemRes.json();
+          const gemText = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (gemText) {
+            return { content: gemText, model: 'gemini-2.5-flash', latencyMs: Date.now() - start };
+          }
+        }
+      } catch {
+        // Fall through to Groq
+      }
+    }
+
+    const groqKey = process.env.GROQ_API_KEY;
+    if (groqKey) {
+      try {
+        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${groqKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            messages,
+            temperature,
+            max_tokens: maxTokens,
+          }),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (groqRes.ok) {
+          const groqData = await groqRes.json();
+          const groqText = groqData.choices?.[0]?.message?.content || '';
+          if (groqText) {
+            return { content: groqText, model: 'llama-3.3-70b-versatile', latencyMs: Date.now() - start };
+          }
+        }
+      } catch {
+        // Fall through to throw original error
+      }
+    }
+
     throw lastError || new Error('Fanar generation failed after retries.');
   }
 }

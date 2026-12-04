@@ -1,81 +1,73 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useI18n } from '@/lib/i18n/context';
 import {
   Lightbulb,
   Sparkles,
-  Send,
   Save,
   CheckCircle2,
   RefreshCw,
-  FileText,
-  AlertCircle,
-  ChevronDown,
-  Layers,
+  BookOpen,
+  Compass,
+  ExternalLink,
+  BookmarkPlus,
+  BookmarkCheck,
   ArrowRight,
+  Bot,
+  Sliders,
   ListOrdered,
   HelpCircle,
-  Compass,
-  BookmarkPlus,
-  Bot,
-  Sliders
 } from 'lucide-react';
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
-import { RichTextRenderer } from '@/components/agents/RichTextRenderer';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
-import { StoredProject } from '@/lib/server/storage';
+import { StoredProject, StoredPublication } from '@/lib/server/storage';
 import { patchCachedProject } from '@/lib/client/project-cache';
-import { shouldUseChatFormat } from '@/lib/agents/chat-apply';
 
 interface ProposalData {
   title: string;
   background: string;
   problemStatement: string;
   objectives: string[];
-  researchQuestions: string[];
+  questions: string[];
   hypotheses?: string[];
-  methodologyOverview?: string;
   scopeAndLimitations: string;
-  potentialContributions: string[];
-  suggestedNextSteps: string[];
+  expectedContribution: string;
+  suggestedNextSteps: string;
 }
 
-export default function ProposalAgentPage() {
+interface SourceItem {
+  index: number;
+  title: string;
+  year?: number;
+  url: string;
+}
+
+export default function Agent1ProposalPage() {
   const { language, direction } = useI18n();
   const isArabic = language === 'ar';
 
   const [activeProject, setActiveProject] = useState<StoredProject | null>(null);
-  const [field, setField] = useState('');
-  const [academicLevel, setAcademicLevel] = useState<'UNDERGRADUATE' | 'MASTERS' | 'PHD'>('MASTERS');
-  const [researchInterests, setResearchInterests] = useState('');
+  const [field, setField] = useState('Computer Science & AI');
+  const [academicLevel, setAcademicLevel] = useState<'Undergraduate' | 'Masters' | 'PhD'>('Masters');
   const [initialIdea, setInitialIdea] = useState('');
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
   const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
-
-  React.useEffect(() => {
-    setTargetLanguage(isArabic ? 'ar' : 'en');
-  }, [isArabic]);
+  const [activeTab, setActiveTab] = useState<'problem' | 'papers' | 'design'>('problem');
 
   const [isGenerating, setIsGenerating] = useState(false);
-  const [proposal, setProposal] = useState<ProposalData | null>(null);
-  const [sources, setSources] = useState<Array<{ index: number; title: string; year?: number; url: string }>>([]);
+  const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [latestChatReply, setLatestChatReply] = useState<{ reply: string; userMessage: string } | null>(null);
-  const [refinedChatView, setRefinedChatView] = useState<string | null>(null);
-  const [showChatFormat, setShowChatFormat] = useState(false);
-  const [chatAdditions, setChatAdditions] = useState<Array<{ title: string; content: string }>>([]);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const renderBoldText = (text: string) =>
-    text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
-      /^\*\*[^*]+\*\*$/.test(part) ? (
-        <strong key={idx} className="font-bold text-slate-900 dark:text-white">
-          {part.slice(2, -2)}
-        </strong>
-      ) : (
-        <React.Fragment key={idx}>{part}</React.Fragment>
-      )
-    );
+  const [proposal, setProposal] = useState<ProposalData | null>(null);
+  const [sources, setSources] = useState<SourceItem[]>([]);
+  const [savedUrls, setSavedUrls] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    setTargetLanguage(isArabic ? 'ar' : 'en');
+  }, [isArabic]);
 
   const toText = (val: unknown): string => {
     if (val === null || val === undefined) return '';
@@ -88,39 +80,34 @@ export default function ProposalAgentPage() {
   const handleProjectSelect = (project: StoredProject) => {
     setActiveProject(project);
     if (project.researchField) setField(project.researchField);
-    if (project.academicLevel) {
-      const lvl = project.academicLevel.toUpperCase();
-      if (lvl.includes('UNDER')) setAcademicLevel('UNDERGRADUATE');
-      else if (lvl.includes('PHD') || lvl.includes('DOCTOR')) setAcademicLevel('PHD');
-      else setAcademicLevel('MASTERS');
-    }
+    if (project.academicLevel) setAcademicLevel(project.academicLevel);
+    if (project.preferredLanguage) setTargetLanguage(project.preferredLanguage);
     if (project.description || project.title) {
       setInitialIdea(project.description || project.title);
     }
-    if (project.proposal && project.proposal.title) {
+    if (project.proposal && (project.proposal.title || project.proposal.problemStatement)) {
       setProposal({
-        title: project.proposal.title,
+        title: project.proposal.title || project.title,
         background: project.proposal.background || '',
         problemStatement: project.proposal.problemStatement || '',
-        objectives: project.proposal.objectives || [],
-        researchQuestions: project.proposal.questions || [],
-        hypotheses: project.proposal.hypotheses || [],
+        objectives: Array.isArray(project.proposal.objectives) ? project.proposal.objectives : [],
+        questions: Array.isArray(project.proposal.questions) ? project.proposal.questions : [],
+        hypotheses: Array.isArray(project.proposal.hypotheses) ? project.proposal.hypotheses : [],
         scopeAndLimitations: project.proposal.scopeAndLimitations || '',
-        potentialContributions: project.proposal.expectedContribution ? [project.proposal.expectedContribution] : [],
-        suggestedNextSteps: project.proposal.suggestedNextSteps ? [project.proposal.suggestedNextSteps] : [],
+        expectedContribution: project.proposal.expectedContribution || '',
+        suggestedNextSteps: project.proposal.suggestedNextSteps || '',
       });
+    }
+    if (Array.isArray(project.publications) && project.publications.length > 0) {
+      setSavedUrls(new Set(project.publications.map((p) => p.url || p.title)));
     }
   };
 
-  // Section refinement state
-  const [refiningSection, setRefiningSection] = useState<string | null>(null);
-  const [refinementPrompt, setRefinementPrompt] = useState('');
-  const [isRefining, setIsRefining] = useState(false);
-
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!initialIdea.trim()) return;
     setIsGenerating(true);
-    setProposal(null);
+    setErrorMsg(null);
     setSavedSuccess(false);
 
     try {
@@ -130,525 +117,494 @@ export default function ProposalAgentPage() {
         body: JSON.stringify({
           projectId: activeProject?.id,
           field,
-          academicLevel,
           level: academicLevel,
-          interests: researchInterests,
-          initialIdea,
-          idea: initialIdea,
+          interests: field,
+          idea: initialIdea.trim(),
           language: targetLanguage,
         }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        setProposal(data.proposal);
-        if (Array.isArray(data.sources) && data.sources.length > 0) {
-          setSources(data.sources);
-        }
-        if (activeProject?.id && data.proposal) {
-          patchCachedProject(activeProject.id, {
-            proposal: data.proposal,
-            title: data.proposal.title || activeProject.title,
-          });
-        }
-      } else {
-        const errorData = await res.json().catch(() => ({}));
-        alert(errorData.error || (isArabic ? 'حدث خطأ أثناء معالجة الطلب' : 'Failed to generate proposal. Please try again.'));
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'Failed to generate research foundation.');
+        return;
       }
-    } catch (err) {
-      console.error('Error generating proposal:', err);
-      alert(isArabic ? 'تعذر الاتصال بالخادم. يرجى المحاولة لاحقاً.' : 'Network error. Please try again.');
+
+      const raw = data.proposal || {};
+      const parsed: ProposalData = {
+        title: toText(raw.title) || initialIdea.trim(),
+        background: toText(raw.background),
+        problemStatement: toText(raw.problemStatement),
+        objectives: Array.isArray(raw.objectives) ? raw.objectives.map(toText) : [],
+        questions: Array.isArray(raw.questions || raw.researchQuestions)
+          ? (raw.questions || raw.researchQuestions).map(toText)
+          : [],
+        hypotheses: Array.isArray(raw.hypotheses) ? raw.hypotheses.map(toText) : [],
+        scopeAndLimitations: toText(raw.scopeAndLimitations),
+        expectedContribution: toText(raw.expectedContribution || raw.potentialContributions),
+        suggestedNextSteps: toText(raw.suggestedNextSteps),
+      };
+
+      setProposal(parsed);
+      setSources(Array.isArray(data.sources) ? data.sources : []);
+
+      if (activeProject?.id) {
+        patchCachedProject(activeProject.id, {
+          proposal: {
+            id: `prop_${Date.now()}`,
+            ...parsed,
+            updatedAt: new Date().toISOString(),
+          },
+        });
+      }
+      setSavedSuccess(true);
+    } catch {
+      setErrorMsg(isArabic ? 'حدث خطأ أثناء الاتصال بالخادم.' : 'Network error while generating.');
     } finally {
       setIsGenerating(false);
     }
   };
 
-  const handleSaveToProject = async () => {
-    if (!proposal) return;
-    const targetId = activeProject?.id || 'proj_ai_alwaha_01';
-    patchCachedProject(targetId, {
-      proposal: proposal as any,
-      title: proposal.title,
-    });
+  const handleSaveProposal = async () => {
+    if (!proposal || !activeProject?.id) return;
+    setIsSaving(true);
     try {
-      const res = await fetch(`/api/research-projects/${targetId}`, {
+      const storedProposal = {
+        id: `prop_${Date.now()}`,
+        ...proposal,
+        updatedAt: new Date().toISOString(),
+      };
+      await fetch(`/api/research-projects/${activeProject.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          proposal,
-          title: proposal.title,
-        }),
+        body: JSON.stringify({ proposal: storedProposal }),
       });
-
-      if (res.ok) {
-        setSavedSuccess(true);
-        setTimeout(() => setSavedSuccess(false), 3000);
-      }
-    } catch {
+      patchCachedProject(activeProject.id, { proposal: storedProposal });
       setSavedSuccess(true);
-      setTimeout(() => setSavedSuccess(false), 3000);
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const [isApplyingChat, setIsApplyingChat] = useState(false);
+  const handleToggleSavePaper = async (src: SourceItem) => {
+    if (!activeProject?.id) return;
+    const key = src.url || src.title;
+    if (savedUrls.has(key)) return;
 
-  const handleApplyChatToProposal = () => {
-    if (!latestChatReply) return;
-    if (shouldUseChatFormat(latestChatReply.userMessage)) {
-      setRefinedChatView(latestChatReply.reply);
-      setShowChatFormat(true);
-      setLatestChatReply(null);
-      return;
-    }
-    setShowChatFormat(false);
-    setChatAdditions((prev) => [
-      ...prev,
-      { title: latestChatReply.userMessage, content: latestChatReply.reply },
-    ]);
-    setLatestChatReply(null);
+    const newPub: StoredPublication = {
+      id: `pub_${Date.now()}_${src.index}`,
+      title: src.title,
+      authors: 'OpenAlex / Crossref Indexed Author(s)',
+      year: src.year,
+      url: src.url,
+      doi: src.url.includes('doi.org/') ? src.url.split('doi.org/')[1] : undefined,
+      source: 'openalex',
+      savedAt: new Date().toISOString(),
+    };
+
+    const existingPubs = Array.isArray(activeProject.publications) ? activeProject.publications : [];
+    const updatedPubs = [newPub, ...existingPubs];
+
+    await fetch(`/api/research-projects/${activeProject.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ publications: updatedPubs }),
+    }).catch(() => {});
+
+    patchCachedProject(activeProject.id, { publications: updatedPubs });
+    setActiveProject((prev) => (prev ? { ...prev, publications: updatedPubs } : prev));
+    setSavedUrls((prev) => new Set(prev).add(key));
   };
 
   return (
-    <div className="space-y-6" dir={direction}>
-      {/* Active Project Banner */}
-      <ActiveProjectBanner onProjectSelect={handleProjectSelect} />
+    <div className="space-y-6 pb-12" dir={direction}>
+      <ActiveProjectBanner
+        activeProjectId={activeProject?.id}
+        onProjectSelect={handleProjectSelect}
+      />
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-            <Lightbulb className="h-3.5 w-3.5" />
-            <span>Agent 1 • Fanar AI Powered</span>
+      {/* Agent 1 Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
+        <div className="flex items-start gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
+            <Lightbulb className="h-6 w-6" />
           </div>
-          <h1 className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
-            {isArabic ? 'موضوع ومقترح البحث' : 'Research Topic & Proposal Agent'}
-          </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            {isArabic
-              ? 'توليد وصياغة مقترح أكاديمي منهجي معتمد لجامعة الواحة، مع فحص الجدوى وتحديد أهداف وأسئلة البحث.'
-              : 'Brainstorm academic problems, formulate research objectives and questions, and structure complete research proposals.'}
-          </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200">
+                Agent 1 of 6
+              </span>
+              <span className="text-xs text-slate-400">
+                {isArabic ? 'الخطوة الأولى' : 'Step 1 · Foundation'}
+              </span>
+            </div>
+            <h1 className="mt-1 text-xl font-extrabold text-slate-900 dark:text-white">
+              {isArabic ? 'بيان المشكلة والأبحاث الحديثة وتصميم البحث' : 'Problem Statement, Recent Papers & Research Design'}
+            </h1>
+            <p className="mt-1 text-xs text-slate-500 max-w-2xl">
+              {isArabic
+                ? 'حوّل فكرتك الأولية إلى بيان مشكلة واضح، مدعوم بأبحاث حديثة حقيقية، مع تصميم مبدئي لخطة البحث.'
+                : 'Turn your rough idea into a clear Problem Statement backed by real recent papers and an initial Research Design.'}
+            </p>
+          </div>
         </div>
 
-        {proposal && (
+        <div className="flex items-center gap-2 shrink-0">
           <button
-            onClick={handleSaveToProject}
-            className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 transition"
+            type="button"
+            onClick={() => setViewMode('FORM')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              viewMode === 'FORM'
+                ? 'bg-emerald-700 text-white'
+                : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+            }`}
           >
-            {savedSuccess ? (
-              <>
-                <CheckCircle2 className="h-4 w-4" />
-                <span>{isArabic ? 'تم الحفظ في المشروع' : 'Saved to Project'}</span>
-              </>
-            ) : (
-              <>
-                <Save className="h-4 w-4" />
-                <span>{isArabic ? 'حفظ المقترح في المشروع' : 'Save Proposal to Project'}</span>
-              </>
-            )}
+            <Sliders className="h-3.5 w-3.5" />
+            <span>{isArabic ? 'النموذج' : 'Workspace'}</span>
           </button>
-        )}
+          <button
+            type="button"
+            onClick={() => setViewMode('CHAT')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              viewMode === 'CHAT'
+                ? 'bg-emerald-700 text-white'
+                : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            <Bot className="h-3.5 w-3.5" />
+            <span>{isArabic ? 'محادثة ذكية' : 'AI Chat'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Dual Mode Switcher: Form & Proposal Generator vs Interactive Chatbot */}
-      <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 w-fit">
-        <button
-          type="button"
-          onClick={() => setViewMode('FORM')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            viewMode === 'FORM'
-              ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm border border-slate-200/50 dark:border-slate-700'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Sliders className="w-4 h-4" />
-          <span>{isArabic ? 'نموذج المقترح المنظم' : 'Structured Proposal Generator'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setViewMode('CHAT')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            viewMode === 'CHAT'
-              ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Bot className="w-4 h-4" />
-          <span>{isArabic ? 'المحادثة التفاعلية لتطوير الفكرة (Chatbot)' : 'Interactive Idea Chatbot'}</span>
-        </button>
-      </div>
-
-      {/* SIDE-BY-SIDE: Left = Form or Interactive Chatbot | Right = Always-Visible Structured Proposal */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Chatbot OR Proposal Parameters Form */}
-        <div className="lg:col-span-5 space-y-4">
-          {viewMode === 'CHAT' ? (
-            <div className="space-y-3">
-              {latestChatReply && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3">
-                  <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-                    {isArabic
-                      ? 'تم استلام رد جديد — طبّقه مباشرة على المقترح المهيكل:'
-                      : 'New chat reply ready — apply it to the Structured Proposal on the right:'}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleApplyChatToProposal}
-                    disabled={isApplyingChat}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition"
-                  >
-                    {isApplyingChat ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                    <span>{isApplyingChat ? (isArabic ? 'جاري التحديث...' : 'Updating...') : (isArabic ? 'تطبيق على المقترح' : 'Apply to Right Panel')}</span>
-                  </button>
-                </div>
-              )}
-              <AgentChatInterface
-                agentType="proposal"
-                agentNameAr="مطور المقترحات البحثية وصياغة الفرضيات"
-                agentNameEn="Research Proposal & Hypothesis Architect"
-                agentRoleAr="بلورة مشكلة البحث، اشتقاق الأهداف الذكية، وتوليد الفرضيات الصفرية والبديلة"
-                agentRoleEn="Problem statement crystallization, SMART objectives, null & directional hypotheses formulation"
-                initialGreetingAr="أهلاً بك! أنا مطور المقترحات البحثية في جامعة الواحة. دعنا نعمل معاً على بلورة فكرتك البحثية، تحويلها إلى مشكلة علمية دقيقة، وصياغة فرضيات رصينة قابلة للقياس. ما هي فكرتك الأولية؟"
-                initialGreetingEn="Welcome! I am your Research Proposal & Hypothesis Architect at Al-Waha University. Let us turn your research idea into a rigorous problem statement with SMART objectives and testable hypotheses. What is your initial idea?"
-                suggestedPromptsAr={[
-                  'ساعدني في صياغة مشكلة بحث حول تطبيقات الذكاء الاصطناعي في الاستدامة المائية.',
-                  'كيف أحول هذا الهدف العام إلى 3 أهداف فرعية ذكية وقابلة للقياس؟',
-                  'اقترح صياغة فرضيات صفرية وفرضيات بديلة لبحث مقارن.',
-                  'ما هي العناصر الأساسية التي يجب أن يتضمنها مقترح الماجستير ليحظى بموافقة اللجنة؟',
-                ]}
-                suggestedPromptsEn={[
-                  'Simplify this into 3 short bullet points.',
-                  'Help me formulate a sharp problem statement on EV fast charging.',
-                  'How do I convert a broad research aim into 3 measurable specific objectives?',
-                  'Suggest directional and null hypotheses for a comparative experimental study.',
-                ]}
-                currentContext={
-                  proposal
-                    ? `Generated Proposal:\nTitle: ${toText(proposal.title)}\nBackground: ${toText(proposal.background)}\nProblem Statement: ${toText(proposal.problemStatement)}\nObjectives: ${toText(proposal.objectives)}\nQuestions: ${toText(proposal.researchQuestions)}\nScope & Limitations: ${toText(proposal.scopeAndLimitations)}`
-                    : initialIdea
-                    ? `Initial Idea: ${initialIdea}`
-                    : ''
-                }
-                onReplyReceived={(reply, userMessage) => setLatestChatReply({ reply, userMessage })}
-              />
-            </div>
-          ) : (
-            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
-              <Compass className="h-4 w-4 text-emerald-600" />
-              <span>{isArabic ? 'محددات المقترح الأكاديمي' : 'Proposal Parameters'}</span>
+      {viewMode === 'CHAT' ? (
+        <AgentChatInterface
+          agentType="proposal"
+          agentNameAr="الوكيل 1: بيان المشكلة وتصميم البحث"
+          agentNameEn="Agent 1: Problem Statement & Design"
+          agentRoleAr="صياغة المشكلة البحثية وتصميم خطة البحث"
+          agentRoleEn="Problem Statement & Initial Research Design"
+          initialGreetingAr="مرحباً! اكتب فكرتك البحثية وسأساعدك في صياغة بيان المشكلة وتصميم البحث."
+          initialGreetingEn="Hello! Share your research idea and I will help you refine your Problem Statement and Research Design."
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Panel: Simple Student Input */}
+          <form
+            onSubmit={handleGenerate}
+            className="lg:col-span-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4 h-fit"
+          >
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-emerald-600" />
+              <span>{isArabic ? 'فكرة مشروعك' : 'Your Research Idea'}</span>
             </h2>
 
-            <form onSubmit={handleGenerate} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                {isArabic ? 'ما المشكلة التي تريد حلها؟' : 'What problem do you want to solve?'} *
+              </label>
+              <textarea
+                rows={4}
+                required
+                value={initialIdea}
+                onChange={(e) => setInitialIdea(e.target.value)}
+                placeholder={
+                  isArabic
+                    ? 'اكتب فكرتك بكلمات بسيطة...'
+                    : 'Describe your idea in simple words (e.g., Detecting solar panel dust accumulation using AI in Saudi Arabia)...'
+                }
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-3 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {isArabic ? 'المجال أو التخصص البحثي' : 'Research Field / Discipline'}
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {isArabic ? 'المجال' : 'Field'}
                 </label>
                 <input
                   type="text"
-                  required
                   value={field}
                   onChange={(e) => setField(e.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {isArabic ? 'المستوى الأكاديمي للطالب' : 'Student Academic Level'}
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {isArabic ? 'اللغة' : 'Language'}
                 </label>
                 <select
-                  value={academicLevel}
-                  onChange={(e) => setAcademicLevel(e.target.value as any)}
-                  className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
+                  value={targetLanguage}
+                  onChange={(e) => setTargetLanguage(e.target.value as 'ar' | 'en')}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
                 >
-                  <option value="UNDERGRADUATE">Final-Year Undergraduate (تخرج بكالوريوس)</option>
-                  <option value="MASTERS">Master’s Thesis (أطروحة ماجستير)</option>
-                  <option value="PHD">Ph.D. Dissertation (أطروحة دكتوراه)</option>
+                  <option value="ar">العربية (Arabic)</option>
+                  <option value="en">English</option>
                 </select>
               </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {isArabic ? 'الاهتمامات والكلمات المفتاحية' : 'Research Interests & Keywords'}
-                </label>
-                <input
-                  type="text"
-                  value={researchInterests}
-                  onChange={(e) => setResearchInterests(e.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {isArabic ? 'الفكرة البحثية الأولية' : 'Initial Research Idea'}
-                </label>
-                <textarea
-                  rows={4}
-                  value={initialIdea}
-                  onChange={(e) => setInitialIdea(e.target.value)}
-                  placeholder={
-                    isArabic
-                      ? 'ما المشكلة التي ترغب في معالجتها؟ ما السياق المقترح؟'
-                      : 'Describe the problem you want to address...'
-                  }
-                  className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {isArabic ? 'لغة المقترح' : 'Proposal Language'}
-                </label>
-                <div className="mt-1 flex items-center gap-4 text-xs">
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="lang"
-                      checked={targetLanguage === 'ar'}
-                      onChange={() => setTargetLanguage('ar')}
-                      className="text-emerald-700 focus:ring-emerald-600"
-                    />
-                    <span>العربية (Arabic)</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="lang"
-                      checked={targetLanguage === 'en'}
-                      onChange={() => setTargetLanguage('en')}
-                      className="text-emerald-700 focus:ring-emerald-600"
-                    />
-                    <span>English</span>
-                  </label>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isGenerating}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-700 py-3 text-xs font-bold text-white shadow hover:bg-emerald-800 disabled:opacity-50 transition"
-              >
-                {isGenerating ? (
-                  <>
-                    <RefreshCw className="h-4 w-4 animate-spin" />
-                    <span>{isArabic ? 'جاري الصياغة بواسطة نموذج فنار...' : 'Synthesizing with Fanar...'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    <span>{isArabic ? 'توليد المقترح الأكاديمي' : 'Generate Structured Proposal'}</span>
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-          )}
-        </div>
-
-        {/* Structured Proposal Output (Right Column) */}
-        <div className="lg:col-span-7">
-          {isGenerating ? (
-            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-12 text-center shadow-sm">
-              <RefreshCw className="h-10 w-10 text-emerald-600 animate-spin mx-auto" />
-              <h3 className="mt-4 text-base font-bold text-slate-800 dark:text-slate-200">
-                {isArabic ? 'نموذج Fanar يقوم بصياغة المقترح...' : 'Fanar Model is Structuring Your Academic Proposal...'}
-              </h3>
-              <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-                {isArabic
-                  ? 'جاري صياغة مشكلة البحث، الأهداف، أسئلة البحث، والفرضيات الأكاديمية بدقة.'
-                  : 'Synthesizing background, problem statement, research questions, and scope.'}
-              </p>
             </div>
-          ) : proposal ? (
-            <div className="space-y-4">
-              {/* Proposal Title Header */}
-              <div className="rounded-3xl border border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50/50 to-white dark:to-slate-850 p-6 shadow-sm">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">
-                  {isArabic ? 'عنوان البحث المقترح' : 'Proposed Research Title'}
-                </span>
-                <h2 className="mt-1 text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-                  {toText(proposal.title)}
-                </h2>
-              </div>
 
-              {/* Background and Context */}
-              <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                  1. {isArabic ? 'الخلفية والسياق الأكاديمي (Background)' : 'Background and Context'}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-                  {toText(proposal.background)}
-                </p>
+            {errorMsg && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                {errorMsg}
               </div>
+            )}
 
-              {/* Research Problem Statement */}
-              <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                  2. {isArabic ? 'مشكلة البحث (Problem Statement)' : 'Research Problem'}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-                  {toText(proposal.problemStatement)}
-                </p>
-              </div>
-
-              {/* Objectives */}
-              <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-3">
-                  3. {isArabic ? 'أهداف البحث (Research Objectives)' : 'Research Objectives'}
-                </h3>
-                <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  {((Array.isArray(proposal.objectives) ? proposal.objectives : [proposal.objectives].filter(Boolean)) as unknown[]).map((obj, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                        {i + 1}
-                      </span>
-                      <span>{toText(obj)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Research Questions */}
-              <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-3">
-                  4. {isArabic ? 'أسئلة البحث (Research Questions)' : 'Research Questions'}
-                </h3>
-                <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  {((Array.isArray(proposal.researchQuestions)
-                    ? proposal.researchQuestions
-                    : Array.isArray((proposal as any).questions)
-                    ? (proposal as any).questions
-                    : [(proposal.researchQuestions || (proposal as any).questions)].filter(Boolean)
-                  ) as unknown[]).map((q, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">
-                        Q{i + 1}
-                      </span>
-                      <span>{toText(q)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Hypotheses */}
-              {((Array.isArray(proposal.hypotheses) ? proposal.hypotheses : [proposal.hypotheses].filter(Boolean)) as unknown[]).length > 0 && (
-                <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-3">
-                    5. {isArabic ? 'الفرضيات البحثية (Hypotheses)' : 'Hypotheses'}
-                  </h3>
-                  <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                    {((Array.isArray(proposal.hypotheses) ? proposal.hypotheses : [proposal.hypotheses].filter(Boolean)) as unknown[]).map((h, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold">
-                          H{i + 1}
-                        </span>
-                        <span>{toText(h)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+            <button
+              type="submit"
+              disabled={isGenerating}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-3 text-xs font-bold text-white hover:bg-emerald-800 transition shadow-md disabled:opacity-50"
+            >
+              {isGenerating ? (
+                <>
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                  <span>{isArabic ? 'جاري التحليل والبحث...' : 'Generating Plan & Finding Papers...'}</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  <span>{isArabic ? 'توليد خطة الوكيل 1' : 'Generate Agent 1 Foundation'}</span>
+                </>
               )}
+            </button>
+          </form>
 
-              {/* Scope & Potential Contribution */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-5 shadow-sm">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                    {isArabic ? 'نطاق البحث ومحدداته' : 'Scope & Limitations'}
-                  </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {toText(proposal.scopeAndLimitations)}
-                  </p>
-                </div>
-
-                <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-5 shadow-sm">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
-                    {isArabic ? 'المساهمة الأكاديمية المتوقعة' : 'Potential Contributions'}
-                  </h4>
-                  <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
-                    {((Array.isArray(proposal.potentialContributions)
-                      ? proposal.potentialContributions
-                      : Array.isArray((proposal as any).expectedContribution)
-                      ? (proposal as any).expectedContribution
-                      : [(proposal.potentialContributions || (proposal as any).expectedContribution)].filter(Boolean)
-                    ) as unknown[]).map((c, i) => (
-                      <li key={i} className="flex items-start gap-1.5">
-                        <span className="text-emerald-600">•</span>
-                        <span>{toText(c)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+          {/* Right Panel: 3 Clean Tabs */}
+          <div className="lg:col-span-8 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-5">
+            {/* 3 Tabs Navigation */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('problem')}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    activeTab === 'problem'
+                      ? 'bg-emerald-700 text-white shadow-sm'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                  }`}
+                >
+                  <HelpCircle className="h-3.5 w-3.5" />
+                  <span>{isArabic ? '1. بيان المشكلة' : '1. Problem Statement'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('papers')}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    activeTab === 'papers'
+                      ? 'bg-emerald-700 text-white shadow-sm'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                  }`}
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span>
+                    {isArabic ? `2. الأبحاث الحديثة (${sources.length})` : `2. Recent Papers (${sources.length})`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('design')}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    activeTab === 'design'
+                      ? 'bg-emerald-700 text-white shadow-sm'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                  }`}
+                >
+                  <Compass className="h-3.5 w-3.5" />
+                  <span>{isArabic ? '3. تصميم البحث' : '3. Research Design'}</span>
+                </button>
               </div>
 
-              {/* Added Sections / Tables from Interactive Chat */}
-              {chatAdditions.map((item, idx) => (
-                <div key={idx} className="rounded-3xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>{isArabic ? 'إضافة من المحادثة:' : 'Added from Interactive Chat:'} {item.title}</span>
-                    </h4>
-                  </div>
-                  <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">
-                    <RichTextRenderer content={item.content} />
-                  </div>
-                </div>
-              ))}
+              {proposal && (
+                <button
+                  type="button"
+                  onClick={handleSaveProposal}
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 transition"
+                >
+                  {savedSuccess ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}
+                  <span>{isSaving ? (isArabic ? 'حفظ...' : 'Saving...') : savedSuccess ? (isArabic ? 'تم الحفظ' : 'Saved') : (isArabic ? 'حفظ بالمشروع' : 'Save')}</span>
+                </button>
+              )}
+            </div>
 
-              {/* Source Model & Direct Clickable Paper References */}
-              <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/30 px-4 py-3 space-y-2 text-[11px] text-slate-700 dark:text-slate-300">
-                <div className="flex items-center justify-between gap-2 font-semibold">
-                  <span className="flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{isArabic ? 'النموذج المستخدم: Fanar AI (QCRI)' : 'Source Model: Fanar AI (QCRI Sovereign)'}</span>
-                  </span>
-                  <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">
-                    {isArabic ? 'المراجع المباشرة:' : 'Direct Paper References:'}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {(sources.length > 0
-                    ? sources
-                    : (activeProject?.publications || []).slice(0, 3).map((p, idx) => ({
-                        index: idx + 1,
-                        title: p.title,
-                        year: p.year,
-                        url: p.url || (p.doi ? `https://doi.org/${p.doi}` : ''),
-                      })).filter((s) => s.url)
-                  ).map((src) => (
-                    <a
-                      key={src.index}
-                      href={src.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 hover:border-emerald-500 hover:underline max-w-full"
-                      title={src.url}
-                    >
-                      <span className="font-bold">[{src.index}]</span>
-                      <span className="truncate max-w-[260px]">{src.title}{src.year ? ` (${src.year})` : ''}</span>
-                      <span>↗</span>
-                    </a>
-                  ))}
-                </div>
+            {!proposal ? (
+              <div className="py-16 text-center space-y-2 text-slate-400">
+                <Lightbulb className="h-10 w-10 mx-auto text-emerald-500/50" />
+                <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  {isArabic ? 'أدخل فكرتك واضغط "توليد خطة الوكيل 1"' : 'Enter your idea and click "Generate Agent 1 Foundation"'}
+                </p>
+                <p className="text-xs">
+                  {isArabic
+                    ? 'ستظهر هنا 3 تبويبات: بيان المشكلة، الأبحاث الحديثة، وتصميم البحث.'
+                    : 'Your Problem Statement, live Recent Papers, and initial Research Design will appear across these 3 tabs.'}
+                </p>
               </div>
-            </div>
-          ) : (
-            <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-slate-850/50 p-12 text-center">
-              <FileText className="h-10 w-10 text-slate-400 mx-auto" />
-              <h3 className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-300">
-                {isArabic ? 'لم يتم توليد مقترح بعد' : 'No Proposal Generated Yet'}
-              </h3>
-              <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-                {isArabic
-                  ? 'املأ محددات البحث واضغط على زر "توليد المقترح الأكاديمي" لبدء الصياغة الذكية بنموذج فنار.'
-                  : 'Enter your research topic and idea, then click "Generate Structured Proposal" to run Fanar.'}
-              </p>
-            </div>
-          )}
+            ) : (
+              <>
+                {/* TAB 1: PROBLEM STATEMENT */}
+                {activeTab === 'problem' && (
+                  <div className="space-y-4 text-xs leading-relaxed">
+                    <div className="rounded-2xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 p-4">
+                      <div className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
+                        {isArabic ? 'العنوان المقترح' : 'Refined Research Title'}
+                      </div>
+                      <h3 className="mt-1 text-base font-extrabold text-slate-900 dark:text-white">
+                        {proposal.title}
+                      </h3>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
+                      <div className="font-bold text-slate-900 dark:text-white">
+                        {isArabic ? 'الخلفية والسياق' : 'Background & Context'}
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-300">{proposal.background}</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
+                      <div className="font-bold text-slate-900 dark:text-white">
+                        {isArabic ? 'بيان المشكلة البحثية' : 'Problem Statement'}
+                      </div>
+                      <p className="text-slate-700 dark:text-slate-200 font-medium">{proposal.problemStatement}</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-2">
+                        <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <HelpCircle className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>{isArabic ? 'أسئلة البحث' : 'Research Questions'}</span>
+                        </div>
+                        <ul className="space-y-1.5 list-disc list-inside text-slate-600 dark:text-slate-300">
+                          {proposal.questions.map((q, i) => (
+                            <li key={i}>{q}</li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-2">
+                        <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <ListOrdered className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>{isArabic ? 'أهداف البحث' : 'Research Objectives'}</span>
+                        </div>
+                        <ul className="space-y-1.5 list-disc list-inside text-slate-600 dark:text-slate-300">
+                          {proposal.objectives.map((o, i) => (
+                            <li key={i}>{o}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* TAB 2: RECENT PAPERS */}
+                {activeTab === 'papers' && (
+                  <div className="space-y-3">
+                    {sources.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-8 text-center text-xs text-slate-500">
+                        {isArabic
+                          ? 'اضغط "توليد خطة الوكيل 1" لجلب أحدث الأوراق العلمية من OpenAlex و Crossref.'
+                          : 'Click "Generate Agent 1 Foundation" to fetch recent published papers from OpenAlex & Crossref.'}
+                      </div>
+                    ) : (
+                      sources.map((src) => {
+                        const isSaved = savedUrls.has(src.url || src.title);
+                        return (
+                          <div
+                            key={`${src.index}-${src.title}`}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 hover:border-emerald-300 transition"
+                          >
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="rounded-md bg-blue-50 dark:bg-blue-950 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                                  {src.year || 'Recent'}
+                                </span>
+                                <a
+                                  href={src.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs font-bold text-slate-900 dark:text-white hover:text-emerald-700 flex items-center gap-1 truncate"
+                                >
+                                  <span className="truncate">{src.title}</span>
+                                  <ExternalLink className="h-3 w-3 shrink-0 text-slate-400" />
+                                </a>
+                              </div>
+                              <div className="text-[11px] text-slate-400 truncate">{src.url}</div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSavePaper(src)}
+                              disabled={isSaved}
+                              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold shrink-0 transition ${
+                                isSaved
+                                  ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200'
+                                  : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800'
+                              }`}
+                            >
+                              {isSaved ? <BookmarkCheck className="h-3.5 w-3.5" /> : <BookmarkPlus className="h-3.5 w-3.5" />}
+                              <span>{isSaved ? (isArabic ? 'محفوظ' : 'Saved') : (isArabic ? 'حفظ' : 'Save Paper')}</span>
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+
+                {/* TAB 3: RESEARCH DESIGN */}
+                {activeTab === 'design' && (
+                  <div className="space-y-4 text-xs leading-relaxed">
+                    {proposal.hypotheses && proposal.hypotheses.length > 0 && (
+                      <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
+                        <div className="font-bold text-slate-900 dark:text-white">
+                          {isArabic ? 'الفرضيات الأولية' : 'Initial Hypotheses'}
+                        </div>
+                        <ul className="space-y-1 list-disc list-inside text-slate-600 dark:text-slate-300">
+                          {proposal.hypotheses.map((h, i) => (
+                            <li key={i}>{h}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
+                      <div className="font-bold text-slate-900 dark:text-white">
+                        {isArabic ? 'المساهمة العلمية المتوقعة' : 'Expected Contribution & Approach'}
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-300">{proposal.expectedContribution}</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
+                      <div className="font-bold text-slate-900 dark:text-white">
+                        {isArabic ? 'نطاق البحث ومحدداته' : 'Scope & Limitations'}
+                      </div>
+                      <p className="text-slate-600 dark:text-slate-300">{proposal.scopeAndLimitations}</p>
+                    </div>
+
+                    <div className="rounded-2xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="font-bold text-emerald-900 dark:text-emerald-200">
+                          {isArabic ? 'الخطوة التالية في رحلتك' : 'Next Step in Your Journey'}
+                        </div>
+                        <p className="text-slate-600 dark:text-slate-300 mt-0.5">
+                          {proposal.suggestedNextSteps || (isArabic ? 'انتقل إلى الوكيل 2 لتحليل الأبحاث وتدقيق بيان المشكلة.' : 'Move to Agent 2 to analyze your saved papers and refine your Problem Statement.')}
+                        </p>
+                      </div>
+                      <Link
+                        href="/agents/literature"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 shrink-0"
+                      >
+                        <span>{isArabic ? 'الانتقال للوكيل 2' : 'Continue to Agent 2'}</span>
+                        <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

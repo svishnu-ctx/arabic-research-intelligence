@@ -1,648 +1,387 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useI18n } from '@/lib/i18n/context';
+import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
+import { StoredLiteratureSynthesis, StoredProject, StoredPublication } from '@/lib/server/storage';
+import { patchCachedProject } from '@/lib/client/project-cache';
 import {
   BookOpen,
-  Search,
   Sparkles,
-  ExternalLink,
-  CheckCircle2,
-  BookmarkCheck,
+  Search,
   RefreshCw,
-  Layers,
+  CheckCircle2,
   ArrowRight,
-  Filter,
-  FileText,
+  ExternalLink,
   AlertCircle,
-  Table,
-  Plus,
-  Copy,
-  Check,
-  Bot,
-  MessageSquare
+  Layers,
+  BookmarkPlus,
+  BookmarkCheck,
 } from 'lucide-react';
-import AgentChatInterface from '@/components/agents/AgentChatInterface';
-import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
-import { StoredProject } from '@/lib/server/storage';
-import { patchCachedProject } from '@/lib/client/project-cache';
 
-interface Publication {
-  id: string;
-  title: string;
-  authors: string | string[];
-  year?: number;
-  venue?: string;
-  doi?: string;
-  abstract?: string;
-  source: 'openalex' | 'crossref' | 'OpenAlex' | 'Crossref';
-  url?: string;
-}
-
-interface LiteratureReviewResult {
-  themes: { theme: string; description: string; supportingPapers: string[] }[];
-  conflictingFindings?: string[];
-  suggestedStructure: { sectionTitle: string; focus: string }[];
-  verifiedGaps: string[];
-  comparisonMatrix?: Array<{
-    title: string;
-    authors: string;
-    year?: number | string;
-    source: string;
-    methodology: string;
-    sampleSize: string;
-    findings: string;
-    citationApa: string;
-    citationApaAr: string;
-  }>;
-}
-
-export default function LiteratureAgentPage() {
+export default function Agent2LiteraturePage() {
   const { language, direction } = useI18n();
   const isArabic = language === 'ar';
 
   const [activeProject, setActiveProject] = useState<StoredProject | null>(null);
-  const [query, setQuery] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
-  const [publications, setPublications] = useState<Publication[]>([]);
-  const [selectedPapers, setSelectedPapers] = useState<Publication[]>([]);
-
-  const handleProjectSelect = (project: StoredProject) => {
-    setActiveProject(project);
-    if (project.proposal?.title || project.title) {
-      setQuery(project.proposal?.title || project.title);
-    }
-    if (project.publications && project.publications.length > 0) {
-      const mapped = project.publications.map(p => ({
-        id: p.id,
-        title: p.title,
-        authors: p.authors,
-        year: p.year,
-        venue: p.venue,
-        doi: p.doi,
-        abstract: p.abstract,
-        source: 'openalex' as const,
-        url: p.url
-      }));
-      setSelectedPapers(mapped);
-    }
-  };
-
-  const [isSynthesizing, setIsSynthesizing] = useState(false);
-  const [reviewResult, setReviewResult] = useState<LiteratureReviewResult | null>(null);
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [topic, setTopic] = useState('');
+  const [problemStatement, setProblemStatement] = useState('');
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-  const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
 
-  React.useEffect(() => {
+  const [savedPapers, setSavedPapers] = useState<StoredPublication[]>([]);
+  const [synthesis, setSynthesis] = useState<StoredLiteratureSynthesis | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [savedSuccess, setSavedSuccess] = useState(false);
+
+  useEffect(() => {
     setTargetLanguage(isArabic ? 'ar' : 'en');
   }, [isArabic]);
 
-  // Search real academic publications from OpenAlex & Crossref
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!query.trim()) return;
+  const handleProjectSelect = (project: StoredProject) => {
+    setActiveProject(project);
+    setTopic(project.proposal?.title || project.title || '');
+    setProblemStatement(project.literatureSynthesis?.refinedProblemStatement || project.proposal?.problemStatement || project.description || '');
+    setSavedPapers(Array.isArray(project.publications) ? project.publications : []);
+    if (project.preferredLanguage) setTargetLanguage(project.preferredLanguage);
+    if (project.literatureSynthesis) {
+      setSynthesis(project.literatureSynthesis);
+    }
+    setSearchQuery(project.title || '');
+  };
 
+  const handleSearchPapers = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
     setIsSearching(true);
+    setErrorMsg(null);
     try {
-      const res = await fetch(`/api/publications/search?query=${encodeURIComponent(query)}&limit=10`);
-      if (res.ok) {
-        const data = await res.json();
-        const papers = data.publications || data.results || [];
-        setPublications(papers);
-        // Auto select top 3 for instant comparison
-        if (papers.length > 0) {
-          setSelectedPapers(papers.slice(0, 3));
-        }
-      }
-    } catch (err) {
-      console.error('Search error:', err);
+      const res = await fetch(`/api/publications/search?q=${encodeURIComponent(searchQuery.trim())}&limit=6`);
+      const data = await res.json();
+      setSearchResults(data.results || data.papers || []);
+    } catch {
+      setErrorMsg(isArabic ? 'تعذر البحث عن الأوراق العلمية.' : 'Could not search academic papers.');
     } finally {
       setIsSearching(false);
     }
   };
 
-  const toggleSelectPaper = (paper: Publication) => {
-    if (selectedPapers.some((p) => p.id === paper.id)) {
-      setSelectedPapers(selectedPapers.filter((p) => p.id !== paper.id));
-    } else {
-      setSelectedPapers([...selectedPapers, paper]);
-    }
+  const handleAddPaper = async (paper: any) => {
+    if (!activeProject?.id) return;
+    if (savedPapers.some((p) => p.title === paper.title)) return;
+
+    const newPub: StoredPublication = {
+      id: `pub_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title: paper.title || 'Scholarly Paper',
+      authors: Array.isArray(paper.authors) ? paper.authors.join(', ') : String(paper.authors || 'Researchers'),
+      year: paper.year,
+      venue: paper.venue,
+      doi: paper.doi,
+      url: paper.url || (paper.doi ? `https://doi.org/${paper.doi}` : undefined),
+      abstract: paper.abstract,
+      source: 'openalex',
+      savedAt: new Date().toISOString(),
+    };
+
+    const updated = [newPub, ...savedPapers];
+    setSavedPapers(updated);
+    patchCachedProject(activeProject.id, { publications: updated });
+    await fetch(`/api/research-projects/${activeProject.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ publications: updated }),
+    }).catch(() => {});
   };
 
-  // Run Fanar Literature Synthesis
-  const handleSynthesize = async () => {
-    if (selectedPapers.length === 0) return;
-
-    setIsSynthesizing(true);
-    setReviewResult(null);
+  const handleAnalyzeProblem = async () => {
+    if (!topic.trim()) return;
+    setIsAnalyzing(true);
+    setErrorMsg(null);
+    setSavedSuccess(false);
 
     try {
-      const formattedPapers = selectedPapers.map((p) => ({
-        title: p.title,
-        authors: Array.isArray(p.authors) ? p.authors.join(', ') : String(p.authors || 'Academic Researchers'),
-        year: p.year || 2024,
-        doi: p.doi,
-        abstract: p.abstract || '',
-      }));
-
       const res = await fetch('/api/agents/literature-review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           projectId: activeProject?.id,
-          topic: query,
-          papers: formattedPapers,
-          publications: formattedPapers,
+          topic,
+          problemStatement,
+          publications: savedPapers,
           language: targetLanguage,
         }),
       });
-
-      if (res.ok) {
-        const data = await res.json();
-        setReviewResult(data.synthesis);
-        if (activeProject?.id) {
-          patchCachedProject(activeProject.id, {
-            publications: selectedPapers.map((p) => ({
-              id: p.id,
-              title: p.title,
-              authors: Array.isArray(p.authors) ? p.authors.join(', ') : p.authors,
-              year: p.year,
-              venue: p.venue,
-              doi: p.doi,
-              abstract: p.abstract,
-              url: p.url,
-              source: (p.source === 'crossref' ? 'crossref' : 'openalex') as 'crossref' | 'openalex',
-              savedAt: new Date().toISOString(),
-            })),
-          });
-        }
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        alert(errData.error || (isArabic ? 'تعذر توليف الأدبيات. يرجى المحاولة مرة أخرى.' : 'Synthesis failed. Please try again.'));
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'Analysis failed.');
+        return;
       }
-    } catch (err) {
-      console.error('Synthesis error:', err);
-      alert(isArabic ? 'تعذر الاتصال بالخادم. يرجى المحاولة لاحقاً.' : 'Connection error. Please try again.');
+
+      setSynthesis(data.literatureSynthesis);
+      if (data.literatureSynthesis?.refinedProblemStatement) {
+        setProblemStatement(data.literatureSynthesis.refinedProblemStatement);
+      }
+      if (Array.isArray(data.publicationsUsed) && savedPapers.length === 0) {
+        setSavedPapers(data.publicationsUsed);
+      }
+
+      if (activeProject?.id) {
+        patchCachedProject(activeProject.id, {
+          literatureSynthesis: data.literatureSynthesis,
+          ...(Array.isArray(data.publicationsUsed) && savedPapers.length === 0
+            ? { publications: data.publicationsUsed }
+            : {}),
+        });
+      }
+      setSavedSuccess(true);
+    } catch {
+      setErrorMsg(isArabic ? 'خطأ في الاتصال بالخادم.' : 'Network error during analysis.');
     } finally {
-      setIsSynthesizing(false);
+      setIsAnalyzing(false);
     }
   };
 
-  const handleSaveToReferences = () => {
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
-  };
-
   return (
-    <div className="space-y-6" dir={direction}>
-      {/* Active Project Banner */}
-      <ActiveProjectBanner onProjectSelect={handleProjectSelect} />
+    <div className="space-y-6 pb-12" dir={direction}>
+      <ActiveProjectBanner activeProjectId={activeProject?.id} onProjectSelect={handleProjectSelect} />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950 px-3 py-1 text-xs font-bold text-blue-800 dark:text-blue-300">
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>Agent 2 • Real Academic Publications Discovery (OpenAlex & Crossref)</span>
+      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 shrink-0">
+            <BookOpen className="h-6 w-6" />
           </div>
-          <h1 className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">
-            {isArabic ? 'مراجعة الأدبيات واستكشاف الأبحاث' : 'Literature Review & Discovery Agent'}
-          </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            {isArabic
-              ? 'البحث المباشر في قواعد البيانات الأكاديمية الحقيقية دون اختلاق أوراق، ومقارنة الدراسات وتوليد نقد منهجي بنموذج فنار.'
-              : 'Search live OpenAlex & Crossref metadata (zero fabrications), construct comparative matrices, and synthesize themes.'}
-          </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-blue-100 dark:bg-blue-900/60 px-2.5 py-0.5 text-[10px] font-extrabold text-blue-800 dark:text-blue-200">
+                Agent 2 of 6
+              </span>
+              <span className="text-xs text-slate-400">
+                {isArabic ? 'الخطوة الثانية' : 'Step 2 · Literature & Problem Analysis'}
+              </span>
+            </div>
+            <h1 className="mt-1 text-xl font-extrabold text-slate-900 dark:text-white">
+              {isArabic ? 'قراءة الأبحاث وتحليل وتدقيق بيان المشكلة' : 'Analyze Papers & Refine Problem Statement'}
+            </h1>
+            <p className="mt-1 text-xs text-slate-500 max-w-2xl">
+              {isArabic
+                ? 'بعد قراءة الأوراق العلمية المحفوظة، يقوم الوكيل بمقارنتها واستخراج الفجوات البحثية لتقوية بيان المشكلة.'
+                : 'Read and compare saved papers, uncover research gaps, and sharpen your Problem Statement from Agent 1.'}
+            </p>
+          </div>
         </div>
 
-        {selectedPapers.length > 0 && (
-          <button
-            onClick={handleSaveToReferences}
-            className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 transition"
-          >
-            {savedSuccess ? (
-              <>
-                <CheckCircle2 className="h-4 w-4" />
-                <span>{isArabic ? 'تم الحفظ في مكتبة المراجع' : 'Saved to References Library'}</span>
-              </>
-            ) : (
-              <>
-                <BookmarkCheck className="h-4 w-4" />
-                <span>
-                  {isArabic
-                    ? `حفظ (${selectedPapers.length}) في المراجع`
-                    : `Save (${selectedPapers.length}) to References`}
-                </span>
-              </>
-            )}
-          </button>
-        )}
-      </div>
-
-      {/* Dual Mode Switcher: Form & Matrix vs Interactive Chatbot */}
-      <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 w-fit">
         <button
           type="button"
-          onClick={() => setViewMode('FORM')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            viewMode === 'FORM'
-              ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 shadow-sm border border-slate-200/50 dark:border-slate-700'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          onClick={handleAnalyzeProblem}
+          disabled={isAnalyzing || !topic.trim()}
+          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-700 px-5 py-3 text-xs font-bold text-white hover:bg-blue-800 transition shadow-md disabled:opacity-50 shrink-0"
         >
-          <Table className="w-4 h-4" />
-          <span>{isArabic ? 'نموذج التوليد المنظم والمصفوفة' : 'Structured Generator & Matrix'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setViewMode('CHAT')}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-            viewMode === 'CHAT'
-              ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Bot className="w-4 h-4" />
-          <span>{isArabic ? 'المحادثة التفاعلية (Chatbot)' : 'Interactive Chatbot'}</span>
+          {isAnalyzing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          <span>{isAnalyzing ? (isArabic ? 'جاري التحليل...' : 'Analyzing Papers...') : (isArabic ? 'تحليل الأبحاث وبيان المشكلة' : 'Analyze Papers & Problem')}</span>
         </button>
       </div>
 
-      {/* VIEW MODE 1: CHATBOT */}
-      {viewMode === 'CHAT' ? (
-        <AgentChatInterface
-          agentType="literature"
-          agentNameAr="مستكشف الأدبيات والدراسات السابقة"
-          agentNameEn="Academic Literature Scout"
-          agentRoleAr="فحص الفهارس العالمية، استخراج الثغرات البحثية، وتوليد مصفوفات المقارنة والتوثيق"
-          agentRoleEn="Global scholarly discovery, research gap analysis, comparative synthesis & APA citation"
-          initialGreetingAr="مرحباً بك! أنا مستكشف الأدبيات الأكاديمي بجامعة الواحة. أستطيع مساعدتك في مسح الأوراق العلمية عبر OpenAlex وCrossref، وتحليل الثغرات المنهجية، وبناء مصفوفات المقارنة والتوثيق بأسلوب APA. ما هو موضوع بحثك أو التساؤل الذي ترغب باستكشافه؟"
-          initialGreetingEn="Welcome! I am your Academic Literature Scout at Al-Waha University. I can assist you in surveying peer-reviewed papers via OpenAlex and Crossref, identifying methodology gaps, and building APA synthesis matrices. What topic are you investigating today?"
-          suggestedPromptsAr={[
-            'ما هي أبرز الثغرات البحثية في مجال الشبكات الذكية للطاقة في الإمارات؟',
-            'كيف أصيغ مصفوفة مقارنة منهجية للأدبيات المنشورة بين 2020 و2026؟',
-            'اقترح هيكلية لفصل مراجعة الأدبيات (Chapter 2) في رسالة ماجستير.',
-            'صغ لي اقتباسات دقيقة بأسلوب APA 7th Edition حول تعلم التعزيز في شبكات الطاقة.',
-          ]}
-          suggestedPromptsEn={[
-            'Simplify the generated literature review above into clear, easy-to-understand points.',
-            'What are the key research gaps in UAE renewable microgrid intelligence?',
-            'How do I structure a comparative literature synthesis matrix for 2020-2026 papers?',
-            'Outline Chapter 2 (Literature Review) for an AI engineering dissertation.',
-          ]}
-          currentContext={
-            reviewResult
-              ? `Literature Review Output for "${query}":\nThemes: ${(reviewResult.themes || []).map(t => `${t.theme}: ${t.description}`).join('\n')}\nVerified Gaps: ${(reviewResult.verifiedGaps || []).join('; ')}`
-              : selectedPapers.length > 0
-              ? `Selected Papers for "${query}": ${selectedPapers.map(p => `${p.title} (${p.year || 'N/A'}, DOI: ${p.doi || 'N/A'})`).join('; ')}`
-              : query
-              ? `Search query: ${query}`
-              : ''
-          }
-        />
-      ) : (
-        <>
-          {/* Real Academic Search Bar */}
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
-        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute inset-y-0 start-3.5 my-auto h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              required
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={
-                isArabic
-                  ? 'ابحث بالعنوان، الكلمات المفتاحية، اسم الباحث، أو معرف DOI...'
-                  : 'Search by paper title, keywords, author, or DOI...'
-              }
-              className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 py-3 ps-10 pe-4 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-blue-600 focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={isSearching}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-700 px-6 py-3 text-xs sm:text-sm font-bold text-white shadow hover:bg-blue-800 disabled:opacity-50 transition"
-          >
-            {isSearching ? (
-              <>
-                <RefreshCw className="h-4 w-4 animate-spin" />
-                <span>{isArabic ? 'جاري الاستعلام الأكاديمي...' : 'Querying APIs...'}</span>
-              </>
-            ) : (
-              <>
-                <Search className="h-4 w-4" />
-                <span>{isArabic ? 'استكشاف الأوراق' : 'Search Academic APIs'}</span>
-              </>
-            )}
-          </button>
-        </form>
-
-        <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-          <div className="flex items-center gap-2">
-            <span className="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-mono">OpenAlex API</span>
-            <span className="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-mono">Crossref API</span>
-            <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-              {isArabic ? '• استرجاع حقيقي موثق بدون تزييف' : '• Verified Real DOIs & Metadata'}
-            </span>
-          </div>
-          {publications.length > 0 && (
-            <span>
-              {isArabic ? `تم العثور على ${publications.length} أوراق` : `Found ${publications.length} papers`}
-            </span>
-          )}
+      {errorMsg && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 p-4 text-xs font-semibold text-rose-700 flex items-center gap-2">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{errorMsg}</span>
         </div>
-      </div>
+      )}
 
-      {/* Publications List */}
-      {publications.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              {isArabic ? 'الأوراق البحثية المسترجعة' : 'Retrieved Academic Publications'}
-            </h3>
-            <span className="text-xs text-slate-500">
-              {isArabic ? `المحدد للمقارنة: ${selectedPapers.length}` : `Selected for Comparison: ${selectedPapers.length}`}
-            </span>
-          </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Saved Papers + Search More */}
+        <div className="lg:col-span-5 space-y-5">
+          <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-5 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                {isArabic ? `الأوراق المحفوظة (${savedPapers.length})` : `Saved Papers (${savedPapers.length})`}
+              </h2>
+              <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+                {isArabic ? 'من الوكيل 1 والبحث' : 'From Agent 1 & Search'}
+              </span>
+            </div>
 
-          <div className="space-y-3">
-            {publications.map((paper) => {
-              const isSelected = selectedPapers.some((p) => p.id === paper.id);
-              return (
-                <div
-                  key={paper.id}
-                  className={`rounded-2xl border p-5 transition ${
-                    isSelected
-                      ? 'border-blue-500 bg-blue-50/20 dark:bg-blue-950/20'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850'
-                  }`}
+            {savedPapers.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-500 text-center">
+                {isArabic
+                  ? 'ابحث عن أوراق أدناه أو اضغط "تحليل الأبحاث" لجلب أوراق تلقائياً.'
+                  : 'Search for papers below or click "Analyze Papers & Problem" to auto-fetch recent papers.'}
+              </div>
+            ) : (
+              <div className="space-y-2.5 max-h-64 overflow-y-auto">
+                {savedPapers.map((p, idx) => (
+                  <div key={p.id || idx} className="rounded-xl border border-slate-100 dark:border-slate-800 p-3 text-xs space-y-1">
+                    <div className="font-bold text-slate-900 dark:text-white line-clamp-2">{p.title}</div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>{p.year || 'Recent'}</span>
+                      {p.url && (
+                        <a href={p.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-1">
+                          <span>DOI / Link</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Quick Search */}
+            <form onSubmit={handleSearchPapers} className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isArabic ? 'إضافة أبحاث حديثة أخرى (OpenAlex)' : 'Find More Recent Papers (OpenAlex)'}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={isArabic ? 'ابحث بالكلمات المفتاحية...' : 'Search by topic keywords...'}
+                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isSearching}
+                  className="rounded-xl bg-slate-900 dark:bg-slate-100 px-3 py-2 text-xs font-bold text-white dark:text-slate-900 hover:bg-slate-800"
                 >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleSelectPaper(paper)}
-                        className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600 cursor-pointer"
-                      />
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                          {paper.title}
-                        </h4>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          <span>{Array.isArray(paper.authors) ? paper.authors.join(', ') : String(paper.authors || 'Researchers')}</span>
-                          {paper.year && (
-                            <>
-                              <span>•</span>
-                              <span>{paper.year}</span>
-                            </>
-                          )}
-                          {paper.venue && (
-                            <>
-                              <span>•</span>
-                              <span className="font-medium text-slate-700 dark:text-slate-300">{paper.venue}</span>
-                            </>
-                          )}
-                          <span className="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-mono">
-                            {paper.source}
-                          </span>
-                        </div>
+                  <Search className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </form>
 
-                        {paper.abstract && (
-                          <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                            {paper.abstract}
-                          </p>
-                        )}
+            {searchResults.length > 0 && (
+              <div className="space-y-2 max-h-56 overflow-y-auto pt-2">
+                {searchResults.map((r, i) => {
+                  const already = savedPapers.some((p) => p.title === r.title);
+                  return (
+                    <div key={i} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 dark:border-slate-800 p-2.5 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">{r.title}</div>
+                        <div className="text-[10px] text-slate-400">{r.year || 'Recent'}</div>
                       </div>
-                    </div>
-
-                    {paper.doi && (
-                      <a
-                        href={paper.url || `https://doi.org/${paper.doi}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-[11px] font-semibold text-blue-700 dark:text-blue-400 hover:bg-slate-100 shrink-0"
+                      <button
+                        type="button"
+                        onClick={() => handleAddPaper(r)}
+                        disabled={already}
+                        className="rounded-lg bg-blue-50 dark:bg-blue-950 px-2.5 py-1 text-[11px] font-bold text-blue-700 dark:text-blue-300 shrink-0"
                       >
-                        <span>DOI</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Action to Synthesize Selected Papers */}
-          <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3 text-xs font-medium text-slate-700 dark:text-slate-300">
-              <span className="font-bold">{isArabic ? 'لغة التوليف الأكاديمي:' : 'Synthesis Language:'}</span>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="radio"
-                  name="litTargetLanguage"
-                  value="ar"
-                  checked={targetLanguage === 'ar'}
-                  onChange={() => setTargetLanguage('ar')}
-                  className="text-indigo-700 focus:ring-indigo-600"
-                />
-                <span>العربية (Arabic)</span>
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="radio"
-                  name="litTargetLanguage"
-                  value="en"
-                  checked={targetLanguage === 'en'}
-                  onChange={() => setTargetLanguage('en')}
-                  className="text-indigo-700 focus:ring-indigo-600"
-                />
-                <span>English</span>
-              </label>
-            </div>
-
-            <button
-              onClick={handleSynthesize}
-              disabled={isSynthesizing || selectedPapers.length === 0}
-              className="inline-flex items-center gap-2 rounded-2xl bg-indigo-700 px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md hover:bg-indigo-800 disabled:opacity-50 transition"
-            >
-              {isSynthesizing ? (
-                <>
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                  <span>{isArabic ? 'جاري التحليل والتوليف بنموذج فنار...' : 'Fanar Synthesizing Literature...'}</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4" />
-                  <span>
-                    {isArabic
-                      ? `تحليل وتوليف الأدبيات (${selectedPapers.length} أوراق)`
-                      : `Synthesize Literature with Fanar (${selectedPapers.length} Papers)`}
-                  </span>
-                </>
-              )}
-            </button>
+                        {already ? <BookmarkCheck className="h-3.5 w-3.5" /> : <BookmarkPlus className="h-3.5 w-3.5" />}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
-      )}
 
-      {/* Synthesis Results from Fanar */}
-      {reviewResult && (
-        <div className="space-y-6 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <div className="rounded-3xl border border-indigo-200 dark:border-indigo-900/40 bg-gradient-to-br from-indigo-50/50 to-white dark:to-slate-850 p-6 shadow-sm">
-            <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400 font-bold text-xs uppercase tracking-wider">
-              <Sparkles className="h-4 w-4" />
-              <span>{isArabic ? 'نتائج التوليف الأكاديمي بواسطة Fanar AI' : 'Fanar Academic Literature Synthesis'}</span>
+        {/* Right: Problem Statement Analysis & Literature Synthesis */}
+        <div className="lg:col-span-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-5">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Layers className="h-4 w-4 text-blue-600" />
+              <span>{isArabic ? 'تحليل بيان المشكلة والفجوات البحثية' : 'Problem Analysis & Literature Gaps'}</span>
+            </h2>
+            {savedSuccess && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>{isArabic ? 'تم الحفظ' : 'Saved to Project'}</span>
+              </span>
+            )}
+          </div>
+
+          {!synthesis ? (
+            <div className="py-12 text-center space-y-2 text-slate-400">
+              <BookOpen className="h-10 w-10 mx-auto text-blue-500/40" />
+              <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                {isArabic ? 'اضغط "تحليل الأبحاث وبيان المشكلة"' : 'Click "Analyze Papers & Problem" above'}
+              </p>
+              <p className="text-xs max-w-md mx-auto">
+                {isArabic
+                  ? 'سيقوم الوكيل بمقارنة الدراسات السابقة واستخراج الفجوات البحثية وصياغة بيان مشكلة محدث.'
+                  : 'Agent 2 will compare your saved papers, extract research gaps, and strengthen your Problem Statement.'}
+              </p>
             </div>
-            <h3 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
-              {isArabic ? 'المحاور البحثية والفجوات المستخلصة' : 'Identified Research Themes & Verified Gaps'}
-            </h3>
-          </div>
-
-          {/* Themes Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {(Array.isArray(reviewResult.themes) ? reviewResult.themes : []).map((theme: any, i) => {
-              const themeTitle = theme.theme || theme.title || `Theme ${i + 1}`;
-              const themeDesc = theme.description || theme.summary || '';
-              const papersList: string[] = Array.isArray(theme.supportingPapers)
-                ? theme.supportingPapers
-                : Array.isArray(theme.papersIncluded)
-                ? theme.papersIncluded
-                : [];
-
-              return (
-                <div
-                  key={i}
-                  className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-5 shadow-sm"
-                >
-                  <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-400">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-[10px]">
-                      {i + 1}
-                    </span>
-                    <span>{themeTitle}</span>
-                  </div>
-                  <p className="mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {themeDesc}
-                  </p>
-                  {papersList.length > 0 && (
-                    <div className="mt-3 text-[11px] text-slate-400">
-                      <span className="font-semibold">{isArabic ? 'الدراسات الداعمة:' : 'Evidence:'}</span>{' '}
-                      {papersList.join(', ')}
-                    </div>
-                  )}
+          ) : (
+            <div className="space-y-4 text-xs leading-relaxed">
+              <div className="rounded-2xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/20 p-4 space-y-1.5">
+                <div className="text-[11px] font-bold uppercase text-blue-800 dark:text-blue-300">
+                  {isArabic ? 'بيان المشكلة المُنقّح بعد قراءة الأبحاث' : 'Refined Problem Statement (Post-Literature)'}
                 </div>
-              );
-            })}
-          </div>
-
-          {/* Verified Research Gaps */}
-          <div className="rounded-3xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/30 dark:bg-amber-950/20 p-6 shadow-sm">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 mb-3 flex items-center gap-2">
-              <AlertCircle className="h-4 w-4" />
-              <span>{isArabic ? 'الفجوات البحثية المستندة إلى الأدلة (Gaps)' : 'Evidence-Based Research Gaps'}</span>
-            </h4>
-            <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
-              {((Array.isArray(reviewResult.verifiedGaps)
-                ? reviewResult.verifiedGaps
-                : Array.isArray((reviewResult as any).researchGaps)
-                ? (reviewResult as any).researchGaps
-                : []) as string[]).map((gap, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <span className="text-amber-600 font-bold">•</span>
-                  <span>{gap}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* ALW-202: Comparative Synthesis Matrix Table */}
-          {reviewResult.comparisonMatrix && reviewResult.comparisonMatrix.length > 0 && (
-            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                    OpenAlex & Crossref Academic Matrix (ALW-202)
-                  </div>
-                  <h4 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Table className="w-4 h-4 text-indigo-600" />
-                    <span>{isArabic ? 'جدول المقارنة والتوليف المنهجي (Synthesis Matrix)' : 'Comparative Literature Synthesis Matrix'}</span>
-                  </h4>
-                </div>
-                <span className="text-xs text-slate-500">
-                  {isArabic ? 'توثيق تلقائي وفق APA 7th Edition' : 'Auto APA 7th Edition Grounded'}
-                </span>
+                <p className="text-slate-800 dark:text-slate-200 font-medium">{synthesis.refinedProblemStatement}</p>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-start border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300">
-                      <th className="p-3 text-start font-bold">{isArabic ? 'الدراسة والمؤلف' : 'Paper & Authors'}</th>
-                      <th className="p-3 text-start font-bold">{isArabic ? 'السنة والمصدر' : 'Year & Source'}</th>
-                      <th className="p-3 text-start font-bold">{isArabic ? 'المنهجية العلمية' : 'Methodology'}</th>
-                      <th className="p-3 text-start font-bold">{isArabic ? 'العينة / النطاق' : 'Sample Size'}</th>
-                      <th className="p-3 text-start font-bold">{isArabic ? 'النتائج المحورية' : 'Key Findings'}</th>
-                      <th className="p-3 text-start font-bold">{isArabic ? 'التوثيق الأكاديمي (APA 7)' : 'APA 7th Citation'}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {reviewResult.comparisonMatrix.map((row, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                        <td className="p-3 font-semibold text-slate-900 dark:text-white max-w-[180px]">
-                          <div className="line-clamp-2">{row.title}</div>
-                          <div className="text-[10px] text-slate-500 font-normal truncate mt-0.5">{row.authors}</div>
-                        </td>
-                        <td className="p-3 whitespace-nowrap">
-                          <span className="font-bold text-slate-800 dark:text-slate-200">{row.year}</span>
-                          <span className="block text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">{row.source}</span>
-                        </td>
-                        <td className="p-3 text-slate-600 dark:text-slate-300 max-w-[150px]">
-                          <span className="inline-block px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium">
-                            {row.methodology}
-                          </span>
-                        </td>
-                        <td className="p-3 text-slate-600 dark:text-slate-300 max-w-[130px] font-mono text-[11px]">
-                          {row.sampleSize}
-                        </td>
-                        <td className="p-3 text-slate-600 dark:text-slate-300 max-w-[200px] leading-relaxed">
-                          {row.findings}
-                        </td>
-                        <td className="p-3 max-w-[220px]">
-                          <div className="flex items-start gap-1.5">
-                            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-serif line-clamp-2 flex-1">
-                              {isArabic ? row.citationApaAr : row.citationApa}
-                            </p>
-                            <button
-                              onClick={() => {
-                                navigator.clipboard.writeText(isArabic ? row.citationApaAr : row.citationApa);
-                                setCopiedIndex(idx);
-                                setTimeout(() => setCopiedIndex(null), 2000);
-                              }}
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition shrink-0"
-                              title={isArabic ? 'نسخ توثيق APA' : 'Copy APA Citation'}
-                            >
-                              {copiedIndex === idx ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                              ) : (
-                                <Copy className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-2">
+                  <div className="font-bold text-slate-900 dark:text-white">
+                    {isArabic ? 'الفجوات البحثية المكتشفة' : 'Identified Research Gaps'}
+                  </div>
+                  <ul className="space-y-1.5 list-disc list-inside text-slate-600 dark:text-slate-300">
+                    {synthesis.researchGaps.map((g, i) => (
+                      <li key={i}>{g}</li>
                     ))}
-                  </tbody>
-                </table>
+                  </ul>
+                </div>
+
+                <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-2">
+                  <div className="font-bold text-slate-900 dark:text-white">
+                    {isArabic ? 'المحاور الرئيسية' : 'Key Themes'}
+                  </div>
+                  <ul className="space-y-1.5 list-disc list-inside text-slate-600 dark:text-slate-300">
+                    {synthesis.keyThemes.map((t, i) => (
+                      <li key={i}>{t}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {synthesis.paperComparisons.length > 0 && (
+                <div className="rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
+                  <div className="bg-slate-50 dark:bg-slate-900 px-4 py-2.5 font-bold text-slate-800 dark:text-slate-200">
+                    {isArabic ? 'جدول مقارنة الدراسات' : 'Paper Comparison Matrix'}
+                  </div>
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {synthesis.paperComparisons.map((c, idx) => (
+                      <div key={idx} className="p-3.5 space-y-1">
+                        <div className="font-bold text-slate-900 dark:text-white">{c.title}</div>
+                        <div className="text-slate-600 dark:text-slate-300">
+                          <strong>{isArabic ? 'المنهج:' : 'Method:'}</strong> {c.method} ·{' '}
+                          <strong>{isArabic ? 'النتيجة:' : 'Finding:'}</strong> {c.finding}
+                        </div>
+                        <div className="text-amber-700 dark:text-amber-400">
+                          <strong>{isArabic ? 'القصور/الفجوة:' : 'Limitation:'}</strong> {c.limitation}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
+                <div className="font-bold text-slate-900 dark:text-white">
+                  {isArabic ? 'ملخص المراجعة الأدبية' : 'Synthesis Summary'}
+                </div>
+                <p className="text-slate-600 dark:text-slate-300">{synthesis.synthesisSummary}</p>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Link
+                  href="/agents/methodology"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-800"
+                >
+                  <span>{isArabic ? 'الانتقال للوكيل 3: تصميم التجارب' : 'Continue to Agent 3: Experiment Design'}</span>
+                  <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                </Link>
               </div>
             </div>
           )}
         </div>
-      )}
-    </>
-  )}
-</div>
+      </div>
+    </div>
   );
 }

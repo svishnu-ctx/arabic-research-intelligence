@@ -83,6 +83,75 @@ export interface StoredThesisChapter {
   }>;
 }
 
+export interface StoredLiteratureSynthesis {
+  refinedProblemStatement: string;
+  keyThemes: string[];
+  researchGaps: string[];
+  paperComparisons: Array<{
+    title: string;
+    method: string;
+    finding: string;
+    limitation: string;
+  }>;
+  synthesisSummary: string;
+  updatedAt: string;
+}
+
+export interface StoredExperimentDesign {
+  track: 'software' | 'hardware';
+  experimentTitle: string;
+  hypothesis: string;
+  setupOrArchitecture: string;
+  variablesOrMetrics: string[];
+  protocolSteps: string[];
+  softwareSpec?: {
+    stack: string;
+    baselineModel: string;
+    evaluationMetrics: string[];
+    pseudoPipeline: string;
+  };
+  hardwareSpec?: {
+    equipmentOrParticipants: string;
+    dataCollectionMethod: string;
+    safetyAndEthics: string;
+  };
+  updatedAt: string;
+}
+
+export interface StoredExperimentLog {
+  id: string;
+  trialName: string;
+  track: 'software' | 'hardware';
+  parametersOrConditions: string;
+  observations: string;
+  metricsSummary: string;
+  status: 'Completed' | 'Needs Calibration';
+  loggedAt: string;
+}
+
+export interface StoredResultsAnalysis {
+  executiveSummary: string;
+  answeredQuestions: Array<{
+    question: string;
+    finding: string;
+    hypothesisStatus: 'Supported' | 'Partially Supported' | 'Needs More Data';
+  }>;
+  keyInsights: string[];
+  limitations: string[];
+  recommendedNextActions: string[];
+  updatedAt: string;
+}
+
+export interface StoredCompiledPaper {
+  reportType: 'university_paper' | 'journal_article' | 'executive_summary';
+  title: string;
+  abstract: string;
+  sections: Array<{ heading: string; content: string }>;
+  publishingReadinessScore: number;
+  suggestedVenues: string[];
+  updatedAt: string;
+}
+
 export interface SecurityAuditEntry {
   id: string;
   timestamp: string;
@@ -110,8 +179,13 @@ export interface StoredProject {
   updatedAt: string;
   proposal?: StoredProposal;
   publications: StoredPublication[];
+  literatureSynthesis?: StoredLiteratureSynthesis;
   methodology?: StoredMethodology;
+  experimentDesign?: StoredExperimentDesign;
   datasets: StoredDatasetAnalysis[];
+  experimentLogs?: StoredExperimentLog[];
+  resultsAnalysis?: StoredResultsAnalysis;
+  compiledPaper?: StoredCompiledPaper;
   chapters: StoredThesisChapter[];
   defenseQuestions?: string[];
 }
@@ -551,5 +625,46 @@ export class ServerStorage {
       authorized: false,
       error: 'Prohibited: Secondary supervisor authorization required to export Restricted academic research files.',
     };
+  }
+
+  public static saveLiteratureSynthesis(projectId: string, literatureSynthesis: StoredLiteratureSynthesis, fallbackTitle?: string): StoredProject {
+    const project = this.getOrCreateProject(projectId, fallbackTitle);
+    return this.updateProject(project.id, {
+      literatureSynthesis,
+      completionProgress: Math.max(project.completionProgress, 34),
+    });
+  }
+
+  public static saveExperimentDesign(projectId: string, experimentDesign: StoredExperimentDesign, fallbackTitle?: string): StoredProject {
+    const project = this.getOrCreateProject(projectId, fallbackTitle);
+    return this.updateProject(project.id, {
+      experimentDesign,
+      completionProgress: Math.max(project.completionProgress, 50),
+    });
+  }
+
+  public static addExperimentLog(projectId: string, log: StoredExperimentLog, fallbackTitle?: string): StoredProject {
+    const project = this.getOrCreateProject(projectId, fallbackTitle);
+    const existing = Array.isArray(project.experimentLogs) ? project.experimentLogs : [];
+    return this.updateProject(project.id, {
+      experimentLogs: [log, ...existing],
+      completionProgress: Math.max(project.completionProgress, 67),
+    });
+  }
+
+  public static saveResultsAnalysis(projectId: string, resultsAnalysis: StoredResultsAnalysis, fallbackTitle?: string): StoredProject {
+    const project = this.getOrCreateProject(projectId, fallbackTitle);
+    return this.updateProject(project.id, {
+      resultsAnalysis,
+      completionProgress: Math.max(project.completionProgress, 84),
+    });
+  }
+
+  public static saveCompiledPaper(projectId: string, compiledPaper: StoredCompiledPaper, fallbackTitle?: string): StoredProject {
+    const project = this.getOrCreateProject(projectId, fallbackTitle);
+    return this.updateProject(project.id, {
+      compiledPaper,
+      completionProgress: 100,
+    });
   }
 }

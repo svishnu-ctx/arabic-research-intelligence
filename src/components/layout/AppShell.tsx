@@ -35,7 +35,9 @@ import {
   PanelLeftOpen,
   PanelLeftClose,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  FlaskConical,
+  BarChart3
 } from 'lucide-react';
 
 interface ProjectOption {
@@ -150,33 +152,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
     {
       href: '/agents/proposal',
-      label: isArabic ? 'موضوع ومقترح البحث' : 'Research Topic & Proposal',
+      label: isArabic ? 'بيان المشكلة وتصميم البحث' : 'Problem & Research Design',
       icon: Lightbulb,
       badge: 'Agent 1',
     },
     {
       href: '/agents/literature',
-      label: isArabic ? 'مراجعة الأدبيات والاستكشاف' : 'Literature Review',
+      label: isArabic ? 'تحليل الأبحاث وبيان المشكلة' : 'Paper & Problem Analysis',
       icon: BookOpen,
       badge: 'Agent 2',
     },
     {
       href: '/agents/methodology',
-      label: isArabic ? 'المنهجية وتحليل البيانات' : 'Methodology & Data Analysis',
+      label: isArabic ? 'تصميم التجارب (برمجي/عملي)' : 'Experiment Design',
       icon: LineChart,
       badge: 'Agent 3',
     },
     {
-      href: '/agents/thesis',
-      label: isArabic ? 'الأطروحة ومناقشة التخرج' : 'Thesis & Dissertation',
-      icon: GraduationCap,
+      href: '/agents/lab',
+      label: isArabic ? 'المختبر وتنفيذ التجربة' : 'Lab & Conduct Experiment',
+      icon: FlaskConical,
       badge: 'Agent 4',
     },
     {
+      href: '/agents/results',
+      label: isArabic ? 'تحليل النتائج' : 'Analyze Results',
+      icon: BarChart3,
+      badge: 'Agent 5',
+    },
+    {
       href: '/agents/paper-compiler',
-      label: isArabic ? 'مُنسّق وثيقة الأطروحة الرسمية' : 'University Paper Compiler',
+      label: isArabic ? 'التنسيق الجامعي والنشر' : 'University Format & Publish',
       icon: Award,
-      badge: 'Official',
+      badge: 'Agent 6',
     },
     {
       href: '/student/sandbox',
