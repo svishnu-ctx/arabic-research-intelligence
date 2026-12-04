@@ -141,7 +141,7 @@ export class FanarProviderAdapter {
             body: JSON.stringify({
               systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
               contents: [{ role: 'user', parts: [{ text: userText }] }],
-              generationConfig: { temperature, maxOutputTokens: maxTokens },
+              generationConfig: { temperature, maxOutputTokens: Math.max(maxTokens, 4096) },
             }),
             signal: AbortSignal.timeout(timeoutMs),
           }
