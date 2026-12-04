@@ -49,6 +49,23 @@ export function patchCachedProject(projectId: string, patch: Partial<StoredProje
   }
 }
 
+export function removeCachedProject(projectId: string): void {
+  if (typeof window === 'undefined' || !projectId) return;
+  try {
+    const list = getCachedProjects().filter((p) => p.id !== projectId);
+    localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+    if (localStorage.getItem(ACTIVE_ID_KEY) === projectId) {
+      if (list.length > 0) {
+        localStorage.setItem(ACTIVE_ID_KEY, list[0].id);
+      } else {
+        localStorage.removeItem(ACTIVE_ID_KEY);
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function clearProjectCache(): void {
   if (typeof window === 'undefined') return;
   try {

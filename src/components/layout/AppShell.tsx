@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth/context';
 import { useI18n } from '@/lib/i18n/context';
 import { useTheme } from '@/lib/theme/context';
+import { mergeWithCachedProjects } from '@/lib/client/project-cache';
 import {
   LayoutDashboard,
   FolderKanban,
@@ -87,13 +88,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       fetch('/api/research-projects', { cache: 'no-store' })
         .then((res) => res.json())
         .then((data) => {
-          if (data.projects && data.projects.length > 0) {
-            setProjects(data.projects);
+          const merged = mergeWithCachedProjects(data.projects || []);
+          if (merged.length > 0) {
+            setProjects(merged);
             const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
-            if (savedId && data.projects.some((p: ProjectOption) => p.id === savedId)) {
+            if (savedId && merged.some((p: ProjectOption) => p.id === savedId)) {
               setActiveProjectId(savedId);
             } else {
-              setActiveProjectId(data.projects[0].id);
+              setActiveProjectId(merged[0].id);
             }
           } else {
             setProjects([]);

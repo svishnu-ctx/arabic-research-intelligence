@@ -6,6 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useI18n } from '@/lib/i18n/context';
 import { StoredProject } from '@/lib/server/storage';
 import {
+  mergeWithCachedProjects,
+  upsertCachedProject,
+  patchCachedProject,
+  removeCachedProject,
+} from '@/lib/client/project-cache';
+import {
   FolderKanban,
   Plus,
   CheckCircle2,
@@ -78,7 +84,7 @@ export default function ProjectsManagementPage() {
       const res = await fetch('/api/research-projects', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        const list: StoredProject[] = data.projects || [];
+        const list: StoredProject[] = mergeWithCachedProjects(data.projects || []);
         setProjects(list);
         if (typeof window !== 'undefined') {
           const savedId = localStorage.getItem('alwaha_active_project_id') || '';
@@ -132,6 +138,7 @@ export default function ProjectsManagementPage() {
 
       if (res.ok) {
         const data = await res.json();
+        upsertCachedProject(data.project);
         setProjectActive(data.project.id);
         setShowCreateModal(false);
         setNewTitle('');
@@ -166,10 +173,8 @@ export default function ProjectsManagementPage() {
         method: 'DELETE',
       });
       if (res.ok) {
+        removeCachedProject(projectId);
         if (typeof window !== 'undefined') {
-          if (localStorage.getItem('alwaha_active_project_id') === projectId) {
-            localStorage.removeItem('alwaha_active_project_id');
-          }
           window.dispatchEvent(new Event('alwaha-project-changed'));
         }
         setActionSuccessMsg(isArabic ? 'تم حذف المشروع بنجاح.' : 'Project deleted successfully.');
@@ -195,6 +200,9 @@ export default function ProjectsManagementPage() {
         }),
       });
       if (res.ok) {
+        const nextTitle = editTitle.trim() || editingProject.title;
+        const nextField = editField.trim() || editingProject.researchField;
+        patchCachedProject(editingProject.id, { title: nextTitle, researchField: nextField });
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event('alwaha-project-changed'));
         }
