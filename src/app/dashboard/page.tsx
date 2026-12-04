@@ -23,7 +23,8 @@ import {
   BarChart3,
   Bot,
   AlertCircle,
-  X
+  X,
+  RefreshCw
 } from 'lucide-react';
 
 import { StoredProject } from '@/lib/server/storage';
@@ -58,15 +59,19 @@ export default function StudentDashboardPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   // Load projects from backend
-  const loadProjects = async () => {
+  const loadProjects = async (manual = false) => {
+    if (manual) setIsRefreshing(true);
     try {
       const res = await fetch('/api/research-projects', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         const list = mergeWithCachedProjects(data.projects || []) as unknown as DashboardProject[];
         setProjects(list);
+        setLastSyncedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
         if (typeof window !== 'undefined') {
           const savedId = localStorage.getItem('alwaha_active_project_id');
           if (savedId && list.some((p) => p.id === savedId)) {
@@ -80,6 +85,7 @@ export default function StudentDashboardPage() {
       // Fallback handled by empty-state default
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
   };
 
@@ -137,8 +143,8 @@ export default function StudentDashboardPage() {
     projects[0] || {
       id: 'proj_alwaha_01',
       title: isArabic
-        ? 'تحسين كفاءة شبكات الطاقة المتجددة في دولة الإمارات باستخدام الذكاء الاصطناعي'
-        : 'Optimizing Renewable Energy Microgrids in the UAE using Deep Reinforcement Learning',
+        ? 'تحسين كفاءة شبكات الطاقة المتجددة في المملكة العربية السعودية (رؤية 2030)'
+        : 'Optimizing Renewable Energy Microgrids in Saudi Arabia (Vision 2030)',
       researchField: 'Computer Science & Sustainable Engineering',
       academicLevel: 'Masters',
       preferredLanguage: 'ar',
@@ -154,13 +160,17 @@ export default function StudentDashboardPage() {
       ? isArabic ? 'بكالوريوس (Undergraduate)' : 'Undergraduate'
       : isArabic ? 'ماجستير (Master’s Thesis)' : 'Master’s Thesis';
 
-  // Compute live stage progress from backend project data
-  const hasProposal = Boolean(activeProject.proposal?.problemStatement || activeProject.proposal?.title);
-  const pubCount = activeProject.publications?.length || 0;
-  const hasMethodology = Boolean(activeProject.methodology?.suggestedDesign);
-  const datasetCount = activeProject.datasets?.length || 0;
-  const chapterCount = activeProject.chapters?.length || 0;
-  const hasDefense = (activeProject.defenseQuestions?.length || 0) > 0;
+  // Compute live stage progress from backend project data (with defensive array/date guards)
+  const hasProposal = Boolean(activeProject?.proposal?.problemStatement || activeProject?.proposal?.title);
+  const pubs = Array.isArray(activeProject?.publications) ? activeProject.publications : [];
+  const pubCount = pubs.length;
+  const hasMethodology = Boolean(activeProject?.methodology?.suggestedDesign);
+  const datasets = Array.isArray(activeProject?.datasets) ? activeProject.datasets : [];
+  const datasetCount = datasets.length;
+  const chapters = Array.isArray(activeProject?.chapters) ? activeProject.chapters : [];
+  const chapterCount = chapters.length;
+  const defenseQs = Array.isArray(activeProject?.defenseQuestions) ? activeProject.defenseQuestions : [];
+  const hasDefense = defenseQs.length > 0;
 
   const proposalPct = hasProposal ? 100 : 0;
   const literaturePct = pubCount >= 3 ? 100 : pubCount > 0 ? Math.min(90, pubCount * 35) : 0;
@@ -178,7 +188,9 @@ export default function StudentDashboardPage() {
 
   const formatTimeAgo = (iso?: string) => {
     if (!iso) return isArabic ? 'حديثاً' : 'Recently';
-    const diffMs = Date.now() - new Date(iso).getTime();
+    const ts = new Date(iso).getTime();
+    if (Number.isNaN(ts)) return isArabic ? 'حديثاً' : 'Recently';
+    const diffMs = Math.max(0, Date.now() - ts);
     const mins = Math.floor(diffMs / 60000);
     if (mins < 60) return isArabic ? `منذ ${Math.max(1, mins)} د` : `${Math.max(1, mins)}m ago`;
     const hrs = Math.floor(mins / 60);
@@ -280,6 +292,10 @@ export default function StudentDashboardPage() {
     },
   ];
   const pendingCount = nextSteps.filter((s) => !s.done).length;
+  const nextIncompleteStep = nextSteps.find((s) => !s.done) || {
+    href: '/agents/paper-compiler',
+    label: isArabic ? 'تصدير التقرير النهائي' : 'Compile Final Paper',
+  };
 
   return (
     <div className="space-y-8" dir={direction}>
@@ -290,7 +306,7 @@ export default function StudentDashboardPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                 <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                <span>جامعة الواحة • Al-Waha University</span>
+                <span>{isArabic ? 'جامعة الواحة • المملكة العربية السعودية (رؤية 2030)' : 'Al-Waha University • Saudi Arabia (Vision 2030)'}</span>
               </span>
               <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {projectLevelLabel}
@@ -308,8 +324,8 @@ export default function StudentDashboardPage() {
 
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
               {isArabic
-                ? 'خطط لبحثك، استكشف الأوراق العلمية، حلل بياناتك، وأعد أطروحتك خطوة بخطوة مع الوكلاء الأربعة.'
-                : 'Plan your research, find real academic papers, analyze your data, and prepare your thesis step by step.'}
+                ? 'منصتك الأكاديمية للطلبة في المملكة العربية السعودية: خطط لمشروعك، استكشف الأوراق العلمية، حلل بياناتك، وأعد أطروحتك خطوة بخطوة.'
+                : 'Built for students in Saudi Arabia: plan your thesis or graduation project, discover real papers, analyze your data, and prepare for defense step by step.'}
             </p>
           </div>
 
@@ -348,11 +364,14 @@ export default function StudentDashboardPage() {
                   onChange={(e) => handleSelectProject(e.target.value)}
                   className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 focus:outline-none"
                 >
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title.length > 48 ? `${p.title.slice(0, 48)}…` : p.title}
-                    </option>
-                  ))}
+                  {projects.map((p) => {
+                    const safeTitle = String(p.title || 'Untitled Project');
+                    return (
+                      <option key={p.id} value={p.id}>
+                        {safeTitle.length > 48 ? `${safeTitle.slice(0, 48)}…` : safeTitle}
+                      </option>
+                    );
+                  })}
                 </select>
               )}
             </div>
@@ -374,13 +393,32 @@ export default function StudentDashboardPage() {
             </div>
           </div>
 
-          <div className="text-start md:text-end shrink-0">
-            <div className="text-2xl font-black text-emerald-800 dark:text-emerald-300">
-              {overallProgress}%
+          <div className="flex items-center gap-4 shrink-0">
+            <div className="text-start md:text-end">
+              <div className="text-2xl font-black text-emerald-800 dark:text-emerald-300">
+                {overallProgress}%
+              </div>
+              <div className="text-[11px] font-medium text-slate-500">
+                {isArabic ? 'نسبة الإنجاز' : 'Overall Progress'}
+                {lastSyncedAt ? ` · ${lastSyncedAt}` : ''}
+              </div>
             </div>
-            <div className="text-[11px] font-medium text-slate-500">
-              {isArabic ? 'نسبة الإنجاز' : 'Overall Progress'}
-            </div>
+            <button
+              type="button"
+              onClick={() => loadProjects(true)}
+              disabled={isRefreshing}
+              title={isArabic ? 'تحديث من الخادم' : 'Sync from server'}
+              className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 p-2 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 transition disabled:opacity-50"
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </button>
+            <Link
+              href={nextIncompleteStep.href}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800 transition"
+            >
+              <span>{isArabic ? 'متابعة' : 'Continue'}</span>
+              <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+            </Link>
           </div>
         </div>
 
@@ -408,6 +446,57 @@ export default function StudentDashboardPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Live Project Stats Row (Backend Synced) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Link
+          href="/agents/proposal"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-4 shadow-sm hover:border-emerald-400 transition"
+        >
+          <div className="text-[11px] font-semibold text-slate-500">
+            {isArabic ? 'المقترح البحثي' : 'Proposal'}
+          </div>
+          <div className="mt-1 text-lg font-extrabold text-emerald-700 dark:text-emerald-400">
+            {hasProposal ? (isArabic ? 'محفوظ' : 'Saved') : (isArabic ? 'لم يبدأ' : 'Not Started')}
+          </div>
+        </Link>
+
+        <Link
+          href="/agents/literature"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-4 shadow-sm hover:border-blue-400 transition"
+        >
+          <div className="text-[11px] font-semibold text-slate-500">
+            {isArabic ? 'المراجع العلمية' : 'Saved Papers'}
+          </div>
+          <div className="mt-1 text-lg font-extrabold text-blue-700 dark:text-blue-400">
+            {pubCount} {isArabic ? 'ورقة' : pubCount === 1 ? 'Paper' : 'Papers'}
+          </div>
+        </Link>
+
+        <Link
+          href="/agents/methodology"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-4 shadow-sm hover:border-purple-400 transition"
+        >
+          <div className="text-[11px] font-semibold text-slate-500">
+            {isArabic ? 'البيانات المحللة' : 'Datasets'}
+          </div>
+          <div className="mt-1 text-lg font-extrabold text-purple-700 dark:text-purple-400">
+            {datasetCount} {isArabic ? 'ملف' : datasetCount === 1 ? 'File' : 'Files'}
+          </div>
+        </Link>
+
+        <Link
+          href="/agents/thesis"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-4 shadow-sm hover:border-amber-400 transition"
+        >
+          <div className="text-[11px] font-semibold text-slate-500">
+            {isArabic ? 'فصول الأطروحة' : 'Chapters Reviewed'}
+          </div>
+          <div className="mt-1 text-lg font-extrabold text-amber-700 dark:text-amber-400">
+            {chapterCount} {isArabic ? 'فصل' : chapterCount === 1 ? 'Chapter' : 'Chapters'}
+          </div>
+        </Link>
       </div>
 
       {/* Student AI Agent Factory / Sandbox Callout Banner */}

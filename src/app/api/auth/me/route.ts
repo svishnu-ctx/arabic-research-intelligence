@@ -8,16 +8,16 @@ export async function GET(req: NextRequest) {
 
   if (!sessionId) {
     return NextResponse.json(
-      { authenticated: false },
-      { status: 401, headers: { 'Cache-Control': 'no-store' } }
+      { authenticated: false, user: null },
+      { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
   const session = getSession(sessionId);
   if (!session) {
     const res = NextResponse.json(
-      { authenticated: false, error: 'Session expired or invalid.' },
-      { status: 401, headers: { 'Cache-Control': 'no-store' } }
+      { authenticated: false, user: null },
+      { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
     res.headers.set('Set-Cookie', 'ari_session_token=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');
     return res;
