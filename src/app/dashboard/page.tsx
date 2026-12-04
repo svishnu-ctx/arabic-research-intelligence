@@ -26,17 +26,18 @@ import {
   X
 } from 'lucide-react';
 
-interface Project {
+import { StoredProject } from '@/lib/server/storage';
+
+interface DashboardProject extends Omit<Partial<StoredProject>, 'academicLevel'> {
   id: string;
   title: string;
-  field: string;
-  academicLevel: string;
-  preferredLanguage: string;
-  status: string;
-  createdAt: string;
+  field?: string;
+  researchField?: string;
+  academicLevel: 'Undergraduate' | 'Masters' | 'PhD' | string;
+  preferredLanguage?: string;
+  status?: string;
+  createdAt?: string;
   updatedAt: string;
-  proposal?: any;
-  methodology?: any;
 }
 
 export default function StudentDashboardPage() {
@@ -44,7 +45,7 @@ export default function StudentDashboardPage() {
   const { language, direction } = useI18n();
   const isArabic = language === 'ar';
 
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [projects, setProjects] = useState<DashboardProject[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -61,14 +62,14 @@ export default function StudentDashboardPage() {
   // Load projects from backend
   const loadProjects = async () => {
     try {
-      const res = await fetch('/api/research-projects');
+      const res = await fetch('/api/research-projects', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        const list = mergeWithCachedProjects(data.projects || []) as unknown as Project[];
+        const list = mergeWithCachedProjects(data.projects || []) as unknown as DashboardProject[];
         setProjects(list);
         if (typeof window !== 'undefined') {
           const savedId = localStorage.getItem('alwaha_active_project_id');
-          if (savedId && list.some((p: Project) => p.id === savedId)) {
+          if (savedId && list.some((p) => p.id === savedId)) {
             setActiveProjectId(savedId);
           } else if (list.length > 0) {
             setActiveProjectId(list[0].id);
@@ -76,7 +77,7 @@ export default function StudentDashboardPage() {
         }
       }
     } catch {
-      // Fallback
+      // Fallback handled by empty-state default
     } finally {
       setIsLoading(false);
     }
@@ -130,20 +131,155 @@ export default function StudentDashboardPage() {
     }
   };
 
-  const activeProject =
+  const activeProject: DashboardProject =
     projects.find((p) => p.id === activeProjectId) ||
     projects[projects.length - 1] ||
     projects[0] || {
-    id: 'proj_alwaha_01',
-    title: isArabic
-      ? 'تحسين كفاءة شبكات الطاقة المتجددة في دولة الإمارات باستخدام الذكاء الاصطناعي'
-      : 'Optimizing Renewable Energy Microgrids in the UAE using Deep Reinforcement Learning',
-    field: 'Computer Science & Sustainable Engineering',
-    academicLevel: 'MASTERS',
-    preferredLanguage: 'ar',
-    status: 'ACTIVE',
-    updatedAt: new Date().toISOString(),
+      id: 'proj_alwaha_01',
+      title: isArabic
+        ? 'تحسين كفاءة شبكات الطاقة المتجددة في دولة الإمارات باستخدام الذكاء الاصطناعي'
+        : 'Optimizing Renewable Energy Microgrids in the UAE using Deep Reinforcement Learning',
+      researchField: 'Computer Science & Sustainable Engineering',
+      academicLevel: 'Masters',
+      preferredLanguage: 'ar',
+      status: 'ACTIVE',
+      updatedAt: new Date().toISOString(),
+    };
+
+  const projectField = activeProject.researchField || activeProject.field || 'Computer Science & AI';
+  const projectLevelLabel =
+    String(activeProject.academicLevel || '').toUpperCase().includes('PHD')
+      ? isArabic ? 'دكتوراه (Ph.D.)' : 'Ph.D. Dissertation'
+      : String(activeProject.academicLevel || '').toUpperCase().includes('UNDERGRAD')
+      ? isArabic ? 'بكالوريوس (Undergraduate)' : 'Undergraduate'
+      : isArabic ? 'ماجستير (Master’s Thesis)' : 'Master’s Thesis';
+
+  // Compute live stage progress from backend project data
+  const hasProposal = Boolean(activeProject.proposal?.problemStatement || activeProject.proposal?.title);
+  const pubCount = activeProject.publications?.length || 0;
+  const hasMethodology = Boolean(activeProject.methodology?.suggestedDesign);
+  const datasetCount = activeProject.datasets?.length || 0;
+  const chapterCount = activeProject.chapters?.length || 0;
+  const hasDefense = (activeProject.defenseQuestions?.length || 0) > 0;
+
+  const proposalPct = hasProposal ? 100 : 0;
+  const literaturePct = pubCount >= 3 ? 100 : pubCount > 0 ? Math.min(90, pubCount * 35) : 0;
+  const methodologyPct = hasMethodology && datasetCount > 0 ? 100 : hasMethodology || datasetCount > 0 ? 60 : 0;
+  const thesisPct = chapterCount > 0 && hasDefense ? 100 : chapterCount > 0 ? 65 : hasDefense ? 40 : 0;
+
+  const overallProgress = Math.round((proposalPct + literaturePct + methodologyPct + thesisPct) / 4);
+
+  const handleSelectProject = (id: string) => {
+    setActiveProjectId(id);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('alwaha_active_project_id', id);
+    }
   };
+
+  const formatTimeAgo = (iso?: string) => {
+    if (!iso) return isArabic ? 'حديثاً' : 'Recently';
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 60) return isArabic ? `منذ ${Math.max(1, mins)} د` : `${Math.max(1, mins)}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return isArabic ? `منذ ${hrs} س` : `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    return isArabic ? `منذ ${days} ي` : `${days}d ago`;
+  };
+
+  // Build real recent activity list from activeProject
+  const recentActivities = [
+    hasProposal
+      ? {
+          id: 'act-proposal',
+          icon: Lightbulb,
+          iconBg: 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700',
+          title: isArabic ? 'تم حفظ مقترح البحث' : 'Research Proposal Saved',
+          subtitle: activeProject.proposal?.title || activeProject.title,
+          time: formatTimeAgo(activeProject.proposal?.updatedAt || activeProject.updatedAt),
+        }
+      : null,
+    pubCount > 0
+      ? {
+          id: 'act-lit',
+          icon: BookOpen,
+          iconBg: 'bg-blue-50 dark:bg-blue-950 text-blue-700',
+          title: isArabic ? `تم حفظ ${pubCount} مراجع علمية` : `${pubCount} Academic Sources Saved`,
+          subtitle: activeProject.publications?.[0]?.title || (isArabic ? 'مراجعة الأدبيات' : 'Literature Review'),
+          time: formatTimeAgo(activeProject.publications?.[0]?.savedAt || activeProject.updatedAt),
+        }
+      : null,
+    hasMethodology
+      ? {
+          id: 'act-method',
+          icon: LineChart,
+          iconBg: 'bg-purple-50 dark:bg-purple-950 text-purple-700',
+          title: isArabic ? 'تم حفظ تصميم المنهجية' : `Methodology Saved (${activeProject.methodology?.researchType || 'Design'})`,
+          subtitle: activeProject.methodology?.suggestedDesign?.slice(0, 70) || projectField,
+          time: formatTimeAgo(activeProject.methodology?.updatedAt || activeProject.updatedAt),
+        }
+      : null,
+    datasetCount > 0
+      ? {
+          id: 'act-data',
+          icon: BarChart3,
+          iconBg: 'bg-purple-50 dark:bg-purple-950 text-purple-700',
+          title: isArabic ? `تم تحليل ملف البيانات (${activeProject.datasets?.[0]?.filename})` : `Dataset Analyzed: ${activeProject.datasets?.[0]?.filename}`,
+          subtitle: `${activeProject.datasets?.[0]?.rowCount || 0} ${isArabic ? 'صفوف' : 'rows'}`,
+          time: formatTimeAgo(activeProject.datasets?.[0]?.uploadedAt),
+        }
+      : null,
+    chapterCount > 0
+      ? {
+          id: 'act-thesis',
+          icon: GraduationCap,
+          iconBg: 'bg-amber-50 dark:bg-amber-950 text-amber-700',
+          title: isArabic ? `تمت مراجعة ${chapterCount} فصول أطروحة` : `${chapterCount} Thesis Chapter(s) Reviewed`,
+          subtitle: activeProject.chapters?.[0]?.title || (isArabic ? 'مراجعة الأطروحة' : 'Thesis Review'),
+          time: formatTimeAgo(activeProject.chapters?.[0]?.updatedAt),
+        }
+      : null,
+  ].filter(Boolean) as Array<{
+    id: string;
+    icon: React.ComponentType<{ className?: string }>;
+    iconBg: string;
+    title: string;
+    subtitle: string;
+    time: string;
+  }>;
+
+  // Build real student-friendly next steps from activeProject
+  const nextSteps = [
+    {
+      id: 'step-proposal',
+      label: isArabic ? 'إكمال مقترح البحث (Agent 1)' : 'Complete Research Proposal',
+      done: proposalPct === 100,
+      href: '/agents/proposal',
+      tag: proposalPct === 100 ? (isArabic ? 'مكتمل' : 'Done') : (isArabic ? 'ابدأ هنا' : 'Start Here'),
+    },
+    {
+      id: 'step-literature',
+      label: isArabic ? 'جمع وحفظ 3+ أوراق علمية (Agent 2)' : 'Save 3+ Literature Sources',
+      done: literaturePct === 100,
+      href: '/agents/literature',
+      tag: literaturePct === 100 ? (isArabic ? 'مكتمل' : 'Done') : `${pubCount}/3`,
+    },
+    {
+      id: 'step-methodology',
+      label: isArabic ? 'تحديد المنهجية وتحليل البيانات (Agent 3)' : 'Design Methodology & Data Plan',
+      done: methodologyPct === 100,
+      href: '/agents/methodology',
+      tag: methodologyPct === 100 ? (isArabic ? 'مكتمل' : 'Done') : `${methodologyPct}%`,
+    },
+    {
+      id: 'step-thesis',
+      label: isArabic ? 'مراجعة الأطروحة ومحاكاة الدفاع (Agent 4)' : 'Review Thesis & Practice Viva',
+      done: thesisPct === 100,
+      href: '/agents/thesis',
+      tag: thesisPct === 100 ? (isArabic ? 'مكتمل' : 'Done') : `${thesisPct}%`,
+    },
+  ];
+  const pendingCount = nextSteps.filter((s) => !s.done).length;
 
   return (
     <div className="space-y-8" dir={direction}>
@@ -157,23 +293,23 @@ export default function StudentDashboardPage() {
                 <span>جامعة الواحة • Al-Waha University</span>
               </span>
               <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isArabic ? 'مستوى البحث: ماجستير (Master’s Thesis)' : 'Research Level: Master’s Thesis'}
+                {projectLevelLabel}
               </span>
               <span className="rounded-full bg-blue-50 dark:bg-blue-950 px-2.5 py-0.5 text-[10px] font-bold text-blue-800 dark:text-blue-300">
-                {isArabic ? 'البرنامج: علوم وهندسة الحاسوب' : 'Program: M.Sc. Computer Science'}
+                {projectField}
               </span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               {isArabic
-                ? `أهلاً بك، ${user?.displayName || 'مريم المزروعي'}`
-                : `Welcome, ${user?.displayName || 'Maryam Al-Mazrouei'}`}
+                ? `أهلاً بك، ${user?.displayName || 'طالب جامعة الواحة'}`
+                : `Welcome, ${user?.displayName || 'Student'}`}
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
               {isArabic
-                ? 'جناح الذكاء البحثي للطلبة يدعم مسارك الأكاديمي عبر وكلاء الذكاء الاصطناعي الأربعة المدعومين بنموذج فنار (Fanar API) مع اكتشاف الأوراق العلمية الحقيقية وتحليل البيانات.'
-                : 'Your Academic Research Suite guides your lifecycle through four specialized AI agents powered by Fanar API, real OpenAlex/Crossref publication discovery, and statistical dataset analysis.'}
+                ? 'خطط لبحثك، استكشف الأوراق العلمية، حلل بياناتك، وأعد أطروحتك خطوة بخطوة مع الوكلاء الأربعة.'
+                : 'Plan your research, find real academic papers, analyze your data, and prepare your thesis step by step.'}
             </p>
           </div>
 
@@ -184,14 +320,14 @@ export default function StudentDashboardPage() {
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-md hover:bg-emerald-800 transition cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              <span>{isArabic ? 'إنشاء مشروع بحثي جديد' : 'Create New Research Project'}</span>
+              <span>{isArabic ? 'مشروع بحثي جديد' : 'New Research Project'}</span>
             </button>
             <Link
               href="/projects"
               className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition"
             >
               <FolderOpen className="h-4 w-4 text-emerald-600" />
-              <span>{isArabic ? 'إدارة المشاريع' : 'Manage Projects'}</span>
+              <span>{isArabic ? 'مشاريعي' : 'My Projects'}</span>
             </Link>
           </div>
         </div>
@@ -200,30 +336,50 @@ export default function StudentDashboardPage() {
       {/* Active Research Project Progress Card */}
       <div className="rounded-3xl border border-emerald-100 dark:border-emerald-900/40 bg-gradient-to-br from-emerald-50/70 via-white dark:via-slate-850 to-teal-50/40 p-6 sm:p-7 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-emerald-100 dark:border-emerald-900/30">
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">
-              {isArabic ? 'المشروع البحثي النشط حالياً' : 'Current Active Research Project'}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">
+                {isArabic ? 'المشروع البحثي النشط' : 'Active Research Project'}
+              </span>
+              {projects.length > 1 && (
+                <select
+                  aria-label="Switch active research project"
+                  value={activeProject.id}
+                  onChange={(e) => handleSelectProject(e.target.value)}
+                  className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 focus:outline-none"
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title.length > 48 ? `${p.title.slice(0, 48)}…` : p.title}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
             <h2 className="mt-1 text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               {activeProject.title}
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-              <span>{activeProject.field}</span>
+              <span>{projectField}</span>
               <span>•</span>
-              <span>{isArabic ? 'المستوى الأكاديمي:' : 'Level:'} {activeProject.academicLevel}</span>
+              <span>{projectLevelLabel}</span>
               <span>•</span>
               <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                {isArabic ? 'الحالة: قيد البحث والتطوير' : 'Status: In Progress'}
+                {isLoading
+                  ? (isArabic ? 'جاري التحميل...' : 'Syncing...')
+                  : overallProgress === 100
+                  ? (isArabic ? 'مكتمل' : 'Completed')
+                  : (isArabic ? 'قيد التقدم' : 'In Progress')}
               </span>
             </div>
           </div>
 
           <div className="text-start md:text-end shrink-0">
             <div className="text-2xl font-black text-emerald-800 dark:text-emerald-300">
-              68%
+              {overallProgress}%
             </div>
             <div className="text-[11px] font-medium text-slate-500">
-              {isArabic ? 'نسبة الإنجاز الأكاديمي' : 'Research Milestone Completion'}
+              {isArabic ? 'نسبة الإنجاز' : 'Overall Progress'}
             </div>
           </div>
         </div>
@@ -231,24 +387,24 @@ export default function StudentDashboardPage() {
         {/* Progress Bars */}
         <div className="mt-4 space-y-2">
           <div className="h-2.5 w-full rounded-full bg-emerald-100 dark:bg-emerald-950 overflow-hidden">
-            <div className="h-full rounded-full bg-emerald-600" style={{ width: '68%' }}></div>
+            <div className="h-full rounded-full bg-emerald-600 transition-all duration-500" style={{ width: `${overallProgress}%` }}></div>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-            <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>{isArabic ? '1. المقترح (100%)' : '1. Proposal (100%)'}</span>
+            <div className={`flex items-center gap-1.5 ${proposalPct === 100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500'}`}>
+              {proposalPct === 100 ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+              <span>{isArabic ? `1. المقترح (${proposalPct}%)` : `1. Proposal (${proposalPct}%)`}</span>
             </div>
-            <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>{isArabic ? '2. الأدبيات (85%)' : '2. Literature (85%)'}</span>
+            <div className={`flex items-center gap-1.5 ${literaturePct === 100 ? 'text-emerald-700 dark:text-emerald-400' : literaturePct > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'}`}>
+              {literaturePct === 100 ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+              <span>{isArabic ? `2. الأدبيات (${literaturePct}%)` : `2. Literature (${literaturePct}%)`}</span>
             </div>
-            <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-              <Clock className="h-3.5 w-3.5" />
-              <span>{isArabic ? '3. المنهجية (60%)' : '3. Methodology (60%)'}</span>
+            <div className={`flex items-center gap-1.5 ${methodologyPct === 100 ? 'text-emerald-700 dark:text-emerald-400' : methodologyPct > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500'}`}>
+              {methodologyPct === 100 ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+              <span>{isArabic ? `3. المنهجية (${methodologyPct}%)` : `3. Methodology (${methodologyPct}%)`}</span>
             </div>
-            <div className="flex items-center gap-1.5 text-slate-400">
-              <Clock className="h-3.5 w-3.5" />
-              <span>{isArabic ? '4. الأطروحة (30%)' : '4. Thesis (30%)'}</span>
+            <div className={`flex items-center gap-1.5 ${thesisPct === 100 ? 'text-emerald-700 dark:text-emerald-400' : thesisPct > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`}>
+              {thesisPct === 100 ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+              <span>{isArabic ? `4. الأطروحة (${thesisPct}%)` : `4. Thesis (${thesisPct}%)`}</span>
             </div>
           </div>
         </div>
@@ -310,7 +466,7 @@ export default function StudentDashboardPage() {
                 <Lightbulb className="h-6 w-6" />
               </div>
               <span className="rounded-full bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200">
-                Agent 1
+                {hasProposal ? (isArabic ? 'Agent 1 • مكتمل' : 'Agent 1 • Saved') : 'Agent 1'}
               </span>
             </div>
             <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 transition">
@@ -318,11 +474,11 @@ export default function StudentDashboardPage() {
             </h4>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {isArabic
-                ? 'توليد وصياغة المشكلة البحثية، الأهداف، الأسئلة والفرضيات، وخطة مقترح أكاديمي متكاملة وحفظها بالمشروع.'
-                : 'Brainstorm research problems, generate objectives, hypotheses, scope, and export formal academic proposals.'}
+                ? 'حدّد مشكلة البحث، الأهداف، والأسئلة البحثية واحفظ مقترحك في دقائق.'
+                : 'Define your problem statement, objectives, and research questions in minutes.'}
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
-              <span>{isArabic ? 'فتح بيئة إعداد المقترح' : 'Launch Proposal Agent'}</span>
+              <span>{isArabic ? 'فتح الوكيل' : 'Open Proposal Agent'}</span>
               <ChevronRight className={`h-4 w-4 ${isArabic ? 'rotate-180' : ''}`} />
             </div>
           </Link>
@@ -337,19 +493,19 @@ export default function StudentDashboardPage() {
                 <BookOpen className="h-6 w-6" />
               </div>
               <span className="rounded-full bg-blue-100 dark:bg-blue-900/60 px-2.5 py-1 text-[10px] font-extrabold text-blue-800 dark:text-blue-200">
-                Agent 2
+                {pubCount > 0 ? (isArabic ? `Agent 2 • ${pubCount} مراجع` : `Agent 2 • ${pubCount} Saved`) : 'Agent 2'}
               </span>
             </div>
             <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-blue-700 transition">
-              {isArabic ? 'مراجعة الأدبيات واستكشاف الأبحاث' : 'Literature Review & Discovery'}
+              {isArabic ? 'مراجعة الأدبيات' : 'Literature Review'}
             </h4>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {isArabic
-                ? 'استعلام مباشر عن أوراق حقيقية عبر OpenAlex و Crossref، جدول مقارنة علمي، واستخلاص الفجوات وتوليد المراجعة بنموذج فنار.'
-                : 'Search live OpenAlex and Crossref academic databases, compare studies in a matrix, and synthesize literature themes.'}
+                ? 'ابحث عن أوراق علمية حقيقية، قارن بينها، واكتشف الفجوات البحثية بسهولة.'
+                : 'Find real published papers, compare key studies, and spot research gaps easily.'}
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400">
-              <span>{isArabic ? 'فتح بيئة مراجعة الأدبيات' : 'Launch Literature Agent'}</span>
+              <span>{isArabic ? 'فتح الوكيل' : 'Open Literature Agent'}</span>
               <ChevronRight className={`h-4 w-4 ${isArabic ? 'rotate-180' : ''}`} />
             </div>
           </Link>
@@ -364,19 +520,19 @@ export default function StudentDashboardPage() {
                 <LineChart className="h-6 w-6" />
               </div>
               <span className="rounded-full bg-purple-100 dark:bg-purple-900/60 px-2.5 py-1 text-[10px] font-extrabold text-purple-800 dark:text-purple-200">
-                Agent 3
+                {hasMethodology ? (isArabic ? 'Agent 3 • محفوظة' : 'Agent 3 • Saved') : 'Agent 3'}
               </span>
             </div>
             <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-purple-700 transition">
-              {isArabic ? 'المنهجية وتحليل البيانات' : 'Methodology & Data Analysis Advisor'}
+              {isArabic ? 'المنهجية وتحليل البيانات' : 'Methodology & Data Analysis'}
             </h4>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {isArabic
-                ? 'تصميم المنهجية العلمية (كمية/نوعية/مختلطة)، رفع مجموعات بيانات CSV/XLSX، واستخراج إحصاءات حقيقية وتفسيرها بفنار.'
-                : 'Formulate quantitative/qualitative designs, upload CSV datasets, calculate descriptive statistics, and interpret results.'}
+                ? 'صمّم منهجية دراستك وارفع ملف البيانات CSV لتحليل الإحصاءات تلقائياً.'
+                : 'Design your study method and upload a CSV dataset for instant summary stats.'}
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-purple-700 dark:text-purple-400">
-              <span>{isArabic ? 'فتح بيئة تحليل المنهجية' : 'Launch Methodology Agent'}</span>
+              <span>{isArabic ? 'فتح الوكيل' : 'Open Methodology Agent'}</span>
               <ChevronRight className={`h-4 w-4 ${isArabic ? 'rotate-180' : ''}`} />
             </div>
           </Link>
@@ -391,19 +547,19 @@ export default function StudentDashboardPage() {
                 <GraduationCap className="h-6 w-6" />
               </div>
               <span className="rounded-full bg-amber-100 dark:bg-amber-900/60 px-2.5 py-1 text-[10px] font-extrabold text-amber-800 dark:text-amber-200">
-                Agent 4
+                {chapterCount > 0 ? (isArabic ? `Agent 4 • ${chapterCount} فصول` : `Agent 4 • ${chapterCount} Reviewed`) : 'Agent 4'}
               </span>
             </div>
             <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-amber-700 transition">
-              {isArabic ? 'مراجعة الأطروحة ومحاكاة الدفاع (Viva)' : 'Thesis Review & Defense Preparation'}
+              {isArabic ? 'مراجعة الأطروحة والدفاع' : 'Thesis Review & Viva Prep'}
             </h4>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {isArabic
-                ? 'تقييم فصول الأطروحة نقدياً، فحص التماسك الأكاديمي والاستشهادات، وتوليد أسئلة مناقشة حية لاختبار جاهزية الطالب.'
-                : 'Critique dissertation chapters for coherence and academic rigor, and simulate challenging viva defense questions.'}
+                ? 'راجع فصول أطروحتك تلقائياً وتدرّب على أسئلة لجنة المناقشة قبل التخرج.'
+                : 'Review your saved drafts automatically and practice viva defense questions.'}
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
-              <span>{isArabic ? 'فتح بيئة الأطروحة والمناقشة' : 'Launch Thesis Agent'}</span>
+              <span>{isArabic ? 'فتح الوكيل' : 'Open Thesis Agent'}</span>
               <ChevronRight className={`h-4 w-4 ${isArabic ? 'rotate-180' : ''}`} />
             </div>
           </Link>
@@ -416,124 +572,89 @@ export default function StudentDashboardPage() {
         <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              {isArabic ? 'النشاط البحثي الأخير بالذكاء الاصطناعي' : 'Recent AI Research Activity'}
+              {isArabic ? 'النشاط الأخير في مشروعك' : 'Recent Project Activity'}
             </h3>
             <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-              {isArabic ? 'بيانات نموذجية موثقة' : 'Sample Activity Data'}
+              {isArabic ? `${recentActivities.length} تحديثات` : `${recentActivities.length} Live Updates`}
             </span>
           </div>
 
           <div className="mt-4 space-y-3.5">
-            <div className="flex items-start gap-3 text-xs">
-              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950 p-2 text-emerald-700 shrink-0">
-                <Lightbulb className="h-4 w-4" />
+            {recentActivities.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-5 text-center text-xs text-slate-500">
+                {isArabic
+                  ? 'لا يوجد نشاط محفوظ بعد لهذا المشروع. ابدأ بوكيل المقترح (Agent 1).'
+                  : 'No saved activity yet for this project. Start with Agent 1 to build your proposal.'}
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-bold text-slate-900 dark:text-white">
-                  {isArabic ? 'توليد أسئلة وفرضيات البحث' : 'Generated Research Questions & Hypotheses'}
-                </div>
-                <div className="text-[11px] text-slate-500 truncate">
-                  {isArabic ? 'بواسطة وكيل مقترح البحث • نموذج فنار Fanar' : 'Agent 1: Proposal Agent • Fanar API'}
-                </div>
-              </div>
-              <span className="text-[10px] text-slate-400 shrink-0">
-                {isArabic ? 'منذ ساعتين' : '2h ago'}
-              </span>
-            </div>
-
-            <div className="flex items-start gap-3 text-xs">
-              <div className="rounded-xl bg-blue-50 dark:bg-blue-950 p-2 text-blue-700 shrink-0">
-                <BookOpen className="h-4 w-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-bold text-slate-900 dark:text-white">
-                  {isArabic ? 'استرداد 8 أوراق من OpenAlex و Crossref' : 'Retrieved 8 Papers from OpenAlex & Crossref'}
-                </div>
-                <div className="text-[11px] text-slate-500 truncate">
-                  {isArabic ? 'مراجعة الأدبيات حول: Energy Optimization in GCC' : 'Literature Review on GCC Energy Optimization'}
-                </div>
-              </div>
-              <span className="text-[10px] text-slate-400 shrink-0">
-                {isArabic ? 'اليوم 09:30' : 'Today 09:30'}
-              </span>
-            </div>
-
-            <div className="flex items-start gap-3 text-xs">
-              <div className="rounded-xl bg-purple-50 dark:bg-purple-950 p-2 text-purple-700 shrink-0">
-                <LineChart className="h-4 w-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-bold text-slate-900 dark:text-white">
-                  {isArabic ? 'تحليل إحصائي لمجموعة بيانات الطاقة' : 'Dataset Descriptive Statistics Analyzed'}
-                </div>
-                <div className="text-[11px] text-slate-500 truncate">
-                  {isArabic ? 'ملف CSV: alwaha_solar_grid_2025.csv' : 'CSV: alwaha_solar_grid_2025.csv (1,240 rows)'}
-                </div>
-              </div>
-              <span className="text-[10px] text-slate-400 shrink-0">
-                {isArabic ? 'أمس' : 'Yesterday'}
-              </span>
-            </div>
+            ) : (
+              recentActivities.map((act) => {
+                const Icon = act.icon;
+                return (
+                  <div key={act.id} className="flex items-start gap-3 text-xs">
+                    <div className={`rounded-xl p-2 shrink-0 ${act.iconBg}`}>
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-bold text-slate-900 dark:text-white">{act.title}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{act.subtitle}</div>
+                    </div>
+                    <span className="text-[10px] text-slate-400 shrink-0">{act.time}</span>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
 
-        {/* Pending Research Tasks */}
+        {/* Student Next Steps */}
         <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              {isArabic ? 'المهام البحثية المستمرة' : 'Pending Research Milestones'}
+              {isArabic ? 'خطواتك القادمة' : 'Your Next Steps'}
             </h3>
             <span className="rounded-md bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
-              3 Pending
+              {pendingCount === 0
+                ? (isArabic ? 'مكتمل بالكامل' : 'All Done!')
+                : (isArabic ? `${pendingCount} متبقية` : `${pendingCount} Remaining`)}
             </span>
           </div>
 
           <div className="mt-4 space-y-3">
-            <div className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-xs">
-              <div className="flex items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  defaultChecked
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
-                />
-                <span className="font-medium text-slate-800 dark:text-slate-200 line-through text-slate-400">
-                  {isArabic ? 'صياغة مشكلة البحث وأهداف الدراسة الأولية' : 'Draft Research Problem & Objectives'}
+            {nextSteps.map((step) => (
+              <Link
+                key={step.id}
+                href={step.href}
+                className={`flex items-center justify-between p-3 rounded-2xl border text-xs transition hover:border-emerald-400 ${
+                  step.done
+                    ? 'border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50'
+                    : 'border-amber-200 dark:border-amber-900/50 bg-amber-50/30 dark:bg-amber-950/20'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {step.done ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                  ) : (
+                    <Clock className="h-4 w-4 text-amber-600 shrink-0" />
+                  )}
+                  <span
+                    className={`font-semibold truncate ${
+                      step.done
+                        ? 'text-slate-400 line-through'
+                        : 'text-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    {step.label}
+                  </span>
+                </div>
+                <span
+                  className={`text-[10px] font-bold shrink-0 ms-2 ${
+                    step.done ? 'text-emerald-700' : 'text-amber-700'
+                  }`}
+                >
+                  {step.tag}
                 </span>
-              </div>
-              <span className="text-[10px] font-bold text-emerald-700">
-                {isArabic ? 'مكتمل' : 'Done'}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/30 dark:bg-amber-950/20 text-xs">
-              <div className="flex items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
-                />
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
-                  {isArabic ? 'مقارنة 4 دراسات إماراتية في مصفوفة الأدبيات' : 'Compare 4 regional studies in Literature Matrix'}
-                </span>
-              </div>
-              <span className="text-[10px] font-bold text-amber-700">
-                {isArabic ? 'مستحق غداً' : 'Due Tomorrow'}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-xs">
-              <div className="flex items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
-                />
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
-                  {isArabic ? 'تشغيل فحص نقد الأطروحة لفصل المنهجية' : 'Run Viva simulation for Chapter 3 Methodology'}
-                </span>
-              </div>
-              <span className="text-[10px] font-bold text-slate-500">
-                {isArabic ? 'الأسبوع القادم' : 'Next Week'}
-              </span>
-            </div>
+              </Link>
+            ))}
           </div>
         </div>
       </div>

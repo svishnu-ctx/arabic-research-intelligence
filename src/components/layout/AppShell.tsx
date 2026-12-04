@@ -30,13 +30,23 @@ import {
   RefreshCw,
   FolderOpen,
   Bot,
-  Award
+  Award,
+  PanelLeftOpen,
+  PanelLeftClose,
+  ChevronUp,
+  ChevronDown
 } from 'lucide-react';
 
 interface ProjectOption {
   id: string;
   title: string;
   academicLevel: string;
+  proposal?: unknown;
+  publications?: unknown[];
+  methodology?: unknown;
+  datasets?: unknown[];
+  chapters?: unknown[];
+  defenseQuestions?: unknown[];
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -45,7 +55,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
 
+  const isDashboardPage = pathname === '/dashboard';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(pathname !== '/dashboard');
+  const [headerOpen, setHeaderOpen] = useState<boolean>(pathname !== '/dashboard');
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string>('proj_alwaha_01');
   const [fanarStatus, setFanarStatus] = useState<{
@@ -62,16 +75,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isArabic = language === 'ar';
 
+  // Default sidebar and header to collapsed/off on /dashboard only
+  useEffect(() => {
+    const onDash = pathname === '/dashboard';
+    setSidebarOpen(!onDash);
+    setHeaderOpen(!onDash);
+  }, [pathname]);
+
   // Load projects list and Fanar status
   useEffect(() => {
     if (!user) return;
 
-    fetch('/api/research-projects')
+    fetch('/api/research-projects', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data.projects && data.projects.length > 0) {
           setProjects(data.projects);
-          setActiveProjectId(data.projects[0].id);
+          const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
+          if (savedId && data.projects.some((p: ProjectOption) => p.id === savedId)) {
+            setActiveProjectId(savedId);
+          } else {
+            setActiveProjectId(data.projects[0].id);
+          }
         }
       })
       .catch(() => { });
@@ -289,12 +314,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ? adminNavItems
     : studentNavItems;
 
+  const activeHeaderProject = projects.find((p) => p.id === activeProjectId) || projects[0];
+  const headerProgress = activeHeaderProject
+    ? Math.round(
+        ((activeHeaderProject.proposal ? 100 : 0) +
+          ((activeHeaderProject.publications?.length || 0) >= 3
+            ? 100
+            : (activeHeaderProject.publications?.length || 0) * 35) +
+          (activeHeaderProject.methodology && (activeHeaderProject.datasets?.length || 0) > 0
+            ? 100
+            : activeHeaderProject.methodology || (activeHeaderProject.datasets?.length || 0) > 0
+            ? 60
+            : 0) +
+          ((activeHeaderProject.chapters?.length || 0) > 0 && (activeHeaderProject.defenseQuestions?.length || 0) > 0
+            ? 100
+            : (activeHeaderProject.chapters?.length || 0) > 0
+            ? 65
+            : 0)) /
+          4
+      )
+    : 0;
+
   return (
     <div className="flex min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100" dir={direction}>
       {/* Desktop Sidebar */}
+      {sidebarOpen && (
       <aside className="hidden w-72 flex-col border-e border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 shadow-sm md:flex shrink-0">
         {/* University Header Branding */}
-        <div className="flex h-20 items-center border-b border-slate-100 dark:border-slate-800 px-6 gap-3">
+        <div className="flex h-20 items-center justify-between border-b border-slate-100 dark:border-slate-800 px-6 gap-2">
+          <div className="flex items-center gap-3 overflow-hidden">
           <div className={`flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-md ${
             isSupervisor
               ? 'bg-indigo-700 shadow-indigo-700/20'
@@ -320,6 +368,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 : (isSupervisor ? 'Faculty Supervisor Suite' : isAdmin ? 'AI Governance Portal' : 'Student Research AI')}
             </div>
           </div>
+          </div>
+          {isDashboardPage && (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              title={isArabic ? 'طي القائمة الجانبية' : 'Collapse Sidebar'}
+              className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 transition shrink-0"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         {/* Profile Card (Student vs Supervisor vs Admin) */}
@@ -468,12 +527,57 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
       </aside>
+      )}
 
       {/* Main Area */}
       <div className="flex flex-1 flex-col min-w-0">
+        {/* Compact Toggle Bar on /dashboard when Sidebar or Header is collapsed */}
+        {isDashboardPage && (!sidebarOpen || !headerOpen) && (
+          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 px-4 md:px-8 py-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                    setMobileMenuOpen(!mobileMenuOpen);
+                  } else {
+                    setSidebarOpen(!sidebarOpen);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              >
+                {sidebarOpen ? <PanelLeftClose className="h-3.5 w-3.5 text-emerald-700" /> : <PanelLeftOpen className="h-3.5 w-3.5 text-emerald-700" />}
+                <span>{sidebarOpen ? (isArabic ? 'إخفاء القائمة' : 'Hide Sidebar') : (isArabic ? 'القائمة' : 'Open Sidebar')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setHeaderOpen(!headerOpen)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              >
+                {headerOpen ? <ChevronUp className="h-3.5 w-3.5 text-emerald-700" /> : <ChevronDown className="h-3.5 w-3.5 text-emerald-700" />}
+                <span>{headerOpen ? (isArabic ? 'إخفاء الشريط العلوي' : 'Hide Header') : (isArabic ? 'إظهار الشريط العلوي' : 'Show Header')}</span>
+              </button>
+            </div>
+            <div className="text-xs font-bold text-emerald-800 dark:text-emerald-400">
+              {isArabic ? 'جامعة الواحة' : 'Al-Waha University'}
+            </div>
+          </div>
+        )}
+
         {/* Top Header */}
+        {headerOpen && (
         <header className="flex h-16 items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 px-4 md:px-8">
           <div className="flex items-center gap-3">
+            {isDashboardPage && !sidebarOpen && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                title={isArabic ? 'فتح القائمة الجانبية' : 'Open Sidebar'}
+                className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+            )}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 md:hidden"
@@ -534,9 +638,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                 </div>
                 <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
-                  <span>{isArabic ? 'إنجاز الأطروحة: 68%' : 'Thesis Progress: 68%'}</span>
+                  <span>{isArabic ? `إنجاز الأطروحة: ${headerProgress}%` : `Thesis Progress: ${headerProgress}%`}</span>
                   <div className="w-12 h-1.5 bg-emerald-200 dark:bg-emerald-800 rounded-full overflow-hidden">
-                    <div className="w-[68%] h-full bg-emerald-600 rounded-full" />
+                    <div className="h-full bg-emerald-600 rounded-full transition-all" style={{ width: `${headerProgress}%` }} />
                   </div>
                 </div>
               </div>
@@ -643,8 +747,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Globe className="h-3.5 w-3.5 text-emerald-600" />
               <span>{isArabic ? 'English (EN)' : 'العربية (AR)'}</span>
             </button>
+
+            {isDashboardPage && (
+              <button
+                type="button"
+                onClick={() => setHeaderOpen(false)}
+                title={isArabic ? 'إخفاء الشريط العلوي' : 'Collapse Header'}
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-700 dark:hover:bg-slate-700 transition"
+              >
+                <ChevronUp className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </header>
+        )}
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
