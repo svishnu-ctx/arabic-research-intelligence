@@ -311,27 +311,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ? adminNavItems
     : studentNavItems;
 
-  const activeHeaderProject = projects.find((p) => p.id === activeProjectId) || projects[0];
-  const headerProgress = activeHeaderProject
-    ? Math.round(
-        ((activeHeaderProject.proposal ? 100 : 0) +
-          ((activeHeaderProject.publications?.length || 0) >= 3
-            ? 100
-            : (activeHeaderProject.publications?.length || 0) * 35) +
-          (activeHeaderProject.methodology && (activeHeaderProject.datasets?.length || 0) > 0
-            ? 100
-            : activeHeaderProject.methodology || (activeHeaderProject.datasets?.length || 0) > 0
-            ? 60
-            : 0) +
-          ((activeHeaderProject.chapters?.length || 0) > 0 && (activeHeaderProject.defenseQuestions?.length || 0) > 0
-            ? 100
-            : (activeHeaderProject.chapters?.length || 0) > 0
-            ? 65
-            : 0)) /
-          4
-      )
-    : 0;
-
   return (
     <div className="flex min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100" dir={direction}>
       {/* Desktop Sidebar */}
@@ -600,95 +579,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </span>
                   </div>
                 </div>
-                <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
-                  <span>{isArabic ? `إنجاز الأطروحة: ${headerProgress}%` : `Thesis Progress: ${headerProgress}%`}</span>
-                  <div className="w-12 h-1.5 bg-emerald-200 dark:bg-emerald-800 rounded-full overflow-hidden">
-                    <div className="h-full bg-emerald-600 rounded-full transition-all" style={{ width: `${headerProgress}%` }} />
-                  </div>
-                </div>
               </div>
             )}
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Live Fanar Provider Status Pill */}
-            <div className={`hidden lg:flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
-              isSupervisor
-                ? 'border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300'
-                : user?.role === 'admin'
-                ? 'border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300'
-                : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
-            }`}>
-              <span className="relative flex h-2 w-2">
-                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                  isSupervisor ? 'bg-indigo-400' : user?.role === 'admin' ? 'bg-purple-400' : 'bg-emerald-400'
-                }`}></span>
-                <span className={`relative inline-flex rounded-full h-2 w-2 ${
-                  isSupervisor ? 'bg-indigo-500' : user?.role === 'admin' ? 'bg-purple-500' : 'bg-emerald-500'
-                }`}></span>
-              </span>
-              <span>Fanar AI • Online ({fanarStatus.latencyMs || 340}ms)</span>
-            </div>
-
-            {/* Quick Role Switcher Pill (Ignore Auth / Instant Testing across all roles) */}
-            <div className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-semibold">
-              <span className="text-slate-400 px-1 text-[10px]">{isArabic ? 'الدور:' : 'Role:'}</span>
-              <button
-                onClick={() => {
-                  const studentUser = {
-                    id: 'usr_student_01',
-                    username: 'student@alwaha.ac.ae',
-                    role: 'student' as const,
-                    displayName: 'Maryam Al-Mazrouei (مريم المزروعي)',
-                    email: 'student@alwaha.ac.ae',
-                  };
-                  localStorage.setItem('mock_auth_user_session', JSON.stringify(studentUser));
-                  window.location.href = '/dashboard/student';
-                }}
-                className={`px-2 py-0.5 rounded-lg transition ${
-                  user?.role === 'student' ? 'bg-emerald-600 text-white font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                }`}
-              >
-                {isArabic ? 'طالب' : 'Student'}
-              </button>
-              <button
-                onClick={() => {
-                  const supervisorUser = {
-                    id: 'usr_supervisor_01',
-                    username: 'falzahra@alwaha.ac.ae',
-                    role: 'supervisor' as const,
-                    displayName: 'Dr. Fatima Al-Zahra (د. فاطمة الزهراء)',
-                    email: 'falzahra@alwaha.ac.ae',
-                  };
-                  localStorage.setItem('mock_auth_user_session', JSON.stringify(supervisorUser));
-                  window.location.href = '/supervisor/dashboard';
-                }}
-                className={`px-2 py-0.5 rounded-lg transition ${
-                  isSupervisor ? 'bg-indigo-600 text-white font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                }`}
-              >
-                {isArabic ? 'مشرف' : 'Supervisor'}
-              </button>
-              <button
-                onClick={() => {
-                  const adminUser = {
-                    id: 'usr_admin_01',
-                    username: 'admin.research@alwaha.ac.ae',
-                    role: 'admin' as const,
-                    displayName: 'Prof. Dr. Tariq Al-Nuaimi (أ.د. طارق النعيمي)',
-                    email: 'admin.research@alwaha.ac.ae',
-                  };
-                  localStorage.setItem('mock_auth_user_session', JSON.stringify(adminUser));
-                  window.location.href = '/dashboard/admin/insights';
-                }}
-                className={`px-2 py-0.5 rounded-lg transition ${
-                  user?.role === 'admin' ? 'bg-purple-600 text-white font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                }`}
-              >
-                {isArabic ? 'إدارة' : 'Admin'}
-              </button>
-            </div>
-
             {/* Dark / Light Toggle */}
             <button
               onClick={toggleTheme}
