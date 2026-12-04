@@ -252,7 +252,7 @@ const initialProject: StoredProject = {
   ]
 };
 
-memoryProjects.set(initialProject.id, initialProject);
+// Do not pre-seed projects on startup; students start clean at 0% and create their own project.
 
 export class ServerStorage {
   public static getStudent(): StudentProfile {
@@ -264,7 +264,7 @@ export class ServerStorage {
   }
 
   public static getProject(id: string): StoredProject | null {
-    return memoryProjects.get(id) || null;
+    return memoryProjects.get(id) || (id === initialProject.id ? initialProject : null);
   }
 
   public static createProject(data: Partial<StoredProject> & { title: string; researchField: string; academicLevel: 'Undergraduate' | 'Masters' | 'PhD' }): StoredProject {
@@ -277,7 +277,7 @@ export class ServerStorage {
       researchField: data.researchField,
       academicLevel: data.academicLevel,
       description: data.description || '',
-      completionProgress: 15,
+      completionProgress: 0,
       dataClassification: data.dataClassification || 'Restricted',
       encryptionAtRest: true,
       exportRestricted: data.dataClassification === 'Public' ? false : true,
@@ -286,7 +286,7 @@ export class ServerStorage {
           id: `aud_${Date.now()}`,
           timestamp: new Date().toISOString(),
           action: 'Project Created',
-          actor: 'Maryam Al-Mazrouei (مريم المزروعي)',
+          actor: 'Al-Waha Student',
           details: 'Project initialized with Al-Waha Data Boundary protection and AES-256 encryption.',
           status: 'Allowed',
         }
@@ -295,18 +295,7 @@ export class ServerStorage {
       updatedAt: new Date().toISOString(),
       publications: [],
       datasets: [],
-      chapters: [
-        {
-          id: `chap_${Date.now()}_1`,
-          chapterNumber: 1,
-          title: 'Chapter 1: Introduction and Problem Formulation',
-          content: '',
-          wordCount: 0,
-          version: 1,
-          updatedAt: new Date().toISOString(),
-          reviews: []
-        }
-      ],
+      chapters: [],
       defenseQuestions: []
     };
 
@@ -345,7 +334,7 @@ export class ServerStorage {
       researchField: 'Artificial Intelligence & Computing',
       academicLevel: 'Masters',
       description: fallbackTitle || 'Academic research inquiry at Al-Waha University',
-      completionProgress: 20,
+      completionProgress: 0,
       dataClassification: 'Restricted',
       encryptionAtRest: true,
       exportRestricted: true,
@@ -363,18 +352,7 @@ export class ServerStorage {
       updatedAt: new Date().toISOString(),
       publications: [],
       datasets: [],
-      chapters: [
-        {
-          id: `chap_${Date.now()}_1`,
-          chapterNumber: 1,
-          title: 'Chapter 1: Introduction and Problem Formulation',
-          content: '',
-          wordCount: 0,
-          version: 1,
-          updatedAt: new Date().toISOString(),
-          reviews: []
-        }
-      ],
+      chapters: [],
       defenseQuestions: []
     };
 

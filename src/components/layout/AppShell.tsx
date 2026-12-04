@@ -632,8 +632,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       {projects.length > 0
                         ? projects.find((p) => p.id === activeProjectId)?.title || projects[0].title
                         : isArabic
-                          ? 'الذكاء الاصطناعي في الطاقة المتجددة'
-                          : 'AI in Renewable Energy Optimization'}
+                          ? 'لا يوجد مشروع نشط'
+                          : 'No Active Project'}
                     </span>
                   </div>
                 </div>

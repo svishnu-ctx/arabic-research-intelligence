@@ -141,15 +141,15 @@ export default function StudentDashboardPage() {
     projects.find((p) => p.id === activeProjectId) ||
     projects[projects.length - 1] ||
     projects[0] || {
-      id: 'proj_alwaha_01',
+      id: '',
       title: isArabic
-        ? 'تحسين كفاءة شبكات الطاقة المتجددة في المملكة العربية السعودية (رؤية 2030)'
-        : 'Optimizing Renewable Energy Microgrids in Saudi Arabia (Vision 2030)',
-      researchField: 'Computer Science & Sustainable Engineering',
+        ? 'لم يتم إنشاء مشروع بحثي بعد — أنشئ مشروعك الأول'
+        : 'No Research Project Yet — Create Your First Project',
+      researchField: isArabic ? 'اختر مجالك البحثي' : 'Select your research field',
       academicLevel: 'Masters',
       preferredLanguage: 'ar',
-      status: 'ACTIVE',
-      updatedAt: new Date().toISOString(),
+      status: 'NEW',
+      updatedAt: '',
     };
 
   const projectField = activeProject.researchField || activeProject.field || 'Computer Science & AI';
