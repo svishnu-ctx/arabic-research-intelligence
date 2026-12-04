@@ -7,6 +7,7 @@ export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const action = body.action as 'recommend' | 'design' | undefined;
     const projectId = body.projectId as string | undefined;
     const track: 'software' | 'hardware' = body.track === 'hardware' ? 'hardware' : 'software';
     const language: 'ar' | 'en' = body.language === 'en' ? 'en' : 'ar';
@@ -24,13 +25,6 @@ export async function POST(req: NextRequest) {
       existingProject?.proposal?.problemStatement ||
       topic;
 
-    const researchType: 'Quantitative' | 'Qualitative' | 'Mixed-Methods' =
-      String(body.researchType || '').toLowerCase().includes('qual')
-        ? 'Qualitative'
-        : String(body.researchType || '').toLowerCase().includes('mix')
-          ? 'Mixed-Methods'
-          : 'Quantitative';
-
     if (!topic) {
       return NextResponse.json(
         { success: false, error: 'Topic or active project is required.' },
@@ -42,6 +36,88 @@ export async function POST(req: NextRequest) {
       language === 'en'
         ? 'Respond strictly in clear Academic English.'
         : 'أجب حصرياً باللغة العربية الفصحى الأكاديمية الواضحة.';
+
+    if (action === 'recommend') {
+      const gaps = existingProject?.literatureSynthesis?.researchGaps?.join(' | ') || '';
+      const recPrompt = `${langRule}
+You are Agent 3 (Experiment Decision Advisor).
+A student has a complex/big problem statement and needs help:
+1) Breaking down the bigger problem into smaller, manageable sub-problems.
+2) Deciding WHICH experiment to run ("software" for internal simulation/AI/code vs "hardware" for physical/lab/survey/field data collection) and WHY.
+3) Comparing 3 candidate experiment options.
+
+Topic: ${topic}
+Complex Problem Statement: ${problemStatement}
+${gaps ? `Research Gaps Identified: ${gaps}` : ''}
+
+Return ONLY a valid JSON object (no markdown fences) with EXACTLY this structure:
+{
+  "problemBreakdown": "1. Sub-problem A... 2. Sub-problem B... 3. Sub-problem C... (clear breakdown of the bigger problem into smaller parts)",
+  "recommendedTrack": "software",
+  "recommendedResearchType": "Quantitative",
+  "decisionReason": "Clear explanation of why this experiment design is the strongest fit",
+  "options": [
+    {
+      "title": "Option 1 Title",
+      "track": "software",
+      "researchType": "Quantitative",
+      "pros": "Main strengths",
+      "cons": "Main trade-offs",
+      "feasibility": "High",
+      "recommended": true
+    }
+  ]
+}`;
+
+      const recRes = await fanarAdapter.generateResponse({
+        messages: [
+          { role: 'system', content: 'Return only valid JSON matching the requested schema.' },
+          { role: 'user', content: recPrompt },
+        ],
+        temperature: 0.3,
+        maxTokens: 1600,
+      });
+
+      let recObj: any = {};
+      try {
+        const cleaned = recRes.content.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+        const m = cleaned.match(/\{[\s\S]*\}/);
+        if (m) recObj = JSON.parse(m[0]);
+      } catch {
+        recObj = {};
+      }
+
+      const recommendation = {
+        problemBreakdown: String(recObj.problemBreakdown || problemStatement),
+        recommendedTrack: recObj.recommendedTrack === 'hardware' ? 'hardware' : 'software',
+        recommendedResearchType: String(recObj.recommendedResearchType || 'Quantitative'),
+        decisionReason: String(recObj.decisionReason || recRes.content),
+        options: Array.isArray(recObj.options)
+          ? recObj.options.map((o: any, idx: number) => ({
+              title: String(o?.title || `Experiment Option ${idx + 1}`),
+              track: o?.track === 'hardware' ? 'hardware' : 'software',
+              researchType: String(o?.researchType || 'Quantitative'),
+              pros: String(o?.pros || ''),
+              cons: String(o?.cons || ''),
+              feasibility: String(o?.feasibility || 'High'),
+              recommended: Boolean(o?.recommended ?? idx === 0),
+            }))
+          : [],
+      };
+
+      return NextResponse.json({
+        success: true,
+        recommendation,
+        provider: recRes.model,
+      });
+    }
+
+    const researchType: 'Quantitative' | 'Qualitative' | 'Mixed-Methods' =
+      String(body.researchType || '').toLowerCase().includes('qual')
+        ? 'Qualitative'
+        : String(body.researchType || '').toLowerCase().includes('mix')
+          ? 'Mixed-Methods'
+          : 'Quantitative';
 
     const trackInstruction =
       track === 'software'
