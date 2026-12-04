@@ -99,6 +99,7 @@ export interface StoredProject {
   titleAr?: string;
   researchField: string;
   academicLevel: 'Undergraduate' | 'Masters' | 'PhD';
+  preferredLanguage?: 'ar' | 'en';
   description?: string;
   completionProgress: number;
   dataClassification: 'Restricted' | 'Internal' | 'Public';
@@ -280,6 +281,7 @@ export class ServerStorage {
       titleAr: data.titleAr,
       researchField: data.researchField,
       academicLevel: data.academicLevel,
+      preferredLanguage: data.preferredLanguage || 'ar',
       description: data.description || '',
       completionProgress: 0,
       dataClassification: data.dataClassification || 'Restricted',

@@ -83,20 +83,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user) return;
 
-    fetch('/api/research-projects', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.projects && data.projects.length > 0) {
-          setProjects(data.projects);
-          const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
-          if (savedId && data.projects.some((p: ProjectOption) => p.id === savedId)) {
-            setActiveProjectId(savedId);
+    const loadHeaderProjects = () => {
+      fetch('/api/research-projects', { cache: 'no-store' })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.projects && data.projects.length > 0) {
+            setProjects(data.projects);
+            const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
+            if (savedId && data.projects.some((p: ProjectOption) => p.id === savedId)) {
+              setActiveProjectId(savedId);
+            } else {
+              setActiveProjectId(data.projects[0].id);
+            }
           } else {
-            setActiveProjectId(data.projects[0].id);
+            setProjects([]);
           }
-        }
-      })
-      .catch(() => { });
+        })
+        .catch(() => { });
+    };
+
+    loadHeaderProjects();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('alwaha-project-changed', loadHeaderProjects);
+    }
 
     fetch('/api/ai/provider/status')
       .then((res) => res.json())
@@ -111,6 +120,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }
       })
       .catch(() => { });
+
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('alwaha-project-changed', loadHeaderProjects);
+      }
+    };
   }, [user]);
 
   if (!user || pathname === '/login') {

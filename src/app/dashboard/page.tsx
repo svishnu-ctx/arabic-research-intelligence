@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth/context';
 import { useI18n } from '@/lib/i18n/context';
 import { mergeWithCachedProjects, upsertCachedProject } from '@/lib/client/project-cache';
@@ -29,7 +30,7 @@ import {
 
 import { StoredProject } from '@/lib/server/storage';
 
-interface DashboardProject extends Omit<Partial<StoredProject>, 'academicLevel'> {
+interface DashboardProject extends Omit<Partial<StoredProject>, 'academicLevel' | 'preferredLanguage'> {
   id: string;
   title: string;
   field?: string;
@@ -41,9 +42,20 @@ interface DashboardProject extends Omit<Partial<StoredProject>, 'academicLevel'>
   updatedAt: string;
 }
 
+const RESEARCH_FIELD_PRESETS = [
+  'Computer Science & AI',
+  'Engineering & Energy (Vision 2030)',
+  'Health & Medical Sciences',
+  'Business & Economics',
+  'Arabic & Islamic Studies',
+  'Education & Humanities',
+  'Other',
+];
+
 export default function StudentDashboardPage() {
   const { user } = useAuth();
   const { language, direction } = useI18n();
+  const router = useRouter();
   const isArabic = language === 'ar';
 
   const [projects, setProjects] = useState<DashboardProject[]>([]);
@@ -53,9 +65,11 @@ export default function StudentDashboardPage() {
   // New project modal form state
   const [newTitle, setNewTitle] = useState('');
   const [newField, setNewField] = useState('Computer Science & AI');
+  const [customField, setCustomField] = useState('');
   const [newLevel, setNewLevel] = useState<'UNDERGRADUATE' | 'MASTERS' | 'PHD'>('MASTERS');
-  const [newLang, setNewLang] = useState<'ar' | 'en'>('ar');
+  const [newLang, setNewLang] = useState<'ar' | 'en'>(language === 'ar' ? 'ar' : 'en');
   const [newIdea, setNewIdea] = useState('');
+  const [launchAfterCreate, setLaunchAfterCreate] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -97,6 +111,7 @@ export default function StudentDashboardPage() {
     e.preventDefault();
     if (!newTitle.trim()) return;
 
+    const resolvedField = newField === 'Other' ? (customField.trim() || 'General Research') : newField;
     setIsCreating(true);
     setCreateError(null);
     const levelMap: Record<string, 'Undergraduate' | 'Masters' | 'PhD'> = {
@@ -110,8 +125,8 @@ export default function StudentDashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: newTitle.trim(),
-          researchField: newField,
-          field: newField,
+          researchField: resolvedField,
+          field: resolvedField,
           academicLevel: levelMap[newLevel] || 'Masters',
           preferredLanguage: newLang,
           description: newIdea.trim(),
@@ -123,10 +138,19 @@ export default function StudentDashboardPage() {
       if (res.ok && data.project) {
         upsertCachedProject(data.project);
         setActiveProjectId(data.project.id);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('alwaha_active_project_id', data.project.id);
+          window.dispatchEvent(new Event('alwaha-project-changed'));
+        }
         setShowCreateModal(false);
         setNewTitle('');
+        setCustomField('');
         setNewIdea('');
         await loadProjects();
+        if (launchAfterCreate) {
+          setLaunchAfterCreate(false);
+          router.push('/agents/proposal');
+        }
       } else {
         setCreateError(data.error || (isArabic ? 'تعذر إنشاء المشروع' : 'Failed to create project'));
       }
@@ -183,6 +207,7 @@ export default function StudentDashboardPage() {
     setActiveProjectId(id);
     if (typeof window !== 'undefined') {
       localStorage.setItem('alwaha_active_project_id', id);
+      window.dispatchEvent(new Event('alwaha-project-changed'));
     }
   };
 
@@ -499,32 +524,6 @@ export default function StudentDashboardPage() {
         </Link>
       </div>
 
-      {/* Student AI Agent Factory / Sandbox Callout Banner */}
-      <div className="rounded-3xl border border-emerald-300 dark:border-emerald-800 bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-xs text-emerald-300 font-semibold">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{isArabic ? 'مصنع الوكلاء · الطلبة كمبتكرين للذكاء' : 'Agent Factory · Students as AI Creators'}</span>
-          </div>
-          <h3 className="text-lg font-bold">
-            {isArabic ? 'مختبر بناء الوكلاء الخاص بك (Student AI Sandbox)' : 'Build Your Own Academic AI Assistant in the Sandbox'}
-          </h3>
-          <p className="text-xs text-emerald-100/80 max-w-xl leading-relaxed">
-            {isArabic
-              ? 'صمّم واختبر وكلاء أكاديميين مخصصين لأبحاثك في بيئة آمنة ومعزولة، مع إمكانية إرسالها للمشرف لاعتمادها.'
-              : 'Create, ground, and test personal AI assistants in a protected sandbox, or submit drafts for supervisor approval.'}
-          </p>
-        </div>
-        <Link
-          href="/student/sandbox"
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow-lg hover:scale-105 shrink-0"
-        >
-          <Bot className="w-4 h-4" />
-          <span>{isArabic ? 'فتح مختبر بناء الوكلاء' : 'Launch Agent Builder'}</span>
-          <ArrowRight className="w-4 h-4 rtl:rotate-180" />
-        </Link>
-      </div>
-
       {/* Four AI Agents Quick Access Grid */}
       <div>
         <div className="flex items-center justify-between mb-4">
@@ -786,8 +785,8 @@ export default function StudentDashboardPage() {
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder={
                     isArabic
-                      ? 'مثال: تطبيق خوارزميات التعلم المعزز لتحسين شبكات الطاقة في جامعة الواحة'
-                      : 'e.g., Deep Reinforcement Learning for Smart Grid Optimization at Al-Waha University'
+                      ? 'مثال: تحسين شبكات الطاقة الذكية وفق رؤية السعودية 2030'
+                      : 'e.g., AI Smart Grid Optimization for Vision 2030'
                   }
                   className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
                 />
@@ -798,12 +797,27 @@ export default function StudentDashboardPage() {
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     {isArabic ? 'المجال الأكاديمي' : 'Research Field'}
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={newField}
                     onChange={(e) => setNewField(e.target.value)}
                     className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
-                  />
+                  >
+                    {RESEARCH_FIELD_PRESETS.map((fieldOpt) => (
+                      <option key={fieldOpt} value={fieldOpt}>
+                        {fieldOpt === 'Other' ? (isArabic ? 'أخرى (تحديد يدوي)' : 'Other (Custom)') : fieldOpt}
+                      </option>
+                    ))}
+                  </select>
+                  {newField === 'Other' && (
+                    <input
+                      type="text"
+                      required
+                      value={customField}
+                      onChange={(e) => setCustomField(e.target.value)}
+                      placeholder={isArabic ? 'اكتب تخصصك البحثي...' : 'Enter your research field...'}
+                      className="mt-2 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
+                    />
+                  )}
                 </div>
 
                 <div>
@@ -815,10 +829,46 @@ export default function StudentDashboardPage() {
                     onChange={(e) => setNewLevel(e.target.value as any)}
                     className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
                   >
-                    <option value="UNDERGRADUATE">Undergraduate / تخرج بكالوريوس</option>
-                    <option value="MASTERS">Master’s Thesis / ماجستير</option>
-                    <option value="PHD">Ph.D. Dissertation / دكتوراه</option>
+                    <option value="UNDERGRADUATE">
+                      {isArabic ? 'مشروع تخرج (بكالوريوس)' : 'Bachelor’s Graduation Project'}
+                    </option>
+                    <option value="MASTERS">
+                      {isArabic ? 'رسالة ماجستير' : 'Master’s Thesis'}
+                    </option>
+                    <option value="PHD">
+                      {isArabic ? 'أطروحة دكتوراه' : 'Ph.D. Dissertation'}
+                    </option>
                   </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {isArabic ? 'لغة البحث المفضلة' : 'Preferred Research Language'}
+                </label>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setNewLang('ar')}
+                    className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                      newLang === 'ar'
+                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    العربية (Arabic)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewLang('en')}
+                    className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                      newLang === 'en'
+                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    English
+                  </button>
                 </div>
               </div>
 
@@ -839,7 +889,7 @@ export default function StudentDashboardPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
@@ -849,12 +899,23 @@ export default function StudentDashboardPage() {
                 </button>
                 <button
                   type="submit"
+                  onClick={() => setLaunchAfterCreate(false)}
+                  disabled={isCreating}
+                  className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 disabled:opacity-50"
+                >
+                  {isCreating
+                    ? (isArabic ? 'جاري الحفظ...' : 'Saving...')
+                    : (isArabic ? 'حفظ المشروع' : 'Save Project')}
+                </button>
+                <button
+                  type="submit"
+                  onClick={() => setLaunchAfterCreate(true)}
                   disabled={isCreating}
                   className="rounded-xl bg-emerald-700 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
                 >
                   {isCreating
-                    ? (isArabic ? 'جاري الإنشاء...' : 'Creating...')
-                    : (isArabic ? 'حفظ وبدء المشروع' : 'Save & Launch Project')}
+                    ? (isArabic ? 'جاري البدء...' : 'Starting...')
+                    : (isArabic ? 'حفظ وبدء المقترح' : 'Save & Start Proposal')}
                 </button>
               </div>
             </form>
