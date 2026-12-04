@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n/context';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredLiteratureSynthesis, StoredProject, StoredPublication } from '@/lib/server/storage';
 import { patchCachedProject } from '@/lib/client/project-cache';
+import { AgentLoader } from '@/components/agents/AgentLoader';
 import {
   BookOpen,
   Sparkles,
@@ -295,7 +296,13 @@ export default function Agent2LiteraturePage() {
             )}
           </div>
 
-          {!synthesis ? (
+          {isAnalyzing ? (
+            <AgentLoader
+              title={isArabic ? 'جاري تحليل الأبحاث واستخراج الفجوات والنتائج المثيرة للاهتمام...' : 'Analyzing papers, uncovering gaps & interesting findings...'}
+              subtitle={isArabic ? 'الوكيل 2 يقرأ الدراسات ويُنقّح بيان المشكلة' : 'Agent 2 is comparing studies and refining your Problem Statement'}
+              accent="blue"
+            />
+          ) : !synthesis ? (
             <div className="py-12 text-center space-y-2 text-slate-400">
               <BookOpen className="h-10 w-10 mx-auto text-blue-500/40" />
               <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
@@ -339,6 +346,20 @@ export default function Agent2LiteraturePage() {
                   </ul>
                 </div>
               </div>
+
+              {synthesis.interestingFindings && synthesis.interestingFindings.length > 0 && (
+                <div className="rounded-2xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/40 dark:bg-amber-950/20 p-4 space-y-1.5">
+                  <div className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                    <span>{isArabic ? 'نتائج واكتشافات مثيرة للاهتمام من الموضوع' : 'Interesting & Novel Findings from Topic'}</span>
+                  </div>
+                  <ul className="space-y-1 list-disc list-inside text-slate-700 dark:text-slate-200">
+                    {synthesis.interestingFindings.map((f, i) => (
+                      <li key={i}>{f}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {synthesis.paperComparisons.length > 0 && (
                 <div className="rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">

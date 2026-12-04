@@ -21,6 +21,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
+import { AgentLoader } from '@/components/agents/AgentLoader';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { StoredProject, StoredPublication } from '@/lib/server/storage';
 import { patchCachedProject } from '@/lib/client/project-cache';
@@ -429,7 +430,13 @@ export default function Agent1ProposalPage() {
               )}
             </div>
 
-            {!proposal ? (
+            {isGenerating ? (
+              <AgentLoader
+                title={isOutputAr ? 'جاري صياغة بيان المشكلة وجلب الأبحاث الحديثة...' : 'Generating Problem Statement, Recent Papers & Research Design...'}
+                subtitle={isOutputAr ? 'الذكاء الاصطناعي يبحث في OpenAlex ويبني خطتك' : 'Querying AI & OpenAlex/Crossref real papers'}
+                accent="emerald"
+              />
+            ) : !proposal ? (
               <div className="py-16 text-center space-y-2 text-slate-400">
                 <Lightbulb className="h-10 w-10 mx-auto text-emerald-500/50" />
                 <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">

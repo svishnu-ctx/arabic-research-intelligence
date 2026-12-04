@@ -6,6 +6,7 @@ import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
 import { AcademicSubmissionPaper } from '@/components/academic/AcademicSubmissionPaper';
 import { StoredCompiledPaper, StoredProject, MOCK_STUDENT_PROFILE } from '@/lib/server/storage';
 import { patchCachedProject } from '@/lib/client/project-cache';
+import { AgentLoader } from '@/components/agents/AgentLoader';
 import {
   Award,
   Sparkles,
@@ -42,11 +43,9 @@ export default function Agent6PaperCompilerPage() {
   };
 
   const readinessChecks = [
-    { label: isArabic ? 'الوكيل 1: بيان المشكلة' : 'Agent 1: Problem Statement', ready: Boolean(activeProject?.proposal?.problemStatement) },
+    { label: isArabic ? 'الوكيل 1: بيان المشكلة والتصميم' : 'Agent 1: Problem & Design', ready: Boolean(activeProject?.proposal?.problemStatement) },
     { label: isArabic ? 'الوكيل 2: تحليل الأبحاث' : 'Agent 2: Paper Analysis', ready: Boolean(activeProject?.literatureSynthesis || (activeProject?.publications?.length || 0) > 0) },
-    { label: isArabic ? 'الوكيل 3: تصميم التجربة' : 'Agent 3: Experiment Design', ready: Boolean(activeProject?.experimentDesign || activeProject?.methodology) },
-    { label: isArabic ? 'الوكيل 4: سجل المختبر' : 'Agent 4: Lab Logs', ready: (activeProject?.experimentLogs?.length || 0) > 0 },
-    { label: isArabic ? 'الوكيل 5: تحليل النتائج' : 'Agent 5: Results Analysis', ready: Boolean(activeProject?.resultsAnalysis) },
+    { label: isArabic ? 'الوكيل 3: التجربة والمختبر والنتائج' : 'Agent 3: Experiment, Lab & Results', ready: Boolean(activeProject?.experimentDesign || (activeProject?.experimentLogs?.length || 0) > 0 || activeProject?.resultsAnalysis) },
   ];
 
   const handleSynthesize = async () => {
@@ -136,8 +135,8 @@ export default function Agent6PaperCompilerPage() {
               <Award className="w-3.5 h-3.5 text-amber-400" />
               <span>
                 {isArabic
-                  ? 'الوكيل 6: مُنسّق ومُخرِج الأوراق الأكاديمية الرسمي'
-                  : 'Agent 6 · Official University Submission Compiler'}
+                  ? 'الوكيل 4: مُنسّق ومُخرِج الأوراق الأكاديمية الرسمي'
+                  : 'Agent 4 · Official University Submission Compiler'}
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight font-serif">
@@ -145,8 +144,8 @@ export default function Agent6PaperCompilerPage() {
             </h1>
             <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
               {isArabic
-                ? 'يسترد مخرجات الوكلاء 1 إلى 5 تلقائياً ويحولها إلى ورقة بحثية رسمية معتمدة بشعار جامعة الواحة وصفحة الغلاف والمراجع جاهزة للطباعة.'
-                : 'Retrieves saved outputs from Agents 1–5 and compiles them into an official Al-Waha University submission paper with authentic crest, cover page, and APA references.'}
+                ? 'يسترد مخرجات الوكلاء 1 إلى 3 تلقائياً ويحولها إلى ورقة بحثية رسمية معتمدة بشعار جامعة الواحة وصفحة الغلاف والمراجع جاهزة للطباعة.'
+                : 'Retrieves saved outputs from Agents 1–3 and compiles them into an official Al-Waha University submission paper with authentic crest, cover page, and APA references.'}
             </p>
           </div>
 
@@ -208,13 +207,13 @@ export default function Agent6PaperCompilerPage() {
               {isCompiling ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               <span>
                 {isCompiling
-                  ? (isArabic ? 'جاري التجميع والصياغة...' : 'Synthesizing Agents 1–5...')
-                  : (isArabic ? 'تجميع الوكلاء 1-5 وتحديث الوثيقة' : 'Retrieve Agents 1–5 & Synthesize')}
+                  ? (isArabic ? 'جاري التجميع والصياغة...' : 'Synthesizing Agents 1–3...')
+                  : (isArabic ? 'تجميع الوكلاء 1-3 وتحديث الوثيقة' : 'Retrieve Agents 1–3 & Synthesize')}
               </span>
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
             {readinessChecks.map((chk, idx) => (
               <div
                 key={idx}
@@ -253,7 +252,13 @@ export default function Agent6PaperCompilerPage() {
       </div>
 
       {/* Official Formatted University Submission Paper (with Crest / Logo & Cover Page) */}
-      {activeProject ? (
+      {isCompiling ? (
+        <AgentLoader
+          title={isArabic ? 'جاري استرداد مخرجات الوكلاء 1-3 وصياغة التقرير الجامعي...' : 'Retrieving Agents 1–3 & Synthesizing Official University Paper...'}
+          subtitle={isArabic ? 'يتم تنسيق الفصول والمراجع بشعار الجامعة' : 'Formatting chapters, findings, and APA references with University Crest'}
+          accent="emerald"
+        />
+      ) : activeProject ? (
         <AcademicSubmissionPaper
           project={activeProject}
           student={MOCK_STUDENT_PROFILE}

@@ -72,6 +72,7 @@ Return a valid JSON object with EXACTLY these keys:
   "refinedProblemStatement": "Sharpened, stronger problem statement after reading the papers",
   "keyThemes": ["Theme 1", "Theme 2", "Theme 3"],
   "researchGaps": ["Gap 1 in existing papers", "Gap 2 in existing papers"],
+  "interestingFindings": ["Surprising or interesting finding 1 from this topic", "Interesting trend 2"],
   "paperComparisons": [
     { "title": "Paper title", "method": "Method used", "finding": "Key finding", "limitation": "Limitation / gap" }
   ],
@@ -96,13 +97,15 @@ Return a valid JSON object with EXACTLY these keys:
     };
 
     try {
-      const jsonMatch = aiRes.content.match(/\{[\s\S]*\}/);
+      const cleaned = aiRes.content.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         const obj = JSON.parse(jsonMatch[0]);
         parsed = {
           refinedProblemStatement: String(obj.refinedProblemStatement || problemStatement),
           keyThemes: Array.isArray(obj.keyThemes) ? obj.keyThemes.map(String) : [],
           researchGaps: Array.isArray(obj.researchGaps) ? obj.researchGaps.map(String) : [],
+          interestingFindings: Array.isArray(obj.interestingFindings) ? obj.interestingFindings.map(String) : [],
           paperComparisons: Array.isArray(obj.paperComparisons)
             ? obj.paperComparisons.map((c: any) => ({
                 title: String(c?.title || ''),

@@ -87,6 +87,7 @@ export interface StoredLiteratureSynthesis {
   refinedProblemStatement: string;
   keyThemes: string[];
   researchGaps: string[];
+  interestingFindings?: string[];
   paperComparisons: Array<{
     title: string;
     method: string;

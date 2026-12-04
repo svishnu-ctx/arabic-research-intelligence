@@ -141,26 +141,14 @@ export function ActiveProjectBanner({
     },
     {
       href: '/agents/methodology',
-      labelEn: '3. Experiment Design',
-      labelAr: '3. تصميم التجربة',
-      completed: Boolean(activeProject?.experimentDesign?.experimentTitle || activeProject?.methodology?.suggestedDesign),
-    },
-    {
-      href: '/agents/lab',
-      labelEn: '4. Lab & Experiment',
-      labelAr: '4. المختبر والتنفيذ',
-      completed: Boolean(activeProject?.experimentLogs && activeProject.experimentLogs.length > 0),
-    },
-    {
-      href: '/agents/results',
-      labelEn: '5. Analyze Results',
-      labelAr: '5. تحليل النتائج',
-      completed: Boolean(activeProject?.resultsAnalysis?.executiveSummary),
+      labelEn: '3. Experiment, Lab & Results',
+      labelAr: '3. التجربة والمختبر والنتائج',
+      completed: Boolean(activeProject?.resultsAnalysis?.executiveSummary || (activeProject?.experimentLogs && activeProject.experimentLogs.length > 0) || activeProject?.experimentDesign?.experimentTitle),
     },
     {
       href: '/agents/paper-compiler',
-      labelEn: '6. University Paper (PDF)',
-      labelAr: '6. وثيقة الجامعة (PDF)',
+      labelEn: '4. University Paper (PDF)',
+      labelAr: '4. وثيقة الجامعة (PDF)',
       completed: Boolean(activeProject?.compiledPaper?.title),
     },
   ];

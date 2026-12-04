@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 
 import { StoredProject } from '@/lib/server/storage';
+import { AgentLoader } from '@/components/agents/AgentLoader';
 
 interface DashboardProject extends Omit<Partial<StoredProject>, 'academicLevel' | 'preferredLanguage'> {
   id: string;
@@ -203,12 +204,17 @@ export default function StudentDashboardPage() {
 
   const proposalPct = hasProposal ? 100 : 0;
   const literaturePct = hasLitSynthesis ? 100 : pubCount > 0 ? Math.min(80, pubCount * 30) : 0;
-  const methodologyPct = hasExpDesign ? 100 : datasetCount > 0 ? 50 : 0;
-  const labPct = labCount > 0 ? 100 : 0;
-  const resultsPct = hasResults ? 100 : 0;
+  const methodologyPct =
+    hasExpDesign && labCount > 0 && hasResults
+      ? 100
+      : hasExpDesign && (labCount > 0 || hasResults)
+      ? 70
+      : hasExpDesign || datasetCount > 0
+      ? 40
+      : 0;
   const thesisPct = hasCompiledPaper ? 100 : chapterCount > 0 ? 50 : 0;
 
-  const overallProgress = Math.round((proposalPct + literaturePct + methodologyPct + labPct + resultsPct + thesisPct) / 6);
+  const overallProgress = Math.round((proposalPct + literaturePct + methodologyPct + thesisPct) / 4);
 
   const handleSelectProject = (id: string) => {
     setActiveProjectId(id);
@@ -302,7 +308,7 @@ export default function StudentDashboardPage() {
     time: string;
   }>;
 
-  // Build real student-friendly 6-step journey from activeProject
+  // Build real student-friendly 4-step journey from activeProject
   const nextSteps = [
     {
       id: 'step-1',
@@ -320,28 +326,14 @@ export default function StudentDashboardPage() {
     },
     {
       id: 'step-3',
-      label: isArabic ? '3. تصميم التجارب (برمجي / عملي)' : '3. Design Experiments (Software / Hardware)',
+      label: isArabic ? '3. التجارب والمختبر وتحليل النتائج' : '3. Experiment, Lab & Results Analysis',
       done: methodologyPct === 100,
       href: '/agents/methodology',
       tag: methodologyPct === 100 ? (isArabic ? 'مكتمل' : 'Done') : `${methodologyPct}%`,
     },
     {
       id: 'step-4',
-      label: isArabic ? '4. المختبر وتنفيذ التجربة' : '4. Lab & Conduct Experiment',
-      done: labPct === 100,
-      href: '/agents/lab',
-      tag: labPct === 100 ? (isArabic ? 'مكتمل' : 'Done') : `${labCount} trials`,
-    },
-    {
-      id: 'step-5',
-      label: isArabic ? '5. تحليل النتائج' : '5. Analyze Results',
-      done: resultsPct === 100,
-      href: '/agents/results',
-      tag: resultsPct === 100 ? (isArabic ? 'مكتمل' : 'Done') : `${resultsPct}%`,
-    },
-    {
-      id: 'step-6',
-      label: isArabic ? '6. التنسيق الجامعي والنشر' : '6. University Format & Publish',
+      label: isArabic ? '4. التنسيق الجامعي والنشر' : '4. University Format & Publish',
       done: thesisPct === 100,
       href: '/agents/paper-compiler',
       tag: thesisPct === 100 ? (isArabic ? 'مكتمل' : 'Done') : `${thesisPct}%`,
@@ -406,6 +398,13 @@ export default function StudentDashboardPage() {
       </div>
 
       {/* Active Research Project Progress Card */}
+      {isLoading && projects.length === 0 ? (
+        <AgentLoader
+          title={isArabic ? 'جاري تحميل بيانات مشروعك من الخادم...' : 'Loading your research project...'}
+          subtitle={isArabic ? 'يرجى الانتظار لحظة' : 'Syncing with backend workspace'}
+          accent="emerald"
+        />
+      ) : (
       <div className="rounded-3xl border border-emerald-100 dark:border-emerald-900/40 bg-gradient-to-br from-emerald-50/70 via-white dark:via-slate-850 to-teal-50/40 p-6 sm:p-7 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-emerald-100 dark:border-emerald-900/30">
           <div className="min-w-0 flex-1">
@@ -503,6 +502,7 @@ export default function StudentDashboardPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Live Project Stats Row (Backend Synced) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -555,22 +555,22 @@ export default function StudentDashboardPage() {
         </Link>
       </div>
 
-      {/* Six AI Agents Quick Access Grid */}
+      {/* Four AI Agents Quick Access Grid */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-              {isArabic ? 'رحلة البحث العلمي عبر 6 وكلاء ذكاء اصطناعي' : '6-Agent Student Research Journey'}
+              {isArabic ? 'رحلة البحث العلمي عبر 4 وكلاء ذكاء اصطناعي' : '4-Agent Student Research Journey'}
             </h3>
             <p className="text-xs text-slate-500">
               {isArabic
-                ? 'اتبع الخطوات من الوكيل 1 حتى التقرير الجامعي النهائي في الوكيل 6'
-                : 'Follow Agents 1 to 6 step by step — from Problem Statement to Final University Paper'}
+                ? 'اتبع الخطوات من الوكيل 1 حتى التقرير الجامعي النهائي في الوكيل 4'
+                : 'Follow Agents 1 to 4 step by step — from Problem Statement to Official University Paper'}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Agent 1 Card */}
           <Link
             href="/agents/proposal"
@@ -585,12 +585,12 @@ export default function StudentDashboardPage() {
               </span>
             </div>
             <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 transition">
-              {isArabic ? 'بيان المشكلة والأبحاث وتصميم البحث' : 'Problem, Papers & Design'}
+              {isArabic ? 'بيان المشكلة والأبحاث وتصميم البحث' : 'Problem, Papers & Research Design'}
             </h4>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {isArabic
                 ? 'صياغة المشكلة البحثية، جلب أبحاث حديثة، ووضع تصميم البحث المبدئي.'
-                : 'Define your Problem Statement, fetch recent papers, and plan your Research Design.'}
+                : 'Define your Problem Statement, fetch real recent papers, and plan your Research Design.'}
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
               <span>{isArabic ? 'فتح الوكيل 1' : 'Open Agent 1'}</span>
@@ -612,12 +612,12 @@ export default function StudentDashboardPage() {
               </span>
             </div>
             <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-blue-700 transition">
-              {isArabic ? 'تحليل الأبحاث وبيان المشكلة' : 'Paper & Problem Analysis'}
+              {isArabic ? 'تحليل الأبحاث والاكتشافات المثيرة' : 'Paper Analysis, Gaps & Novel Findings'}
             </h4>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {isArabic
-                ? 'قراءة الأوراق العلمية ومقارنتها لاستخراج الفجوات وتدقيق بيان المشكلة.'
-                : 'Analyze saved papers, spot research gaps, and refine your Problem Statement.'}
+                ? 'قراءة الأوراق العلمية ومقارنتها لاستخراج الفجوات والاكتشافات المثيرة وتدقيق بيان المشكلة.'
+                : 'Compare saved papers, uncover research gaps & interesting findings, and refine your Problem Statement.'}
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400">
               <span>{isArabic ? 'فتح الوكيل 2' : 'Open Agent 2'}</span>
@@ -635,16 +635,16 @@ export default function StudentDashboardPage() {
                 <LineChart className="h-6 w-6" />
               </div>
               <span className="rounded-full bg-purple-100 dark:bg-purple-900/60 px-2.5 py-1 text-[10px] font-extrabold text-purple-800 dark:text-purple-200">
-                {hasExpDesign ? (isArabic ? 'Agent 3 • محفوظ' : 'Agent 3 • Saved') : 'Agent 3'}
+                {methodologyPct === 100 ? (isArabic ? 'Agent 3 • مكتمل' : 'Agent 3 • Done') : hasExpDesign ? (isArabic ? 'Agent 3 • قيد التنفيذ' : 'Agent 3 • In Progress') : 'Agent 3'}
               </span>
             </div>
             <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-purple-700 transition">
-              {isArabic ? 'تصميم التجارب (برمجي / عملي)' : 'Experiment Design'}
+              {isArabic ? 'التجارب والمختبر وتحليل النتائج' : 'Experiment, Lab & Results Analysis'}
             </h4>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {isArabic
-                ? 'تصميم تجارب برمجية داخلياً أو إعداد تجارب عملية ورفع ملفات البيانات.'
-                : 'Design software experiments internally or upload hardware/field CSV datasets.'}
+                ? 'تقسيم المشكلة واختيار المسار (برمجي/عملي)، تشغيل تجارب المختبر، وتحليل النتائج.'
+                : 'Break down complex problems, design Software/Hardware experiments, run lab trials, and analyze results.'}
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-purple-700 dark:text-purple-400">
               <span>{isArabic ? 'فتح الوكيل 3' : 'Open Agent 3'}</span>
@@ -654,81 +654,27 @@ export default function StudentDashboardPage() {
 
           {/* Agent 4 Card */}
           <Link
-            href="/agents/lab"
+            href="/agents/paper-compiler"
             className="group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm hover:border-amber-500 dark:hover:border-amber-600 hover:shadow-md transition text-start"
           >
             <div className="flex items-start justify-between">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
-                <FlaskConical className="h-6 w-6" />
+                <Award className="h-6 w-6" />
               </div>
               <span className="rounded-full bg-amber-100 dark:bg-amber-900/60 px-2.5 py-1 text-[10px] font-extrabold text-amber-800 dark:text-amber-200">
-                {labCount > 0 ? (isArabic ? `Agent 4 • ${labCount} تجارب` : `Agent 4 • ${labCount} Trials`) : 'Agent 4'}
+                {hasCompiledPaper ? (isArabic ? 'Agent 4 • جاهز' : 'Agent 4 • Ready') : 'Agent 4'}
               </span>
             </div>
             <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-amber-700 transition">
-              {isArabic ? 'المختبر وتنفيذ التجربة' : 'Lab & Conduct Experiment'}
-            </h4>
-            <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {isArabic
-                ? 'تشغيل وتوثيق محاولات التجربة والملاحظات والقياسات المخبرية.'
-                : 'Execute simulation trials or log lab observations and experimental metrics.'}
-            </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
-              <span>{isArabic ? 'فتح الوكيل 4' : 'Open Agent 4'}</span>
-              <ChevronRight className={`h-4 w-4 ${isArabic ? 'rotate-180' : ''}`} />
-            </div>
-          </Link>
-
-          {/* Agent 5 Card */}
-          <Link
-            href="/agents/results"
-            className="group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm hover:border-emerald-500 dark:hover:border-emerald-600 hover:shadow-md transition text-start"
-          >
-            <div className="flex items-start justify-between">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
-                <BarChart3 className="h-6 w-6" />
-              </div>
-              <span className="rounded-full bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200">
-                {hasResults ? (isArabic ? 'Agent 5 • مكتمل' : 'Agent 5 • Saved') : 'Agent 5'}
-              </span>
-            </div>
-            <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 transition">
-              {isArabic ? 'تحليل النتائج' : 'Analyze Results'}
-            </h4>
-            <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {isArabic
-                ? 'تفسير نتائج المختبر والبيانات والإجابة على أسئلة البحث والفرضيات.'
-                : 'Interpret lab outputs and datasets to answer your research questions.'}
-            </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
-              <span>{isArabic ? 'فتح الوكيل 5' : 'Open Agent 5'}</span>
-              <ChevronRight className={`h-4 w-4 ${isArabic ? 'rotate-180' : ''}`} />
-            </div>
-          </Link>
-
-          {/* Agent 6 Card */}
-          <Link
-            href="/agents/paper-compiler"
-            className="group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm hover:border-blue-500 dark:hover:border-blue-600 hover:shadow-md transition text-start"
-          >
-            <div className="flex items-start justify-between">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
-                <Award className="h-6 w-6" />
-              </div>
-              <span className="rounded-full bg-blue-100 dark:bg-blue-900/60 px-2.5 py-1 text-[10px] font-extrabold text-blue-800 dark:text-blue-200">
-                {hasCompiledPaper ? (isArabic ? 'Agent 6 • جاهز' : 'Agent 6 • Ready') : 'Agent 6'}
-              </span>
-            </div>
-            <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-blue-700 transition">
               {isArabic ? 'التنسيق الجامعي والنشر' : 'University Format & Publish'}
             </h4>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {isArabic
-                ? 'استرداد مخرجات الوكلاء 1-5 وصياغة التقرير الجامعي النهائي أو ورقة النشر.'
-                : 'Retrieve Agents 1–5 responses and synthesize your official University Report.'}
+                ? 'استرداد مخرجات الوكلاء 1-3 وصياغة التقرير الجامعي الرسمي بشعار الجامعة وروابط DOIs.'
+                : 'Retrieve Agents 1–3 responses and synthesize your official University Report with crest & DOIs.'}
             </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400">
-              <span>{isArabic ? 'فتح الوكيل 6' : 'Open Agent 6'}</span>
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
+              <span>{isArabic ? 'فتح الوكيل 4' : 'Open Agent 4'}</span>
               <ChevronRight className={`h-4 w-4 ${isArabic ? 'rotate-180' : ''}`} />
             </div>
           </Link>

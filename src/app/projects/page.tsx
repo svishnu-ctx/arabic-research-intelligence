@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useI18n } from '@/lib/i18n/context';
 import { StoredProject } from '@/lib/server/storage';
+import { AgentLoader } from '@/components/agents/AgentLoader';
 import {
   mergeWithCachedProjects,
   upsertCachedProject,
@@ -46,12 +47,10 @@ function computeProjectProgress(proj: StoredProject): number {
 
   const s1 = hasProposal ? 100 : 0;
   const s2 = hasLitSynthesis ? 100 : pubCount > 0 ? 50 : 0;
-  const s3 = hasExpDesign ? 100 : 0;
-  const s4 = labCount > 0 ? 100 : 0;
-  const s5 = hasResults ? 100 : 0;
-  const s6 = hasCompiledPaper ? 100 : 0;
+  const s3 = hasExpDesign && labCount > 0 && hasResults ? 100 : hasExpDesign ? 50 : 0;
+  const s4 = hasCompiledPaper ? 100 : 0;
 
-  return Math.round((s1 + s2 + s3 + s4 + s5 + s6) / 6);
+  return Math.round((s1 + s2 + s3 + s4) / 4);
 }
 
 export default function ProjectsManagementPage() {
@@ -329,7 +328,13 @@ export default function ProjectsManagementPage() {
       </div>
 
       {/* Projects List Grid */}
-      {projects.length === 0 ? (
+      {isLoading && projects.length === 0 ? (
+        <AgentLoader
+          title={isArabic ? 'جاري تحميل مشاريعك البحثية...' : 'Loading your research projects...'}
+          subtitle={isArabic ? 'يرجى الانتظار لحظة' : 'Fetching from backend API'}
+          accent="emerald"
+        />
+      ) : projects.length === 0 ? (
         <div className="bg-white dark:bg-slate-800 rounded-3xl p-12 text-center border border-slate-200 dark:border-slate-700">
           <FolderKanban className="w-12 h-12 text-slate-400 mx-auto mb-3" />
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">

@@ -169,7 +169,8 @@ Return valid JSON with EXACTLY this structure:
 
     let parsedObj: any = {};
     try {
-      const jsonMatch = aiRes.content.match(/\{[\s\S]*\}/);
+      const cleaned = aiRes.content.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
       if (jsonMatch) parsedObj = JSON.parse(jsonMatch[0]);
     } catch {
       parsedObj = {};

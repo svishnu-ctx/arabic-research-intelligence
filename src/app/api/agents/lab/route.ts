@@ -50,7 +50,8 @@ Return a valid JSON object summarizing the execution check & structured metrics 
 
     let parsed: any = {};
     try {
-      const m = aiRes.content.match(/\{[\s\S]*\}/);
+      const cleaned = aiRes.content.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+      const m = cleaned.match(/\{[\s\S]*\}/);
       if (m) parsed = JSON.parse(m[0]);
     } catch {
       parsed = {};
