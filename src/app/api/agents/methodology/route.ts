@@ -28,8 +28,8 @@ export async function POST(req: NextRequest) {
       String(body.researchType || '').toLowerCase().includes('qual')
         ? 'Qualitative'
         : String(body.researchType || '').toLowerCase().includes('mix')
-        ? 'Mixed-Methods'
-        : 'Quantitative';
+          ? 'Mixed-Methods'
+          : 'Quantitative';
 
     if (!topic) {
       return NextResponse.json(

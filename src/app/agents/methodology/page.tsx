@@ -17,7 +17,26 @@ import {
   ArrowRight,
   AlertCircle,
   FileSpreadsheet,
+  Compass,
 } from 'lucide-react';
+
+interface ExperimentOption {
+  title: string;
+  track: 'software' | 'hardware';
+  researchType: string;
+  pros: string;
+  cons: string;
+  feasibility: string;
+  recommended: boolean;
+}
+
+interface ExperimentRecommendation {
+  problemBreakdown: string;
+  recommendedTrack: 'software' | 'hardware';
+  recommendedResearchType: string;
+  decisionReason: string;
+  options: ExperimentOption[];
+}
 
 export default function Agent3ExperimentDesignPage() {
   const { language, direction } = useI18n();
@@ -29,6 +48,9 @@ export default function Agent3ExperimentDesignPage() {
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
   const [topic, setTopic] = useState('');
   const [problemStatement, setProblemStatement] = useState('');
+
+  const [recommendation, setRecommendation] = useState<ExperimentRecommendation | null>(null);
+  const [isRecommending, setIsRecommending] = useState(false);
 
   const [experimentDesign, setExperimentDesign] = useState<StoredExperimentDesign | null>(null);
   const [datasets, setDatasets] = useState<StoredDatasetAnalysis[]>([]);
@@ -60,9 +82,48 @@ export default function Agent3ExperimentDesignPage() {
     }
   };
 
-  const handleGenerateDesign = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!topic.trim()) return;
+  const handleDecideExperiment = async () => {
+    if (!topic.trim() && !problemStatement.trim()) return;
+    setIsRecommending(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/agents/methodology', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'recommend',
+          projectId: activeProject?.id,
+          topic: topic || problemStatement,
+          problemStatement: problemStatement || topic,
+          language: targetLanguage,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'Could not analyze problem statement.');
+        return;
+      }
+      setRecommendation(data.recommendation);
+      if (data.recommendation?.recommendedTrack) {
+        setTrack(data.recommendation.recommendedTrack);
+      }
+      const rType = String(data.recommendation?.recommendedResearchType || '');
+      if (rType.toLowerCase().includes('qual')) setResearchType('Qualitative');
+      else if (rType.toLowerCase().includes('mix')) setResearchType('Mixed-Methods');
+      else setResearchType('Quantitative');
+    } catch {
+      setErrorMsg(isArabic ? 'خطأ في الاتصال بالخادم.' : 'Network error while recommending experiment.');
+    } finally {
+      setIsRecommending(false);
+    }
+  };
+
+  const runDesignGeneration = async (
+    chosenTrack: 'software' | 'hardware',
+    chosenType: 'Quantitative' | 'Qualitative' | 'Mixed-Methods',
+    selectedOption?: string
+  ) => {
+    if (!topic.trim() && !problemStatement.trim()) return;
     setIsGenerating(true);
     setErrorMsg(null);
     setSavedSuccess(false);
@@ -72,11 +133,13 @@ export default function Agent3ExperimentDesignPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          action: 'design',
           projectId: activeProject?.id,
-          track,
-          researchType,
-          topic,
-          problemStatement,
+          track: chosenTrack,
+          researchType: chosenType,
+          topic: topic || problemStatement,
+          problemStatement: problemStatement || topic,
+          selectedOption,
           language: targetLanguage,
         }),
       });
@@ -99,6 +162,11 @@ export default function Agent3ExperimentDesignPage() {
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const handleGenerateDesign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runDesignGeneration(track, researchType);
   };
 
   const handleDatasetUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -142,7 +210,7 @@ export default function Agent3ExperimentDesignPage() {
       <ActiveProjectBanner activeProjectId={activeProject?.id} onProjectSelect={handleProjectSelect} />
 
       {/* Header */}
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm">
+      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 shrink-0">
             <LineChart className="h-6 w-6" />
@@ -153,19 +221,33 @@ export default function Agent3ExperimentDesignPage() {
                 Agent 3 of 6
               </span>
               <span className="text-xs text-slate-400">
-                {isArabic ? 'الخطوة الثالثة' : 'Step 3 · Experiment Design'}
+                {isArabic ? 'الخطوة الثالثة' : 'Step 3 · Experiment Decision & Design'}
               </span>
             </div>
             <h1 className="mt-1 text-xl font-extrabold text-slate-900 dark:text-white">
-              {isArabic ? 'تصميم التجارب (برمجي داخلي أو عملي/رفع بيانات)' : 'Design Experiments (Software Internal or Hardware Data Upload)'}
+              {isArabic ? 'اختيار وتصميم التجارب (برمجي داخلي أو عملي/رفع بيانات)' : 'Decide & Design Experiments (Software or Hardware Upload)'}
             </h1>
             <p className="mt-1 text-xs text-slate-500 max-w-2xl">
               {isArabic
-                ? 'اختر مسار تجربتك: برمجي/محاكاة (يُصمم داخلياً) أو عملي/أجهزة/ميداني (مع رفع ملفات البيانات).'
-                : 'Choose your track: Software/AI (designed internally) or Hardware/Field/Other (upload your collected CSV/lab data).'}
+                ? 'للمشكلات المعقدة: يحلل الوكيل بيان المشكلة ويقترح أفضل تجربة مع الأسباب، ثم يصممها برمجياً أو عبر رفع البيانات.'
+                : 'For complex problem statements: AI recommends the best experiment & explains why, then builds the Software (internal) or Hardware (data upload) blueprint.'}
             </p>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={handleDecideExperiment}
+          disabled={isRecommending || (!topic.trim() && !problemStatement.trim())}
+          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-purple-700 px-5 py-3 text-xs font-bold text-white hover:bg-purple-800 transition shadow-md disabled:opacity-50 shrink-0"
+        >
+          {isRecommending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Compass className="h-4 w-4" />}
+          <span>
+            {isRecommending
+              ? (isArabic ? 'جاري تحليل المشكلة...' : 'Analyzing Problem...')
+              : (isArabic ? 'اقترح أفضل تجربة تلقائياً' : 'Auto-Decide Best Experiment')}
+          </span>
+        </button>
       </div>
 
       {errorMsg && (
@@ -175,12 +257,104 @@ export default function Agent3ExperimentDesignPage() {
         </div>
       )}
 
+      {/* AI Experiment Decision Advisor Results */}
+      {recommendation && (
+        <div className="rounded-3xl border border-purple-200 dark:border-purple-900/50 bg-purple-50/40 dark:bg-purple-950/20 p-6 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-purple-900 dark:text-purple-200 flex items-center gap-2">
+              <Compass className="h-4 w-4 text-purple-600" />
+              <span>{isArabic ? 'توصية الوكيل لاختيار التجربة' : 'AI Experiment Decision Analysis'}</span>
+            </h2>
+            <span className="rounded-full bg-purple-700 px-3 py-0.5 text-[11px] font-bold text-white">
+              {recommendation.recommendedTrack === 'software'
+                ? (isArabic ? 'الموصى به: مسار برمجي' : 'Recommended: Software / AI')
+                : (isArabic ? 'الموصى به: مسار عملي / أجهزة' : 'Recommended: Hardware / Data Upload')}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-purple-900/40 p-4 space-y-1">
+              <div className="font-bold text-slate-900 dark:text-white">
+                {isArabic ? 'تحليل تعقيد المشكلة' : 'Complex Problem Breakdown'}
+              </div>
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{recommendation.problemBreakdown}</p>
+            </div>
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-purple-900/40 p-4 space-y-1">
+              <div className="font-bold text-slate-900 dark:text-white">
+                {isArabic ? 'لماذا هذه التجربة؟' : 'Why This Experiment Fits Best'}
+              </div>
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{recommendation.decisionReason}</p>
+            </div>
+          </div>
+
+          {recommendation.options.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {recommendation.options.map((opt, idx) => (
+                <div
+                  key={idx}
+                  className={`rounded-2xl border p-4 bg-white dark:bg-slate-900 text-xs space-y-2 flex flex-col justify-between ${
+                    opt.recommended ? 'border-purple-500 shadow-sm' : 'border-slate-200 dark:border-slate-800'
+                  }`}
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase text-purple-700">
+                        {opt.track === 'software' ? 'Software' : 'Hardware'} · {opt.researchType}
+                      </span>
+                      {opt.recommended && (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                          {isArabic ? 'الأفضل' : 'Best Fit'}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-bold text-slate-900 dark:text-white">{opt.title}</div>
+                    <div className="text-slate-600 dark:text-slate-300"><strong>+</strong> {opt.pros}</div>
+                    <div className="text-slate-500"><strong>–</strong> {opt.cons}</div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextType: 'Quantitative' | 'Qualitative' | 'Mixed-Methods' =
+                        opt.researchType.toLowerCase().includes('qual')
+                          ? 'Qualitative'
+                          : opt.researchType.toLowerCase().includes('mix')
+                          ? 'Mixed-Methods'
+                          : 'Quantitative';
+                      setTrack(opt.track);
+                      setResearchType(nextType);
+                      runDesignGeneration(opt.track, nextType, opt.title);
+                    }}
+                    className="w-full rounded-xl bg-purple-700 hover:bg-purple-800 text-white py-2 font-bold text-[11px] transition"
+                  >
+                    {isArabic ? 'اعتماد وتصميم هذه التجربة' : 'Select & Design Experiment'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Track Switcher + Setup + Optional Data Upload */}
+        {/* Left: Track Switcher + Problem Input + Data Upload */}
         <form
           onSubmit={handleGenerateDesign}
           className="lg:col-span-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4 h-fit"
         >
+          <div>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              {isArabic ? 'بيان المشكلة البحثية' : 'Problem Statement'}
+            </label>
+            <textarea
+              rows={3}
+              value={problemStatement}
+              onChange={(e) => setProblemStatement(e.target.value)}
+              placeholder={isArabic ? 'اكتب أو عدّل بيان المشكلة...' : 'Paste or refine your complex problem statement...'}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs focus:border-purple-600 focus:outline-none"
+            />
+          </div>
+
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
               {isArabic ? 'نوع التجربة' : 'Experiment Track'}
@@ -257,7 +431,7 @@ export default function Agent3ExperimentDesignPage() {
 
           <button
             type="submit"
-            disabled={isGenerating || !topic.trim()}
+            disabled={isGenerating || (!topic.trim() && !problemStatement.trim())}
             className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-purple-700 px-4 py-3 text-xs font-bold text-white hover:bg-purple-800 transition shadow-md disabled:opacity-50"
           >
             {isGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
@@ -315,7 +489,7 @@ export default function Agent3ExperimentDesignPage() {
             <div className="py-14 text-center space-y-2 text-slate-400">
               <LineChart className="h-10 w-10 mx-auto text-purple-500/40" />
               <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                {isArabic ? 'اختر المسار واضغط "تصميم خطة التجربة"' : 'Select your track and click "Generate Experiment Design"'}
+                {isArabic ? 'اضغط "اقترح أفضل تجربة تلقائياً" أو "تصميم خطة التجربة"' : 'Click "Auto-Decide Best Experiment" or "Generate Experiment Design"'}
               </p>
             </div>
           ) : (
