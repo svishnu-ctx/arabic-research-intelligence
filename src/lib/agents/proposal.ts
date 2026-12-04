@@ -26,6 +26,27 @@ const SYSTEM_PROMPT = `
 }
 `;
 
+const EN_SYSTEM_PROMPT = `
+You are an Academic Research Advisor at Al-Waha University (Saudi Arabia).
+Help Bachelor's, Master's, and Ph.D. students turn their initial research idea into a clear Problem Statement and Research Design.
+
+Strict rules:
+1. Write strictly in formal Academic English ONLY.
+2. Never fabricate citations or fake DOIs.
+3. Return ONLY a valid JSON object (no markdown fences) with these exact keys:
+{
+  "title": "Refined academic research title",
+  "background": "Research background and context (2-4 sentences)",
+  "problemStatement": "Clear, specific problem statement",
+  "objectives": ["Objective 1", "Objective 2", "Objective 3"],
+  "questions": ["Research question 1", "Research question 2"],
+  "hypotheses": ["Hypothesis 1"],
+  "scopeAndLimitations": "Research scope and limitations",
+  "expectedContribution": "Expected academic or practical contribution",
+  "suggestedNextSteps": "Recommended next steps for literature analysis and experiment design"
+}
+`;
+
 export async function generateResearchProposal(params: {
   field: string;
   level: string;
@@ -33,31 +54,38 @@ export async function generateResearchProposal(params: {
   idea: string;
   language?: 'ar' | 'en';
 }): Promise<StoredProposal> {
-  const userPrompt = `
-${params.language === 'en' ? 'STRICT LANGUAGE DIRECTIVE: You MUST generate all JSON string values, titles, objectives, questions, hypotheses, and text strictly in Academic English only. Do NOT output Arabic.' : 'تعليمات لغوية صارمة: يجب توليد جميع حقول JSON، العناوين، الأهداف، الأسئلة، والفرضيات باللغة العربية الفصحى الأكاديمية المعاصرة فقط. لا تستخدم الإنجليزية.'}
+  const isEn = params.language === 'en';
+  const userPrompt = isEn
+    ? `Generate the research foundation strictly in Academic English for:
+Field: ${params.field}
+Academic Level: ${params.level}
+Research Idea: ${params.idea}
+Return valid JSON only.`
+    : `
+تعليمات لغوية صارمة: يجب توليد جميع حقول JSON، العناوين، الأهداف، الأسئلة، والفرضيات باللغة العربية الفصحى الأكاديمية المعاصرة فقط.
 
 مجال البحث: ${params.field}
 المستوى الأكاديمي للطالب: ${params.level}
 الاهتمامات البحثية: ${params.interests}
 الفكرة الأولية للطالب: ${params.idea}
-لغة المخرجات المطلوبة: ${params.language === 'en' ? 'Academic English' : 'العربية الفصحى المعاصرة'}
 
-قم بتوليد مقترح بحثي متكامل مستوفٍ لجميع الحقول بصيغة JSON.
+قم بتوليد مقترح بحثي متكامل مستوفٍ لجميع الحقول بصيغة JSON فقط بدون أي نص إضافي.
 `;
 
   const messages: FanarChatMessage[] = [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'system', content: isEn ? EN_SYSTEM_PROMPT : SYSTEM_PROMPT },
     { role: 'user', content: userPrompt }
   ];
 
   const result = await fanarAdapter.generateResponse({
     messages,
     temperature: 0.3,
-    maxTokens: 1600,
+    maxTokens: 2200,
   });
 
   try {
-    const jsonMatch = result.content.match(/\{[\s\S]*\}/);
+    const cleaned = result.content.replace(/```json\s*/gi, '').replace(/```/g, '').trim();
+    const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
       const rawObjectives = parsed.objectives || [];

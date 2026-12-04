@@ -53,6 +53,7 @@ export default function Agent1ProposalPage() {
   const [academicLevel, setAcademicLevel] = useState<'Undergraduate' | 'Masters' | 'PhD'>('Masters');
   const [initialIdea, setInitialIdea] = useState('');
   const [targetLanguage, setTargetLanguage] = useState<'ar' | 'en'>(isArabic ? 'ar' : 'en');
+  const isOutputAr = targetLanguage === 'ar';
   const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
   const [activeTab, setActiveTab] = useState<'problem' | 'papers' | 'design'>('problem');
 
@@ -444,10 +445,10 @@ export default function Agent1ProposalPage() {
               <>
                 {/* TAB 1: PROBLEM STATEMENT */}
                 {activeTab === 'problem' && (
-                  <div className="space-y-4 text-xs leading-relaxed">
+                  <div className="space-y-4 text-xs leading-relaxed" dir={isOutputAr ? 'rtl' : 'ltr'}>
                     <div className="rounded-2xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 p-4">
                       <div className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
-                        {isArabic ? 'العنوان المقترح' : 'Refined Research Title'}
+                        {isOutputAr ? 'العنوان المقترح' : 'Refined Research Title'}
                       </div>
                       <h3 className="mt-1 text-base font-extrabold text-slate-900 dark:text-white">
                         {proposal.title}
@@ -456,14 +457,14 @@ export default function Agent1ProposalPage() {
 
                     <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
                       <div className="font-bold text-slate-900 dark:text-white">
-                        {isArabic ? 'الخلفية والسياق' : 'Background & Context'}
+                        {isOutputAr ? 'الخلفية والسياق' : 'Background & Context'}
                       </div>
                       <p className="text-slate-600 dark:text-slate-300">{proposal.background}</p>
                     </div>
 
                     <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
                       <div className="font-bold text-slate-900 dark:text-white">
-                        {isArabic ? 'بيان المشكلة البحثية' : 'Problem Statement'}
+                        {isOutputAr ? 'بيان المشكلة البحثية' : 'Problem Statement'}
                       </div>
                       <p className="text-slate-700 dark:text-slate-200 font-medium">{proposal.problemStatement}</p>
                     </div>
@@ -472,7 +473,7 @@ export default function Agent1ProposalPage() {
                       <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-2">
                         <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                           <HelpCircle className="h-3.5 w-3.5 text-emerald-600" />
-                          <span>{isArabic ? 'أسئلة البحث' : 'Research Questions'}</span>
+                          <span>{isOutputAr ? 'أسئلة البحث' : 'Research Questions'}</span>
                         </div>
                         <ul className="space-y-1.5 list-disc list-inside text-slate-600 dark:text-slate-300">
                           {proposal.questions.map((q, i) => (
@@ -484,7 +485,7 @@ export default function Agent1ProposalPage() {
                       <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-2">
                         <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                           <ListOrdered className="h-3.5 w-3.5 text-emerald-600" />
-                          <span>{isArabic ? 'أهداف البحث' : 'Research Objectives'}</span>
+                          <span>{isOutputAr ? 'أهداف البحث' : 'Research Objectives'}</span>
                         </div>
                         <ul className="space-y-1.5 list-disc list-inside text-slate-600 dark:text-slate-300">
                           {proposal.objectives.map((o, i) => (
@@ -553,11 +554,11 @@ export default function Agent1ProposalPage() {
 
                 {/* TAB 3: RESEARCH DESIGN */}
                 {activeTab === 'design' && (
-                  <div className="space-y-4 text-xs leading-relaxed">
+                  <div className="space-y-4 text-xs leading-relaxed" dir={isOutputAr ? 'rtl' : 'ltr'}>
                     {proposal.hypotheses && proposal.hypotheses.length > 0 && (
                       <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
                         <div className="font-bold text-slate-900 dark:text-white">
-                          {isArabic ? 'الفرضيات الأولية' : 'Initial Hypotheses'}
+                          {isOutputAr ? 'الفرضيات الأولية' : 'Initial Hypotheses'}
                         </div>
                         <ul className="space-y-1 list-disc list-inside text-slate-600 dark:text-slate-300">
                           {proposal.hypotheses.map((h, i) => (
@@ -569,14 +570,14 @@ export default function Agent1ProposalPage() {
 
                     <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
                       <div className="font-bold text-slate-900 dark:text-white">
-                        {isArabic ? 'المساهمة العلمية المتوقعة' : 'Expected Contribution & Approach'}
+                        {isOutputAr ? 'المساهمة العلمية المتوقعة' : 'Expected Contribution & Approach'}
                       </div>
                       <p className="text-slate-600 dark:text-slate-300">{proposal.expectedContribution}</p>
                     </div>
 
                     <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 space-y-1.5">
                       <div className="font-bold text-slate-900 dark:text-white">
-                        {isArabic ? 'نطاق البحث ومحدداته' : 'Scope & Limitations'}
+                        {isOutputAr ? 'نطاق البحث ومحدداته' : 'Scope & Limitations'}
                       </div>
                       <p className="text-slate-600 dark:text-slate-300">{proposal.scopeAndLimitations}</p>
                     </div>
@@ -584,17 +585,17 @@ export default function Agent1ProposalPage() {
                     <div className="rounded-2xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <div className="font-bold text-emerald-900 dark:text-emerald-200">
-                          {isArabic ? 'الخطوة التالية في رحلتك' : 'Next Step in Your Journey'}
+                          {isOutputAr ? 'الخطوة التالية في رحلتك' : 'Next Step in Your Journey'}
                         </div>
                         <p className="text-slate-600 dark:text-slate-300 mt-0.5">
-                          {proposal.suggestedNextSteps || (isArabic ? 'انتقل إلى الوكيل 2 لتحليل الأبحاث وتدقيق بيان المشكلة.' : 'Move to Agent 2 to analyze your saved papers and refine your Problem Statement.')}
+                          {proposal.suggestedNextSteps || (isOutputAr ? 'انتقل إلى الوكيل 2 لتحليل الأبحاث وتدقيق بيان المشكلة.' : 'Move to Agent 2 to analyze your saved papers and refine your Problem Statement.')}
                         </p>
                       </div>
                       <Link
                         href="/agents/literature"
                         className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 shrink-0"
                       >
-                        <span>{isArabic ? 'الانتقال للوكيل 2' : 'Continue to Agent 2'}</span>
+                        <span>{isOutputAr ? 'الانتقال للوكيل 2' : 'Continue to Agent 2'}</span>
                         <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                       </Link>
                     </div>
