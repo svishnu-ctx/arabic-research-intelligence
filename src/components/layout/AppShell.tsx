@@ -58,7 +58,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isDashboardPage = pathname === '/dashboard';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(pathname !== '/dashboard');
-  const [headerOpen, setHeaderOpen] = useState<boolean>(pathname !== '/dashboard');
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string>('proj_alwaha_01');
   const [fanarStatus, setFanarStatus] = useState<{
@@ -75,11 +74,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isArabic = language === 'ar';
 
-  // Default sidebar and header to collapsed/off on /dashboard only
+  // Default sidebar to collapsed/off on /dashboard only
   useEffect(() => {
-    const onDash = pathname === '/dashboard';
-    setSidebarOpen(!onDash);
-    setHeaderOpen(!onDash);
+    setSidebarOpen(pathname !== '/dashboard');
   }, [pathname]);
 
   // Load projects list and Fanar status
@@ -531,51 +528,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Area */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Compact Toggle Bar on /dashboard when Sidebar or Header is collapsed */}
-        {isDashboardPage && (!sidebarOpen || !headerOpen) && (
-          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 px-4 md:px-8 py-2">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
-                    setMobileMenuOpen(!mobileMenuOpen);
-                  } else {
-                    setSidebarOpen(!sidebarOpen);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-              >
-                {sidebarOpen ? <PanelLeftClose className="h-3.5 w-3.5 text-emerald-700" /> : <PanelLeftOpen className="h-3.5 w-3.5 text-emerald-700" />}
-                <span>{sidebarOpen ? (isArabic ? 'إخفاء القائمة' : 'Hide Sidebar') : (isArabic ? 'القائمة' : 'Open Sidebar')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setHeaderOpen(!headerOpen)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-              >
-                {headerOpen ? <ChevronUp className="h-3.5 w-3.5 text-emerald-700" /> : <ChevronDown className="h-3.5 w-3.5 text-emerald-700" />}
-                <span>{headerOpen ? (isArabic ? 'إخفاء الشريط العلوي' : 'Hide Header') : (isArabic ? 'إظهار الشريط العلوي' : 'Show Header')}</span>
-              </button>
-            </div>
-            <div className="text-xs font-bold text-emerald-800 dark:text-emerald-400">
-              {isArabic ? 'جامعة الواحة' : 'Al-Waha University'}
-            </div>
-          </div>
-        )}
-
         {/* Top Header */}
-        {headerOpen && (
         <header className="flex h-16 items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 px-4 md:px-8">
           <div className="flex items-center gap-3">
-            {isDashboardPage && !sidebarOpen && (
+            {isDashboardPage && (
               <button
                 type="button"
-                onClick={() => setSidebarOpen(true)}
-                title={isArabic ? 'فتح القائمة الجانبية' : 'Open Sidebar'}
-                className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                title={sidebarOpen ? (isArabic ? 'إغلاق القائمة' : 'Close Sidebar') : (isArabic ? 'فتح القائمة' : 'Open Sidebar')}
+                className="hidden md:inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition"
               >
-                <PanelLeftOpen className="h-4 w-4" />
+                {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
             )}
             <button
@@ -747,20 +710,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Globe className="h-3.5 w-3.5 text-emerald-600" />
               <span>{isArabic ? 'English (EN)' : 'العربية (AR)'}</span>
             </button>
-
-            {isDashboardPage && (
-              <button
-                type="button"
-                onClick={() => setHeaderOpen(false)}
-                title={isArabic ? 'إخفاء الشريط العلوي' : 'Collapse Header'}
-                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-700 dark:hover:bg-slate-700 transition"
-              >
-                <ChevronUp className="h-4 w-4" />
-              </button>
-            )}
           </div>
         </header>
-        )}
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
