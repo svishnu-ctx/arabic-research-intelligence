@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useI18n } from '@/lib/i18n/context';
 import { ActiveProjectBanner } from '@/components/academic/ActiveProjectBanner';
-import { StoredCompiledPaper, StoredProject } from '@/lib/server/storage';
+import { AcademicSubmissionPaper } from '@/components/academic/AcademicSubmissionPaper';
+import { StoredCompiledPaper, StoredProject, MOCK_STUDENT_PROFILE } from '@/lib/server/storage';
 import { patchCachedProject } from '@/lib/client/project-cache';
 import {
   Award,
@@ -13,7 +14,6 @@ import {
   Clock,
   Printer,
   Download,
-  ExternalLink,
   AlertCircle,
 } from 'lucide-react';
 
@@ -71,8 +71,33 @@ export default function Agent6PaperCompilerPage() {
         return;
       }
 
-      setCompiled(data.compiledPaper);
-      patchCachedProject(activeProject.id, { compiledPaper: data.compiledPaper });
+      const nextCompiled: StoredCompiledPaper = data.compiledPaper;
+      setCompiled(nextCompiled);
+
+      // Sync synthesized sections into project chapters so the official University Template renders them seamlessly
+      const mappedChapters = (nextCompiled.sections || []).map((sec, idx) => ({
+        id: `chap_synth_${idx + 1}`,
+        chapterNumber: idx + 1,
+        title: sec.heading,
+        content: sec.content,
+        wordCount: sec.content.split(/\s+/).filter(Boolean).length,
+        version: 1,
+        updatedAt: nextCompiled.updatedAt,
+        reviews: [],
+      }));
+
+      const updatedProj: StoredProject = {
+        ...activeProject,
+        compiledPaper: nextCompiled,
+        chapters: mappedChapters.length > 0 ? mappedChapters : activeProject.chapters,
+        completionProgress: 100,
+      };
+      setActiveProject(updatedProj);
+      patchCachedProject(activeProject.id, {
+        compiledPaper: nextCompiled,
+        chapters: updatedProj.chapters,
+        completionProgress: 100,
+      });
     } catch {
       setErrorMsg(isArabic ? 'خطأ في الاتصال بالخادم.' : 'Network error during report synthesis.');
     } finally {
@@ -100,192 +125,147 @@ export default function Agent6PaperCompilerPage() {
   };
 
   return (
-    <div className="space-y-6 pb-12" dir={direction}>
-      <ActiveProjectBanner activeProjectId={activeProject?.id} onProjectSelect={handleProjectSelect} />
+    <div className="space-y-6 pb-16" dir={direction}>
+      <div className="print:hidden space-y-6">
+        <ActiveProjectBanner activeProjectId={activeProject?.id} onProjectSelect={handleProjectSelect} />
 
-      {/* Header */}
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
-              <Award className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200">
-                  Agent 6 of 6
-                </span>
-                <span className="text-xs text-slate-400">
-                  {isArabic ? 'الخطوة النهائية' : 'Step 6 · University Format & Publishing'}
-                </span>
-              </div>
-              <h1 className="mt-1 text-xl font-extrabold text-slate-900 dark:text-white">
-                {isArabic ? 'التنسيق الجامعي وتجميع التقرير النهائي من الوكلاء 1-5' : 'University Format & Publishing Synthesizer'}
-              </h1>
-              <p className="mt-1 text-xs text-slate-500 max-w-2xl">
+        {/* Official Emerald University Compiler Header */}
+        <div className="rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 p-6 md:p-8 text-white shadow-xl border border-emerald-800/40 relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 relative z-10 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-700/60 text-emerald-200 border border-emerald-500/30">
+              <Award className="w-3.5 h-3.5 text-amber-400" />
+              <span>
                 {isArabic
-                  ? 'يسترد مخرجات الوكلاء 1 إلى 5 المحفوظة تلقائياً ويصيغها في تقرير جامعي متكامل أو ورقة علمية جاهزة للنشر.'
-                  : 'Automatically retrieves saved responses from Agents 1–5 and synthesizes them into your chosen University Report or Journal format.'}
-              </p>
+                  ? 'الوكيل 6: مُنسّق ومُخرِج الأوراق الأكاديمية الرسمي'
+                  : 'Agent 6 · Official University Submission Compiler'}
+              </span>
             </div>
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight font-serif">
+              {isArabic ? 'صائغ وثيقة الأطروحة المعتمدة لجامعة الواحة' : 'Al-Waha Formatted Academic Submission Paper'}
+            </h1>
+            <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+              {isArabic
+                ? 'يسترد مخرجات الوكلاء 1 إلى 5 تلقائياً ويحولها إلى ورقة بحثية رسمية معتمدة بشعار جامعة الواحة وصفحة الغلاف والمراجع جاهزة للطباعة.'
+                : 'Retrieves saved outputs from Agents 1–5 and compiles them into an official Al-Waha University submission paper with authentic crest, cover page, and APA references.'}
+            </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleSynthesize}
-            disabled={isCompiling || !activeProject}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-xs font-bold text-white hover:bg-emerald-800 transition shadow-md disabled:opacity-50 shrink-0"
-          >
-            {isCompiling ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            <span>
-              {isCompiling
-                ? (isArabic ? 'جاري التجميع والصياغة...' : 'Synthesizing Agents 1–5...')
-                : (isArabic ? 'تجميع الوكلاء 1-5 وبناء التقرير' : 'Retrieve & Synthesize Report')}
-            </span>
-          </button>
-        </div>
-
-        {/* Saved Agents 1-5 Retrieval Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-          {readinessChecks.map((chk, idx) => (
-            <div
-              key={idx}
-              className={`flex items-center gap-2 rounded-xl border p-2.5 text-[11px] font-semibold ${
-                chk.ready
-                  ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
-                  : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-500'
-              }`}
-            >
-              {chk.ready ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> : <Clock className="h-3.5 w-3.5 shrink-0" />}
-              <span className="truncate">{chk.label}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Output Format Options */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-            {isArabic ? 'صيغة التقرير:' : 'Output Option:'}
-          </span>
-          {[
-            { id: 'university_paper', label: isArabic ? 'تقرير جامعة رسمي' : 'University Thesis Report' },
-            { id: 'journal_article', label: isArabic ? 'ورقة نشر علمي (IEEE/Journal)' : 'Journal / Conference Paper' },
-            { id: 'executive_summary', label: isArabic ? 'ملخص تنفيذي للمناقشة' : 'Executive Defense Brief' },
-          ].map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setReportType(opt.id as any)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                reportType === opt.id
-                  ? 'bg-emerald-700 text-white'
-                  : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {errorMsg && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 p-4 text-xs font-semibold text-rose-700 flex items-center gap-2">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {/* Compiled Output */}
-      {compiled && (
-        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 sm:p-8 shadow-sm space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-            <div>
-              <div className="text-[11px] font-bold uppercase text-emerald-700">
-                {isArabic ? `جاهزية النشر: ${compiled.publishingReadinessScore}%` : `Publishing Readiness: ${compiled.publishingReadinessScore}%`}
-              </div>
-              <h2 className="mt-1 text-xl font-extrabold text-slate-900 dark:text-white">{compiled.title}</h2>
-            </div>
-            <div className="flex items-center gap-2 print:hidden">
+          <div className="flex flex-wrap items-center gap-3 relative z-10 shrink-0">
+            {compiled && (
               <button
                 type="button"
                 onClick={handleDownloadMarkdown}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="w-4 h-4" />
                 <span>{isArabic ? 'تنزيل Markdown' : 'Download .md'}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-slate-100 px-3.5 py-1.5 text-xs font-bold text-white dark:text-slate-900"
+            )}
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-lg transition active:scale-95 cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              <span>{isArabic ? 'طباعة / حفظ كـ PDF' : 'Print Official PDF'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Agent 1-5 Retrieval & Output Option Controls */}
+        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                {isArabic ? 'صيغة التقرير:' : 'Output Option:'}
+              </span>
+              {[
+                { id: 'university_paper', label: isArabic ? 'تقرير جامعة رسمي' : 'University Thesis Report' },
+                { id: 'journal_article', label: isArabic ? 'ورقة نشر علمي (Journal)' : 'Journal / Conference Paper' },
+                { id: 'executive_summary', label: isArabic ? 'ملخص تنفيذي للمناقشة' : 'Executive Defense Brief' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setReportType(opt.id as any)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                    reportType === opt.id
+                      ? 'bg-emerald-700 text-white'
+                      : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleSynthesize}
+              disabled={isCompiling || !activeProject}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 transition shadow-md disabled:opacity-50 shrink-0"
+            >
+              {isCompiling ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              <span>
+                {isCompiling
+                  ? (isArabic ? 'جاري التجميع والصياغة...' : 'Synthesizing Agents 1–5...')
+                  : (isArabic ? 'تجميع الوكلاء 1-5 وتحديث الوثيقة' : 'Retrieve Agents 1–5 & Synthesize')}
+              </span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+            {readinessChecks.map((chk, idx) => (
+              <div
+                key={idx}
+                className={`flex items-center gap-2 rounded-xl border p-2.5 text-[11px] font-semibold ${
+                  chk.ready
+                    ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-500'
+                }`}
               >
-                <Printer className="h-3.5 w-3.5" />
-                <span>{isArabic ? 'طباعة / PDF' : 'Print / Save PDF'}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-1.5 text-xs leading-relaxed">
-            <div className="font-bold text-emerald-900 dark:text-emerald-200">
-              {isArabic ? 'الملخص (Abstract)' : 'Abstract'}
-            </div>
-            <p className="text-slate-700 dark:text-slate-200">{compiled.abstract}</p>
-          </div>
-
-          <div className="space-y-4">
-            {compiled.sections.map((sec, idx) => (
-              <div key={idx} className="rounded-2xl border border-slate-100 dark:border-slate-800 p-5 space-y-2">
-                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{sec.heading}</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                  {sec.content}
-                </p>
+                {chk.ready ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> : <Clock className="h-3.5 w-3.5 shrink-0" />}
+                <span className="truncate">{chk.label}</span>
               </div>
             ))}
           </div>
 
-          {/* Saved References with Clickable DOIs */}
-          {(activeProject?.publications?.length || 0) > 0 && (
-            <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-5 space-y-2.5">
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                {isArabic ? 'قائمة المراجع العلمية (References)' : 'Verified References'}
-              </h3>
-              <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                {activeProject?.publications?.map((pub, i) => (
-                  <li key={pub.id || i} className="flex items-start justify-between gap-2">
-                    <span>
-                      [{i + 1}] {pub.authors} ({pub.year || 'n.d.'}). <strong>{pub.title}</strong>.
-                    </span>
-                    {pub.url && (
-                      <a
-                        href={pub.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-emerald-700 hover:underline inline-flex items-center gap-1 shrink-0"
-                      >
-                        <span>DOI</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
+          {compiled && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 px-4 py-2 text-xs">
+              <span className="font-bold text-emerald-900 dark:text-emerald-200">
+                {isArabic ? `جاهزية النشر: ${compiled.publishingReadinessScore}%` : `Publishing Readiness Score: ${compiled.publishingReadinessScore}%`}
+              </span>
+              {compiled.suggestedVenues.length > 0 && (
+                <span className="text-slate-600 dark:text-slate-300">
+                  <strong>{isArabic ? 'مجلات مقترحة:' : 'Suggested Venues:'}</strong> {compiled.suggestedVenues.join(' · ')}
+                </span>
+              )}
             </div>
           )}
+        </div>
 
-          {compiled.suggestedVenues.length > 0 && (
-            <div className="rounded-2xl border border-slate-100 dark:border-slate-800 p-4 text-xs space-y-1.5">
-              <div className="font-bold text-slate-900 dark:text-white">
-                {isArabic ? 'مجلات ومؤتمرات مقترحة للنشر' : 'Suggested Publishing Venues'}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {compiled.suggestedVenues.map((v, i) => (
-                  <span key={i} className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 font-semibold text-slate-700 dark:text-slate-300">
-                    {v}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
+        {errorMsg && (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/40 p-4 text-xs font-semibold text-rose-700 flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Official Formatted University Submission Paper (with Crest / Logo & Cover Page) */}
+      {activeProject ? (
+        <AcademicSubmissionPaper
+          project={activeProject}
+          student={MOCK_STUDENT_PROFILE}
+          initialLanguage={targetLanguage}
+          onProjectUpdate={(updated: StoredProject) => {
+            setActiveProject(updated);
+            patchCachedProject(updated.id, updated);
+          }}
+        />
+      ) : (
+        <div className="p-12 text-center text-slate-500 text-xs">
+          {isArabic ? 'لم يتم العثور على مشروع بحثي نشط.' : 'No active research project found. Create a project first.'}
         </div>
       )}
     </div>
