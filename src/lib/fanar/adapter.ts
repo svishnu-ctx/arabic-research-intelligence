@@ -127,14 +127,14 @@ export class FanarProviderAdapter {
 
     const start = Date.now();
 
-    // Primary: Google Gemini 2.5 Flash when GEMINI_API_KEY is configured
+    // Primary: Google Gemini 3.5 Flash Lite when GEMINI_API_KEY is configured
     const geminiKey = process.env.GEMINI_API_KEY;
     if (geminiKey) {
       try {
         const systemText = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
         const userText = messages.filter((m) => m.role !== 'system').map((m) => `${m.role}: ${m.content}`).join('\n\n');
         const gemRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiKey}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -150,7 +150,7 @@ export class FanarProviderAdapter {
           const gemData = await gemRes.json();
           const gemText = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
           if (gemText) {
-            return { content: gemText, model: 'gemini-2.5-flash', latencyMs: Date.now() - start };
+            return { content: gemText, model: 'gemini-3.5-flash-lite', latencyMs: Date.now() - start };
           }
         }
       } catch {
