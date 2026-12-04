@@ -34,7 +34,7 @@ export default function StudentLoginPage() {
 
   const isArabic = language === 'ar';
 
-  const [email, setEmail] = useState('student@alwaha.ac.ae');
+  const [email, setEmail] = useState('student1@gmail.com');
   const [password, setPassword] = useState('Student@123');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -57,15 +57,16 @@ export default function StudentLoginPage() {
     try {
       const result = await login(email, password);
       if (result.success) {
-        if (email.includes('falzahra') || email.includes('supervisor')) {
+        const lowerEmail = email.trim().toLowerCase();
+        if (lowerEmail.includes('faculty') || lowerEmail.includes('falzahra') || lowerEmail.includes('supervisor')) {
           router.push('/supervisor/dashboard');
-        } else if (email.includes('admin')) {
+        } else if (lowerEmail.includes('admin')) {
           router.push('/dashboard/admin');
         } else {
           router.push('/dashboard');
         }
       } else {
-        setError(result.error || (isArabic ? 'بيانات الاعتماد غير صالحة' : 'Invalid student credentials'));
+        setError(result.error || (isArabic ? 'بيانات الاعتماد غير صالحة' : 'Invalid credentials'));
       }
     } catch {
       setError(isArabic ? 'حدث خطأ أثناء تسجيل الدخول' : 'An error occurred during sign in');
@@ -75,7 +76,7 @@ export default function StudentLoginPage() {
   };
 
   const handleQuickFill = () => {
-    setEmail('student@alwaha.ac.ae');
+    setEmail('student1@gmail.com');
     setPassword('Student@123');
   };
 
@@ -292,9 +293,15 @@ export default function StudentLoginPage() {
             <button
               type="button"
               onClick={async () => {
+                setError(null);
                 setIsLoading(true);
-                await login('student@alwaha.ac.ae', 'Student@123');
-                router.push('/dashboard');
+                const result = await login('student1@gmail.com', 'Student@123');
+                setIsLoading(false);
+                if (result.success) {
+                  router.push('/dashboard');
+                } else {
+                  setError(result.error || 'Login failed');
+                }
               }}
               disabled={isLoading}
               className="flex w-full items-center justify-between rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 p-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 transition shadow-sm text-start"
@@ -302,8 +309,8 @@ export default function StudentLoginPage() {
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-emerald-500" />
                 <div>
-                  <div className="font-bold">{isArabic ? 'مريم المزروعي' : 'Maryam Al-Mazrouei'}</div>
-                  <div className="text-[10px] text-slate-500">{isArabic ? 'طالبة ماجستير (Role: Student)' : 'M.Sc. Candidate (Student Role)'}</div>
+                  <div className="font-bold">{isArabic ? 'طالب: أمينة الكواري' : 'Student · Amina Al-Kuwari'}</div>
+                  <div className="text-[10px] text-slate-500">student1@gmail.com · Student@123</div>
                 </div>
               </div>
               <ChevronRight className={`w-4 h-4 text-emerald-600 ${isArabic ? 'rotate-180' : ''}`} />
@@ -313,9 +320,15 @@ export default function StudentLoginPage() {
             <button
               type="button"
               onClick={async () => {
+                setError(null);
                 setIsLoading(true);
-                await login('falzahra@alwaha.ac.ae', 'Supervisor@123');
-                router.push('/supervisor/dashboard');
+                const result = await login('faculty1@gmail.com', 'Faculty@123');
+                setIsLoading(false);
+                if (result.success) {
+                  router.push('/supervisor/dashboard');
+                } else {
+                  setError(result.error || 'Login failed');
+                }
               }}
               disabled={isLoading}
               className="flex w-full items-center justify-between rounded-xl border border-indigo-300 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 p-2.5 text-xs font-semibold text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100 transition shadow-sm text-start"
@@ -323,8 +336,8 @@ export default function StudentLoginPage() {
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-indigo-500" />
                 <div>
-                  <div className="font-bold">{isArabic ? 'د. فاطمة الزهراء' : 'Dr. Fatima Al-Zahra'}</div>
-                  <div className="text-[10px] text-slate-500">{isArabic ? 'مشرف أكاديمي (Role: Supervisor)' : 'Faculty Supervisor (Associate Professor)'}</div>
+                  <div className="font-bold">{isArabic ? 'عضو هيئة تدريس: د. فاطمة الزهراء' : 'Faculty · Dr. Fatima Al-Zahra'}</div>
+                  <div className="text-[10px] text-slate-500">faculty1@gmail.com · Faculty@123</div>
                 </div>
               </div>
               <ChevronRight className={`w-4 h-4 text-indigo-600 ${isArabic ? 'rotate-180' : ''}`} />
@@ -334,9 +347,15 @@ export default function StudentLoginPage() {
             <button
               type="button"
               onClick={async () => {
+                setError(null);
                 setIsLoading(true);
-                await login('admin_demo', 'Student@123');
-                router.push('/dashboard/admin');
+                const result = await login('admin1@gmail.com', 'Admin@123');
+                setIsLoading(false);
+                if (result.success) {
+                  router.push('/dashboard/admin');
+                } else {
+                  setError(result.error || 'Login failed');
+                }
               }}
               disabled={isLoading}
               className="flex w-full items-center justify-between rounded-xl border border-purple-300 dark:border-purple-800 bg-purple-50/70 dark:bg-purple-950/40 p-2.5 text-xs font-semibold text-purple-900 dark:text-purple-200 hover:bg-purple-100 transition shadow-sm text-start"
@@ -344,8 +363,8 @@ export default function StudentLoginPage() {
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-purple-500" />
                 <div>
-                  <div className="font-bold">{isArabic ? 'أ.د. طارق النعيمي' : 'Prof. Dr. Tariq Al-Nuaimi'}</div>
-                  <div className="text-[10px] text-slate-500">{isArabic ? 'عميد البحث وحوكمة الذكاء (Role: Admin)' : 'Dean of Research / AI Governance'}</div>
+                  <div className="font-bold">{isArabic ? 'مدير النظام: أ.د. طارق النعيمي' : 'Admin · Prof. Dr. Tariq Al-Nuaimi'}</div>
+                  <div className="text-[10px] text-slate-500">admin1@gmail.com · Admin@123</div>
                 </div>
               </div>
               <ChevronRight className={`w-4 h-4 text-purple-600 ${isArabic ? 'rotate-180' : ''}`} />

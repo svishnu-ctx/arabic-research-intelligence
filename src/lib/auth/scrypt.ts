@@ -135,4 +135,28 @@ export const DEMO_ACCOUNTS: Record<string, DemoAccountConfig> = {
     saltEnvVar: 'DEMO_SALT_SCHOLAR',
     hashEnvVar: 'DEMO_HASH_SCHOLAR',
   },
+  'student1@gmail.com': {
+    username: 'student1@gmail.com',
+    role: 'student',
+    displayName: 'Amina Al-Kuwari (M.Sc. Student)',
+    email: 'student1@gmail.com',
+    saltEnvVar: 'DEMO_SALT_STUDENT',
+    hashEnvVar: 'DEMO_HASH_STUDENT',
+  },
+  'faculty1@gmail.com': {
+    username: 'faculty1@gmail.com',
+    role: 'supervisor',
+    displayName: 'Dr. Fatima Al-Zahra (Faculty Supervisor)',
+    email: 'faculty1@gmail.com',
+    saltEnvVar: 'DEMO_SALT_SUPERVISOR',
+    hashEnvVar: 'DEMO_HASH_SUPERVISOR',
+  },
+  'admin1@gmail.com': {
+    username: 'admin1@gmail.com',
+    role: 'admin',
+    displayName: 'Prof. Dr. Tariq Al-Nuaimi (University Admin)',
+    email: 'admin1@gmail.com',
+    saltEnvVar: 'DEMO_SALT_ADMIN',
+    hashEnvVar: 'DEMO_HASH_ADMIN',
+  },
 };

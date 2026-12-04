@@ -50,17 +50,19 @@ export async function POST(req: NextRequest) {
     }
 
     // Special support for required mock student and supervisor credentials
+    const normalizedUsername = username.trim().toLowerCase();
+
     const isMockStudent =
-      (username.toLowerCase() === 'student@alwaha.ac.ae' || username.toLowerCase() === 'student') &&
+      (normalizedUsername === 'student1@gmail.com' || normalizedUsername === 'student@alwaha.ac.ae' || normalizedUsername === 'student') &&
       password === 'Student@123';
 
     const isMockSupervisor =
-      (username.toLowerCase() === 'falzahra@alwaha.ac.ae' || username.toLowerCase() === 'supervisor' || username.toLowerCase() === 'supervisor_demo') &&
-      (password === 'Student@123' || password === 'Supervisor@123');
+      (normalizedUsername === 'faculty1@gmail.com' || normalizedUsername === 'falzahra@alwaha.ac.ae' || normalizedUsername === 'supervisor' || normalizedUsername === 'supervisor_demo') &&
+      (password === 'Faculty@123' || password === 'Student@123' || password === 'Supervisor@123');
 
     const isMockAdmin =
-      (username.toLowerCase() === 'admin_demo' || username.toLowerCase() === 'admin' || username.toLowerCase() === 'admin.research@alwaha.ac.ae') &&
-      (password === 'Student@123' || password === 'Admin@123');
+      (normalizedUsername === 'admin1@gmail.com' || normalizedUsername === 'admin_demo' || normalizedUsername === 'admin' || normalizedUsername === 'admin.research@alwaha.ac.ae') &&
+      (password === 'Admin@123' || password === 'Student@123');
 
     let account = DEMO_ACCOUNTS[username] || DEMO_ACCOUNTS[username.toLowerCase()];
     if (!account && isMockStudent) {
@@ -82,7 +84,7 @@ export async function POST(req: NextRequest) {
     }
 
     let isValid = false;
-    if (isMockStudent || isMockSupervisor) {
+    if (isMockStudent || isMockSupervisor || isMockAdmin) {
       isValid = true;
     } else {
       const salt = process.env[account.saltEnvVar];

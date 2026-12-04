@@ -31,6 +31,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshSession = useCallback(async () => {
     try {
+      const res = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.authenticated && data.user) {
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data.user));
+          }
+          setUser(data.user);
+          setCsrfToken(data.csrfToken || 'mock-csrf-token-2026');
+          return;
+        }
+      }
+
       if (typeof window !== 'undefined') {
         const stored = localStorage.getItem(STORAGE_KEY);
         if (stored) {
@@ -52,56 +65,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshSession();
   }, [refreshSession]);
 
-  const login = async (username: string = 'student@alwaha.ac.ae', password?: string) => {
+  const login = async (username: string = 'student1@gmail.com', password?: string) => {
     setIsLoading(true);
 
-    const cleanUsername = username.trim() || 'student@alwaha.ac.ae';
-    const isMockStudent =
-      cleanUsername.toLowerCase() === 'student@alwaha.ac.ae' ||
-      cleanUsername.toLowerCase() === 'student' ||
-      cleanUsername === 'student_demo';
-
-    const isMockSupervisor =
-      cleanUsername.toLowerCase() === 'falzahra@alwaha.ac.ae' ||
-      cleanUsername.toLowerCase() === 'supervisor' ||
-      cleanUsername === 'supervisor_demo';
-
-    const isMockAdmin =
-      cleanUsername.toLowerCase() === 'admin_demo' ||
-      cleanUsername.toLowerCase() === 'admin' ||
-      cleanUsername.toLowerCase() === 'admin.research@alwaha.ac.ae';
-
-    const role: User['role'] = isMockSupervisor
-      ? 'supervisor'
-      : isMockAdmin
-      ? 'admin'
-      : 'student';
-
-    const displayName = isMockSupervisor
-      ? 'Dr. Fatima Al-Zahra (د. فاطمة الزهراء)'
-      : isMockAdmin
-      ? 'Prof. Dr. Tariq Al-Nuaimi (أ.د. طارق النعيمي)'
-      : isMockStudent
-      ? 'Maryam Al-Mazrouei (مريم المزروعي)'
-      : cleanUsername === 'researcher' || cleanUsername === 'scholar_demo'
-      ? 'د. باحث أكاديمي / Academic Researcher'
-      : cleanUsername.charAt(0).toUpperCase() + cleanUsername.slice(1);
-
-    const email = isMockSupervisor
-      ? 'falzahra@alwaha.ac.ae'
-      : isMockAdmin
-      ? 'admin.research@alwaha.ac.ae'
-      : isMockStudent
-      ? 'student@alwaha.ac.ae'
-      : `${cleanUsername.toLowerCase().replace(/\s+/g, '_')}@alwaha.ac.ae`;
-
-    const mockUser: User = {
-      id: isMockSupervisor ? 'usr_supervisor_01' : isMockAdmin ? 'usr_admin_01' : isMockStudent ? 'usr_student_01' : `usr_${Date.now()}`,
-      username: cleanUsername,
-      role,
-      displayName,
-      email,
-    };
+    const cleanUsername = username.trim() || 'student1@gmail.com';
 
     try {
       const res = await fetch('/api/auth/login', {
@@ -109,36 +76,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: cleanUsername,
-          password: password || 'Student@123',
+          password: password !== undefined ? password : 'Student@123',
         }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.user) {
-          if (typeof window !== 'undefined') {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data.user));
-          }
-          setUser(data.user);
-          setCsrfToken(data.csrfToken || 'mock-csrf-token-2026');
-          setIsLoading(false);
-          return { success: true };
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data.user) {
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data.user));
         }
+        setUser(data.user);
+        setCsrfToken(data.csrfToken || 'mock-csrf-token-2026');
+        setIsLoading(false);
+        return { success: true };
       }
+
+      setIsLoading(false);
+      return {
+        success: false,
+        error: data.error || 'Invalid email or password.',
+      };
     } catch {
-      // Continue to mock fallback
+      setIsLoading(false);
+      return {
+        success: false,
+        error: 'Unable to reach authentication server. Please try again.',
+      };
     }
-
-    // Mock fallback when offline or in development
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(mockUser));
-    }
-
-    setUser(mockUser);
-    setCsrfToken('mock-csrf-token-2026');
-    setIsLoading(false);
-
-    return { success: true };
   };
 
   const logout = async () => {
