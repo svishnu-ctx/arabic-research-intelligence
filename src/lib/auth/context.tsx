@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { User } from '@/types';
+import { clearProjectCache } from '@/lib/client/project-cache';
 
 interface AuthContextType {
   user: User | null;
@@ -84,6 +85,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (res.ok && data.user) {
         if (typeof window !== 'undefined') {
+          const prevRaw = localStorage.getItem(STORAGE_KEY);
+          const prevEmail = prevRaw ? (JSON.parse(prevRaw)?.email as string | undefined) : undefined;
+          if (
+            data.user.email?.toLowerCase() === 'student21@gmail.com' ||
+            (prevEmail && prevEmail.toLowerCase() !== data.user.email?.toLowerCase())
+          ) {
+            clearProjectCache();
+          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(data.user));
         }
         setUser(data.user);
@@ -110,6 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       if (typeof window !== 'undefined') {
         localStorage.removeItem(STORAGE_KEY);
+        clearProjectCache();
       }
       await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     } finally {

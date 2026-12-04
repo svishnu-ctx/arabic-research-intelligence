@@ -263,6 +263,10 @@ export class ServerStorage {
     return Array.from(memoryProjects.values()).filter((p) => p.studentId === studentId);
   }
 
+  public static clearProjects(): void {
+    memoryProjects.clear();
+  }
+
   public static getProject(id: string): StoredProject | null {
     return memoryProjects.get(id) || (id === initialProject.id ? initialProject : null);
   }

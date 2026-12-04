@@ -143,6 +143,14 @@ export const DEMO_ACCOUNTS: Record<string, DemoAccountConfig> = {
     saltEnvVar: 'DEMO_SALT_STUDENT',
     hashEnvVar: 'DEMO_HASH_STUDENT',
   },
+  'student21@gmail.com': {
+    username: 'student21@gmail.com',
+    role: 'student',
+    displayName: 'Student 21 (Fresh Student)',
+    email: 'student21@gmail.com',
+    saltEnvVar: 'DEMO_SALT_STUDENT',
+    hashEnvVar: 'DEMO_HASH_STUDENT',
+  },
   'faculty1@gmail.com': {
     username: 'faculty1@gmail.com',
     role: 'supervisor',

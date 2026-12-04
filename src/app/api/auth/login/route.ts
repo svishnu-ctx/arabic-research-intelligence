@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { ServerStorage } from '@/lib/server/storage';
 import {
   DEMO_ACCOUNTS,
   hashPassword,
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
     const normalizedUsername = username.trim().toLowerCase();
 
     const isMockStudent =
-      (normalizedUsername === 'student1@gmail.com' || normalizedUsername === 'student@alwaha.ac.ae' || normalizedUsername === 'student') &&
+      (normalizedUsername === 'student21@gmail.com' || normalizedUsername === 'student1@gmail.com' || normalizedUsername === 'student@alwaha.ac.ae' || normalizedUsername === 'student') &&
       password === 'Student@123';
 
     const isMockSupervisor =
@@ -115,6 +116,11 @@ export async function POST(req: NextRequest) {
 
     // Success
     recordLoginSuccess(username, clientIp);
+
+    // Ensure fresh student workspace when student21@gmail.com logs in
+    if (normalizedUsername === 'student21@gmail.com') {
+      ServerStorage.clearProjects();
+    }
 
     const user = {
       id: `usr_${account.role}`,

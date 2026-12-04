@@ -34,7 +34,7 @@ export default function StudentLoginPage() {
 
   const isArabic = language === 'ar';
 
-  const [email, setEmail] = useState('student1@gmail.com');
+  const [email, setEmail] = useState('student21@gmail.com');
   const [password, setPassword] = useState('Student@123');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -76,7 +76,7 @@ export default function StudentLoginPage() {
   };
 
   const handleQuickFill = () => {
-    setEmail('student1@gmail.com');
+    setEmail('student21@gmail.com');
     setPassword('Student@123');
   };
 
@@ -295,7 +295,7 @@ export default function StudentLoginPage() {
               onClick={async () => {
                 setError(null);
                 setIsLoading(true);
-                const result = await login('student1@gmail.com', 'Student@123');
+                const result = await login('student21@gmail.com', 'Student@123');
                 setIsLoading(false);
                 if (result.success) {
                   router.push('/dashboard');
@@ -309,8 +309,8 @@ export default function StudentLoginPage() {
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-emerald-500" />
                 <div>
-                  <div className="font-bold">{isArabic ? 'طالب: أمينة الكواري' : 'Student · Amina Al-Kuwari'}</div>
-                  <div className="text-[10px] text-slate-500">student1@gmail.com · Student@123</div>
+                  <div className="font-bold">{isArabic ? 'طالب جديد (حساب نظيف)' : 'Fresh Student · Student 21'}</div>
+                  <div className="text-[10px] text-slate-500">student21@gmail.com · Student@123</div>
                 </div>
               </div>
               <ChevronRight className={`w-4 h-4 text-emerald-600 ${isArabic ? 'rotate-180' : ''}`} />

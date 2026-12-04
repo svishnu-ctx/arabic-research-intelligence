@@ -49,6 +49,26 @@ export function patchCachedProject(projectId: string, patch: Partial<StoredProje
   }
 }
 
+export function clearProjectCache(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem(ACTIVE_ID_KEY);
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('alwaha_agent_') || k.startsWith('agent_'))) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function mergeWithCachedProjects(serverProjects: StoredProject[]): StoredProject[] {
   const cached = getCachedProjects();
   if (cached.length === 0) return serverProjects;
