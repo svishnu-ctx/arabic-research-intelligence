@@ -370,16 +370,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           </div>
-          {isDashboardPage && (
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(false)}
-              title={isArabic ? 'طي القائمة الجانبية' : 'Collapse Sidebar'}
-              className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 transition shrink-0"
-            >
-              <PanelLeftClose className="h-4 w-4" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            title={isArabic ? 'طي القائمة الجانبية' : 'Collapse Sidebar'}
+            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 transition shrink-0"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
         </div>
 
         {/* Profile Card (Student vs Supervisor vs Admin) */}
@@ -535,16 +533,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Top Header */}
         <header className="flex h-16 items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 px-4 md:px-8">
           <div className="flex items-center gap-3">
-            {isDashboardPage && (
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-                title={sidebarOpen ? (isArabic ? 'إغلاق القائمة' : 'Close Sidebar') : (isArabic ? 'فتح القائمة' : 'Open Sidebar')}
-                className="hidden md:inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition"
-              >
-                {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              title={sidebarOpen ? (isArabic ? 'إغلاق القائمة' : 'Close Sidebar') : (isArabic ? 'فتح القائمة' : 'Open Sidebar')}
+              className="hidden md:inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+            >
+              {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 md:hidden"
