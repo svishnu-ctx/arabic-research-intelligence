@@ -87,11 +87,18 @@ Return ONLY a valid JSON object (no markdown fences) with EXACTLY this structure
         recObj = {};
       }
 
+      const safeDecisionReason =
+        recObj.decisionReason
+          ? String(recObj.decisionReason)
+          : recRes.content.trim().startsWith('{') || recRes.content.includes('```json')
+            ? 'Recommended based on your refined problem statement and experimental feasibility.'
+            : recRes.content;
+
       const recommendation = {
         problemBreakdown: String(recObj.problemBreakdown || problemStatement),
         recommendedTrack: recObj.recommendedTrack === 'hardware' ? 'hardware' : 'software',
         recommendedResearchType: String(recObj.recommendedResearchType || 'Quantitative'),
-        decisionReason: String(recObj.decisionReason || recRes.content),
+        decisionReason: safeDecisionReason,
         options: Array.isArray(recObj.options)
           ? recObj.options.map((o: any, idx: number) => ({
               title: String(o?.title || `Experiment Option ${idx + 1}`),

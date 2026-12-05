@@ -92,8 +92,11 @@ Return a valid JSON object with EXACTLY these keys:
       refinedProblemStatement: problemStatement,
       keyThemes: [],
       researchGaps: [],
+      interestingFindings: [],
       paperComparisons: [],
-      synthesisSummary: aiRes.content,
+      synthesisSummary: aiRes.content.trim().startsWith('{') || aiRes.content.includes('```json')
+        ? 'Literature synthesis completed. Please review the refined problem statement and saved papers.'
+        : aiRes.content,
     };
 
     try {

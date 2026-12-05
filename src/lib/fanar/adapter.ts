@@ -133,6 +133,8 @@ export class FanarProviderAdapter {
       try {
         const systemText = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
         const userText = messages.filter((m) => m.role !== 'system').map((m) => `${m.role}: ${m.content}`).join('\n\n');
+        const wantsJson =
+          systemText.toLowerCase().includes('json') || userText.toLowerCase().includes('valid json');
         const gemRes = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiKey}`,
           {
@@ -141,7 +143,11 @@ export class FanarProviderAdapter {
             body: JSON.stringify({
               systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
               contents: [{ role: 'user', parts: [{ text: userText }] }],
-              generationConfig: { temperature, maxOutputTokens: Math.max(maxTokens, 4096) },
+              generationConfig: {
+                temperature,
+                maxOutputTokens: Math.max(maxTokens, 8192),
+                ...(wantsJson ? { responseMimeType: 'application/json' } : {}),
+              },
             }),
             signal: AbortSignal.timeout(timeoutMs),
           }
