@@ -48,6 +48,33 @@ export default function MarketplacePage() {
   const [selectedDept, setSelectedDept] = useState<string>('all');
   const [selectedLang, setSelectedLang] = useState<string>('all');
   const [selectedStage, setSelectedStage] = useState<string>('all');
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+
+  // Load saved favorites from localStorage
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('alwaha_marketplace_favorites');
+      if (saved) setFavoriteIds(JSON.parse(saved));
+    } catch {}
+  }, []);
+
+  const toggleFavorite = (agentId: string, title: string) => {
+    setFavoriteIds((prev) => {
+      const exists = prev.includes(agentId);
+      const next = exists ? prev.filter((id) => id !== agentId) : [...prev, agentId];
+      try {
+        localStorage.setItem('alwaha_marketplace_favorites', JSON.stringify(next));
+      } catch {}
+      setActionSuccessMsg(
+        exists
+          ? isArabic ? `تمت إزالة "${title}" من المفضلة` : `Removed "${title}" from Favorites`
+          : isArabic ? `تم حفظ "${title}" في المفضلة` : `Saved "${title}" to Favorites`
+      );
+      setTimeout(() => setActionSuccessMsg(null), 2200);
+      return next;
+    });
+  };
   
   // Modals & Action States
   const [selectedAgent, setSelectedAgent] = useState<MarketplaceAgent | null>(null);
@@ -100,6 +127,7 @@ export default function MarketplacePage() {
   // Filtered agents
   const filteredAgents = useMemo(() => {
     return agents.filter((agent) => {
+      if (onlyFavorites && !favoriteIds.includes(agent.id)) return false;
       if (selectedDept !== 'all' && agent.department !== selectedDept) return false;
       if (selectedLang !== 'all' && agent.language !== selectedLang) return false;
       if (selectedStage !== 'all' && agent.stage !== selectedStage) return false;
@@ -113,7 +141,7 @@ export default function MarketplacePage() {
       }
       return true;
     });
-  }, [agents, selectedDept, selectedLang, selectedStage, searchQuery]);
+  }, [agents, onlyFavorites, favoriteIds, selectedDept, selectedLang, selectedStage, searchQuery]);
 
   // Rollback version handler (ALW-502)
   const handleRollback = async (agentId: string, targetVersion: string) => {
@@ -383,9 +411,25 @@ export default function MarketplacePage() {
           </div>
 
           {/* Active Filter Badges */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-500 dark:text-slate-400">
-            <span>{isArabic ? 'النتائج المتطابقة:' : 'Matching Agents:'} <strong className="text-slate-800 dark:text-slate-200">{filteredAgents.length}</strong></span>
-            {(selectedDept !== 'all' || selectedLang !== 'all' || selectedStage !== 'all' || searchQuery) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOnlyFavorites((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border transition ${
+                  onlyFavorites
+                    ? 'bg-emerald-700 border-emerald-700 text-white'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500'
+                }`}
+              >
+                <Star className={`w-3.5 h-3.5 ${onlyFavorites ? 'fill-white text-white' : 'text-amber-500 fill-amber-400'}`} />
+                <span>
+                  {isArabic ? `المفضلة (${favoriteIds.length})` : `Favorites (${favoriteIds.length})`}
+                </span>
+              </button>
+              <span>{isArabic ? 'النتائج المتطابقة:' : 'Matching Agents:'} <strong className="text-slate-800 dark:text-slate-200">{filteredAgents.length}</strong></span>
+            </div>
+            {(onlyFavorites || selectedDept !== 'all' || selectedLang !== 'all' || selectedStage !== 'all' || searchQuery) && (
               <button
                 onClick={() => {
                   setSelectedDept('all');
@@ -441,10 +485,24 @@ export default function MarketplacePage() {
                 <div className="p-6 space-y-4">
                   {/* Department & Lifecycle Header */}
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-100 dark:border-emerald-900/50 truncate max-w-[180px]">
+                    <span className="text-xs font-medium text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-100 dark:border-emerald-900/50 truncate max-w-[160px]">
                       {isArabic ? agent.departmentAr : agent.departmentEn}
                     </span>
-                    {getStageBadge(agent.stage)}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {getStageBadge(agent.stage)}
+                      <button
+                        type="button"
+                        onClick={() => toggleFavorite(agent.id, isArabic ? agent.titleAr : agent.titleEn)}
+                        title={favoriteIds.includes(agent.id) ? 'Remove from Favorites' : 'Save to Favorites'}
+                        className={`rounded-lg p-1.5 border transition ${
+                          favoriteIds.includes(agent.id)
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-amber-500'
+                            : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-400 hover:text-amber-500'
+                        }`}
+                      >
+                        <Star className={`w-3.5 h-3.5 ${favoriteIds.includes(agent.id) ? 'fill-amber-400 text-amber-500' : ''}`} />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Title & Tagline */}
