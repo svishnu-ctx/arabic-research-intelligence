@@ -358,7 +358,7 @@ export default function Agent3ExperimentLabResultsPage() {
           )}
         </div>
 
-        {/* 3 Unified Sub-Tabs */}
+        {/* 2 Clean Sub-Tabs */}
         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           <button
             type="button"
@@ -374,18 +374,6 @@ export default function Agent3ExperimentLabResultsPage() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('lab')}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
-              activeTab === 'lab'
-                ? 'bg-emerald-700 text-white shadow-sm'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
-            }`}
-          >
-            <FlaskConical className="h-3.5 w-3.5" />
-            <span>{isArabic ? `2. المختبر وتنفيذ التجربة (${logs.length})` : `2. Lab & Conduct (${logs.length})`}</span>
-          </button>
-          <button
-            type="button"
             onClick={() => setActiveTab('results')}
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
               activeTab === 'results'
@@ -394,7 +382,7 @@ export default function Agent3ExperimentLabResultsPage() {
             }`}
           >
             <BarChart3 className="h-3.5 w-3.5" />
-            <span>{isArabic ? '3. تحليل النتائج' : '3. Analyze Results'}</span>
+            <span>{isArabic ? `2. رفع النتائج وتحليلها (${datasets.length})` : `2. Upload Results & Analyze (${datasets.length})`}</span>
           </button>
         </div>
       </div>
@@ -854,18 +842,18 @@ export default function Agent3ExperimentLabResultsPage() {
         </div>
       )}
 
-      {/* TAB 3: ANALYZE RESULTS */}
+      {/* TAB 2: UPLOAD RESULTS & ANALYZE */}
       {activeTab === 'results' && (
         <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                {isArabic ? 'تقرير تحليل النتائج والاستنتاجات' : 'Experiment Results Analysis & Insights'}
+                {isArabic ? 'رفع نتائج التجربة وتحليلها' : 'Upload Experiment Results & Analysis'}
               </h2>
               <p className="text-xs text-slate-500">
                 {isArabic
-                  ? 'يحلل سجل التجارب والبيانات المرفوعة ويجيب على أسئلة البحث.'
-                  : 'Synthesizes your lab logs and CSV datasets to answer your research questions.'}
+                  ? 'ارفع ملف بيانات التجربة (CSV) ليحلله الذكاء الاصطناعي ويجيب على أسئلة البحث.'
+                  : 'Conduct your experiment independently, upload your CSV results here, and let AI synthesize key findings.'}
               </p>
             </div>
             <button
@@ -879,11 +867,40 @@ export default function Agent3ExperimentLabResultsPage() {
             </button>
           </div>
 
+          {/* Direct CSV Results Upload Box */}
+          <div className="space-y-2.5">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/25 p-6 text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 transition">
+              <Upload className="h-5 w-5" />
+              <span>
+                {isUploading
+                  ? (isArabic ? 'جاري الرفع والتحليل...' : 'Uploading & Parsing CSV...')
+                  : (isArabic ? 'ارفع ملف نتائج التجربة (CSV أو TXT)' : 'Upload Experiment Results (CSV / TXT)')}
+              </span>
+              <input type="file" accept=".csv,.txt" onChange={handleDatasetUpload} className="hidden" />
+            </label>
+
+            {datasets.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {datasets.map((ds) => (
+                  <div key={ds.id} className="flex items-center justify-between rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/20 px-3.5 py-2.5 text-xs">
+                    <span className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200 truncate">
+                      <FileSpreadsheet className="h-4 w-4 text-emerald-700 shrink-0" />
+                      <span className="truncate">{ds.filename}</span>
+                    </span>
+                    <span className="text-emerald-700 font-semibold shrink-0 ms-2">
+                      {ds.rowCount} {isArabic ? 'صف' : 'rows'} · {ds.columnCount} {isArabic ? 'عمود' : 'cols'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {isAnalyzingResults ? (
             <AgentLoader
               title={isArabic ? 'جاري تحليل النتائج وربطها بأسئلة البحث...' : 'Analyzing Experiment Results & Key Insights...'}
-              subtitle={isArabic ? 'يقوم الذكاء الاصطناعي بتفسير السجلات والبيانات' : 'Interpreting lab logs and uploaded datasets'}
-              accent="purple"
+              subtitle={isArabic ? 'يقوم الذكاء الاصطناعي بتفسير البيانات المرفوعة' : 'Interpreting your uploaded CSV datasets'}
+              accent="emerald"
             />
           ) : !results ? (
             <div className="py-14 text-center space-y-2 text-slate-400">
