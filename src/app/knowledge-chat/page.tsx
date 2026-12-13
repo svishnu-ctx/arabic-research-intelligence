@@ -196,16 +196,39 @@ export default function KnowledgeChatPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           agentType: 'knowledge',
-          message: query,
-          currentContext: contextPrefix,
+          messages: [
+            ...messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+            { role: 'user', content: query },
+          ],
+          context: contextPrefix,
           language: langScope === 'ar' ? 'ar' : 'en',
-          history: messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
         }),
       });
 
       const data = await res.json();
-      const apiSources: SourceItem[] = Array.isArray(data.meta?.sources) && data.meta.sources.length > 0
-        ? data.meta.sources.slice(0, 4).map((s: any) => ({
+      if (!res.ok || data.success === false) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `g-${Date.now()}`,
+            role: 'assistant',
+            content:
+              data.messageEn ||
+              data.messageAr ||
+              data.error ||
+              'Request was blocked or could not be processed by the AI model.',
+            scope,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            sources: currentScopeMeta.defaultSources,
+            groundingScore: 100,
+            guardrailNote: data.violationType ? `Guardrail triggered: ${data.violationType}` : undefined,
+          },
+        ]);
+        return;
+      }
+
+      const apiSources: SourceItem[] = Array.isArray(data.sources) && data.sources.length > 0
+        ? data.sources.slice(0, 4).map((s: any) => ({
             title: s.title || 'Verified Academic Source',
             meta: `${s.year || '2025'} · ${s.venue || 'Institutional Repo'}`,
             classification: 'Approved' as const,
@@ -215,10 +238,9 @@ export default function KnowledgeChatPage() {
 
       const replyText =
         data.reply ||
-        data.message ||
         (isArabic
-          ? 'تمت معالجة سؤالك ضمن بيئة الجامعة المحمية. راجع المصادر المرفقة على الجانب.'
-          : 'Your question was processed inside the protected university workspace. See the traceable sources panel on the right.');
+          ? 'تمت معالجة سؤالك ضمن بيئة الجامعة المحمية.'
+          : 'Your question was processed inside the protected university workspace.');
 
       const assistantMsg: ChatMessage = {
         id: `a-${Date.now()}`,
@@ -227,10 +249,12 @@ export default function KnowledgeChatPage() {
         scope,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         sources: apiSources,
-        groundingScore: data.meta?.safetyHarness?.groundingAudit?.overallGroundingScore ?? (scope === 'general' ? 78 : 94),
+        groundingScore: data.safetyHarness?.groundingAudit?.overallGroundingScore ?? (scope === 'general' ? 78 : 94),
         guardrailNote:
           scope === 'project'
             ? 'Unpublished project context stays strictly inside the university-controlled environment and will not export without owner approval.'
+            : data.safetyHarness?.irbProtocol?.requiresIrbReview
+            ? data.safetyHarness.irbProtocol.ethicalComplianceNotesEn
             : undefined,
       };
       setMessages((prev) => [...prev, assistantMsg]);
