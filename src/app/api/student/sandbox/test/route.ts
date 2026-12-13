@@ -4,7 +4,7 @@ import { getSandboxAgents, testSandboxAgent } from '@/lib/agents/sandbox';
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { agentId, agentConfig, prompt, language = 'ar' } = body;
+    const { agentId, agentConfig, prompt, language = 'en' } = body;
 
     if (!prompt) {
       return NextResponse.json(

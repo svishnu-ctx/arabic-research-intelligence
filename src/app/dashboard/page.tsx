@@ -78,7 +78,7 @@ export default function StudentDashboardPage() {
   const [newField, setNewField] = useState('Computer Science & AI');
   const [customField, setCustomField] = useState('');
   const [newLevel, setNewLevel] = useState<'UNDERGRADUATE' | 'MASTERS' | 'PHD'>('MASTERS');
-  const [newLang, setNewLang] = useState<'ar' | 'en'>(language === 'ar' ? 'ar' : 'en');
+  const [newLang, setNewLang] = useState<'ar' | 'en'>('en');
   const [newGuide, setNewGuide] = useState('');
   const [newIdea, setNewIdea] = useState('');
   const [launchAfterCreate, setLaunchAfterCreate] = useState(false);
@@ -185,7 +185,7 @@ export default function StudentDashboardPage() {
         : 'No Research Project Yet — Create Your First Project',
       researchField: isArabic ? 'اختر مجالك البحثي' : 'Select your research field',
       academicLevel: 'Masters',
-      preferredLanguage: 'ar',
+      preferredLanguage: 'en',
       status: 'NEW',
       updatedAt: '',
     };

@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const projectId = body.projectId as string | undefined;
-    const language: 'ar' | 'en' = body.language === 'en' ? 'en' : 'ar';
+    const language: 'ar' | 'en' = body.language === 'ar' ? 'ar' : 'en';
     const existingProject = projectId ? ServerStorage.getProject(projectId) : null;
 
     const topic = body.topic || existingProject?.proposal?.title || existingProject?.title || 'Research Study';

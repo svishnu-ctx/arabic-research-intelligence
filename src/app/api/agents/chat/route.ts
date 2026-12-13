@@ -177,7 +177,7 @@ export async function POST(req: Request) {
       agentType = 'literature',
       agentId,
       messages = [],
-      language = 'ar',
+      language = 'en',
       context = '',
     } = body;
 

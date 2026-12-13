@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     const idea = body.idea || body.initialIdea;
     const level = body.level || body.academicLevel || 'Masters';
     const interests = body.interests || body.researchInterests || field;
-    const language = body.language || 'ar';
+    const language = body.language || 'en';
     const projectId = body.projectId;
 
     if (!idea || !field) {
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
         level,
         interests,
         idea,
-        language: language === 'en' ? 'en' : 'ar',
+        language: language === 'ar' ? 'ar' : 'en',
       }),
       fetchGroundedPapers(`${idea} ${field}`, 5),
     ]);

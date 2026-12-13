@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
       body.reportType === 'journal_article' || body.reportType === 'executive_summary'
         ? body.reportType
         : 'university_paper';
-    const language: 'ar' | 'en' = body.language === 'en' ? 'en' : 'ar';
+    const language: 'ar' | 'en' = body.language === 'ar' ? 'ar' : 'en';
 
     const serverProj = projectId ? ServerStorage.getProject(projectId) : null;
     const snap = body.projectSnapshot || {};

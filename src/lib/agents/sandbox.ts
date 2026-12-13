@@ -119,7 +119,7 @@ export function saveSandboxAgent(agent: Omit<SandboxAgent, 'id' | 'createdAt' | 
 export async function testSandboxAgent(
   agent: SandboxAgent,
   prompt: string,
-  language: 'ar' | 'en' = 'ar'
+  language: 'ar' | 'en' = 'en'
 ): Promise<{
   reply: string;
   model: string;

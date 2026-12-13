@@ -361,7 +361,7 @@ export class ServerStorage {
       titleAr: data.titleAr,
       researchField: data.researchField,
       academicLevel: data.academicLevel,
-      preferredLanguage: data.preferredLanguage || 'ar',
+      preferredLanguage: data.preferredLanguage || 'en',
       guideName: data.guideName || undefined,
       description: data.description || '',
       completionProgress: 0,

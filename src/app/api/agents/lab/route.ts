@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     const track: 'software' | 'hardware' = body.track === 'hardware' ? 'hardware' : 'software';
     const parametersOrConditions = String(body.parametersOrConditions || '').trim();
     const observations = String(body.observations || '').trim();
-    const language: 'ar' | 'en' = body.language === 'en' ? 'en' : 'ar';
+    const language: 'ar' | 'en' = body.language === 'ar' ? 'ar' : 'en';
 
     const existingProject = projectId ? ServerStorage.getProject(projectId) : null;
     const designTitle =

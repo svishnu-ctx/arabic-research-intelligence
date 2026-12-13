@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
         ? 'PhD'
         : 'Masters';
     const description = body.description || body.initialIdea || '';
-    const preferredLanguage: 'ar' | 'en' = body.preferredLanguage === 'en' ? 'en' : 'ar';
+    const preferredLanguage: 'ar' | 'en' = body.preferredLanguage === 'ar' ? 'ar' : 'en';
     const guideName: string | undefined =
       typeof body.guideName === 'string' && body.guideName.trim() ? body.guideName.trim() : undefined;
 

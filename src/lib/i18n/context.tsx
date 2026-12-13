@@ -25,7 +25,7 @@ function setCookie(name: string, value: string, days: number = 365): void {
 }
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>('ar');
+  const [language, setLanguageState] = useState<Language>('en');
 
   useEffect(() => {
     // Check alwaha_lang cookie first, fallback to localStorage
