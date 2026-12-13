@@ -59,7 +59,6 @@ export default function SupervisorDashboardPage() {
     zeroLeakageCompliant: true,
   });
   const [loading, setLoading] = useState(true);
-  const [selectedGuide, setSelectedGuide] = useState('all');
   const [selectedAuditCandidate, setSelectedAuditCandidate] = useState<FacultyStudentRecord | null>(null);
 
   const loadOverview = async () => {
@@ -80,8 +79,7 @@ export default function SupervisorDashboardPage() {
     loadOverview();
   }, []);
 
-  const guides = Array.from(new Set(candidates.map((c) => c.guideName)));
-  const visible = selectedGuide === 'all' ? candidates : candidates.filter((c) => c.guideName === selectedGuide);
+  const visible = candidates;
 
   return (
     <div className="space-y-6">
@@ -103,16 +101,6 @@ export default function SupervisorDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <select
-            value={selectedGuide}
-            onChange={(e) => setSelectedGuide(e.target.value)}
-            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
-          >
-            <option value="all">{isArabic ? 'جميع المشرفين' : 'All Guides'}</option>
-            {guides.map((g) => (
-              <option key={g} value={g}>{g}</option>
-            ))}
-          </select>
           <button
             onClick={loadOverview}
             disabled={loading}

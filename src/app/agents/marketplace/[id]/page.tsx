@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useI18n } from '@/lib/i18n/context';
 import AgentChatInterface from '@/components/agents/AgentChatInterface';
 import { INITIAL_MARKETPLACE_AGENTS, MarketplaceAgent } from '@/lib/marketplace/data';
+import { getAgentFieldSchema } from '@/lib/marketplace/form-schemas';
 import {
   ArrowLeft,
   FolderOpen,
@@ -47,16 +48,23 @@ export default function MarketplaceAgentPage() {
   const [activeProjectContext, setActiveProjectContext] = useState('');
   const [pinnedList, setPinnedList] = useState<PinnedAgent[]>([]);
 
-  // Structured Form State (matching Agent 1-4 UX)
-  const [taskGoal, setTaskGoal] = useState('');
-  const [outputFormat, setOutputFormat] = useState('Executive Brief');
-  const [tone, setTone] = useState('Academic & Cited');
-  const [extraNotes, setExtraNotes] = useState('');
+  // Dynamic per-agent structured form state
+  const fields = getAgentFieldSchema(agentId);
+  const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [running, setRunning] = useState(false);
   const [resultText, setResultText] = useState('');
   const [copied, setCopied] = useState(false);
   const [savedToast, setSavedToast] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+
+  // Initialize field defaults whenever agentId changes
+  useEffect(() => {
+    const initial: Record<string, string> = {};
+    getAgentFieldSchema(agentId).forEach((f) => {
+      initial[f.key] = f.defaultValue || '';
+    });
+    setFormValues(initial);
+  }, [agentId]);
 
   useEffect(() => {
     fetch('/api/marketplace')
@@ -76,7 +84,10 @@ export default function MarketplaceAgentPage() {
           const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
           const proj = d.projects.find((p: any) => p.id === savedId) || d.projects[0];
           setActiveProjectTitle(proj.title);
-          if (!taskGoal) setTaskGoal(proj.title);
+          const firstKey = getAgentFieldSchema(agentId)[0]?.key;
+          if (firstKey) {
+            setFormValues((prev) => (prev[firstKey] ? prev : { ...prev, [firstKey]: proj.title }));
+          }
           const ctxParts = [
             `Active Research Project: ${proj.title}`,
             proj.researchField ? `Field: ${proj.researchField}` : '',
@@ -126,19 +137,24 @@ export default function MarketplaceAgentPage() {
 
   const handleRunStructuredAgent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!agent || !taskGoal.trim()) return;
+    if (!agent) return;
     setRunning(true);
     try {
-      const prompt = [
-        `Act as ${agent.titleEn} (${agent.taglineEn}).`,
-        `Task / Focus: ${taskGoal.trim()}`,
-        `Desired Output Format: ${outputFormat}`,
-        `Tone & Language: ${tone}`,
-        extraNotes.trim() ? `Additional Notes: ${extraNotes.trim()}` : '',
-        'Provide a clean, well-structured university-grade deliverable with clear headings and actionable takeaways.',
-      ]
+      const formattedFields = fields
+        .map((f) => {
+          const val = (formValues[f.key] || '').trim();
+          return val ? `${f.label}: ${val}` : '';
+        })
         .filter(Boolean)
         .join('\n');
+
+      const prompt = [
+        `Act as ${agent.titleEn} (${agent.taglineEn}).`,
+        formattedFields,
+        'Provide a clean, well-structured university-grade deliverable tailored to these exact inputs, with clear headings and actionable recommendations.',
+      ]
+        .filter(Boolean)
+        .join('\n\n');
 
       const res = await fetch('/api/agents/chat', {
         method: 'POST',
@@ -148,7 +164,7 @@ export default function MarketplaceAgentPage() {
           agentId: agent.id,
           messages: [{ role: 'user', content: prompt }],
           context: activeProjectContext,
-          language: tone.includes('Arabic') || isArabic ? 'ar' : 'en',
+          language: isArabic || JSON.stringify(formValues).includes('Formal Arabic') ? 'ar' : 'en',
         }),
       });
       const data = await res.json();
@@ -313,64 +329,45 @@ export default function MarketplaceAgentPage() {
               </span>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                {isArabic ? 'المهمة أو الموضوع البحثي' : 'Task / Research Focus'}
-              </label>
-              <input
-                required
-                value={taskGoal}
-                onChange={(e) => setTaskGoal(e.target.value)}
-                placeholder="Describe what you want this agent to produce..."
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm focus:border-emerald-600 focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {isArabic ? 'صيغة المخرج' : 'Output Format'}
-                </label>
-                <select
-                  value={outputFormat}
-                  onChange={(e) => setOutputFormat(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs"
-                >
-                  <option>Executive Brief</option>
-                  <option>Structured Outline</option>
-                  <option>Actionable Checklist</option>
-                  <option>Comparative Summary</option>
-                  <option>Detailed Academic Draft</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {isArabic ? 'الأسلوب واللغة' : 'Tone & Language'}
-                </label>
-                <select
-                  value={tone}
-                  onChange={(e) => setTone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs"
-                >
-                  <option>Academic & Cited</option>
-                  <option>Concise Summary</option>
-                  <option>Bilingual (English + Arabic)</option>
-                  <option>Arabic Formal Academic</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                {isArabic ? 'ملاحظات أو قيود إضافية (اختياري)' : 'Additional Notes / Constraints (Optional)'}
-              </label>
-              <textarea
-                rows={3}
-                value={extraNotes}
-                onChange={(e) => setExtraNotes(e.target.value)}
-                placeholder="Paste draft notes, keywords, or specific evaluation criteria..."
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs focus:border-emerald-600 focus:outline-none"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {fields.map((field) => {
+                const fullWidth = field.type === 'textarea' || field.key === fields[0]?.key;
+                return (
+                  <div key={field.key} className={fullWidth ? 'sm:col-span-2' : ''}>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      {isArabic ? field.labelAr : field.label}
+                    </label>
+                    {field.type === 'select' ? (
+                      <select
+                        value={formValues[field.key] || field.defaultValue || ''}
+                        onChange={(e) => setFormValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs focus:border-emerald-600 focus:outline-none"
+                      >
+                        {(field.options || []).map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                      </select>
+                    ) : field.type === 'textarea' ? (
+                      <textarea
+                        rows={3}
+                        required={field.required}
+                        value={formValues[field.key] || ''}
+                        onChange={(e) => setFormValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                        placeholder={field.placeholder}
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs focus:border-emerald-600 focus:outline-none"
+                      />
+                    ) : (
+                      <input
+                        required={field.required}
+                        value={formValues[field.key] || ''}
+                        onChange={(e) => setFormValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                        placeholder={field.placeholder}
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm focus:border-emerald-600 focus:outline-none"
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="flex justify-end">
