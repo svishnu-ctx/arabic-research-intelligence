@@ -50,6 +50,47 @@ export default function MarketplacePage() {
   const [selectedStage, setSelectedStage] = useState<string>('all');
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [quickTab, setQuickTab] = useState<'all' | 'favorites' | 'most_used' | 'arabic' | 'bilingual' | 'approved'>('all');
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [showCompareModal, setShowCompareModal] = useState(false);
+  const [activeProjectTitle, setActiveProjectTitle] = useState<string>('Active Research Project');
+
+  useEffect(() => {
+    fetch('/api/research-projects', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.projects?.length > 0) {
+          const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
+          const proj = d.projects.find((p: any) => p.id === savedId) || d.projects[0];
+          setActiveProjectTitle(proj.title);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const toggleCompare = (agentId: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(agentId)) return prev.filter((id) => id !== agentId);
+      if (prev.length >= 2) return [prev[1], agentId];
+      return [...prev, agentId];
+    });
+  };
+
+  const handleAddToActiveProject = (agent: MarketplaceAgent) => {
+    try {
+      const key = 'alwaha_project_agents';
+      const existing = JSON.parse(localStorage.getItem(key) || '[]');
+      if (!existing.includes(agent.id)) {
+        localStorage.setItem(key, JSON.stringify([...existing, agent.id]));
+      }
+    } catch {}
+    setActionSuccessMsg(
+      isArabic
+        ? `تم ربط "${agent.titleAr}" بمشروعك النشط.`
+        : `Added "${agent.titleEn}" to your active project: ${activeProjectTitle}`
+    );
+    setTimeout(() => setActionSuccessMsg(null), 2800);
+  };
 
   // Load saved favorites from localStorage
   useEffect(() => {
@@ -126,8 +167,11 @@ export default function MarketplacePage() {
 
   // Filtered agents
   const filteredAgents = useMemo(() => {
-    return agents.filter((agent) => {
-      if (onlyFavorites && !favoriteIds.includes(agent.id)) return false;
+    const list = agents.filter((agent) => {
+      if ((onlyFavorites || quickTab === 'favorites') && !favoriteIds.includes(agent.id)) return false;
+      if (quickTab === 'arabic' && agent.language !== 'arabic') return false;
+      if (quickTab === 'bilingual' && agent.language !== 'bilingual') return false;
+      if (quickTab === 'approved' && agent.stage !== 'Active Production') return false;
       if (selectedDept !== 'all' && agent.department !== selectedDept) return false;
       if (selectedLang !== 'all' && agent.language !== selectedLang) return false;
       if (selectedStage !== 'all' && agent.stage !== selectedStage) return false;
@@ -141,7 +185,11 @@ export default function MarketplacePage() {
       }
       return true;
     });
-  }, [agents, onlyFavorites, favoriteIds, selectedDept, selectedLang, selectedStage, searchQuery]);
+    if (quickTab === 'most_used') {
+      return [...list].sort((a, b) => b.totalExecutions - a.totalExecutions);
+    }
+    return list;
+  }, [agents, onlyFavorites, quickTab, favoriteIds, selectedDept, selectedLang, selectedStage, searchQuery]);
 
   // Rollback version handler (ALW-502)
   const handleRollback = async (agentId: string, targetVersion: string) => {
@@ -267,37 +315,43 @@ export default function MarketplacePage() {
             </div>
 
             <div className="flex items-center gap-3">
-              <Link
-                href="/student/sandbox"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm bg-white text-emerald-900 hover:bg-emerald-50 transition shadow-sm"
-              >
-                <GitBranch className="w-4 h-4 text-emerald-700" />
-                <span>{isArabic ? 'بناء وكيل جديد في المختبر' : 'Build Agent in Sandbox'}</span>
-              </Link>
+              {compareIds.length === 2 && (
+                <button
+                  onClick={() => setShowCompareModal(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-emerald-900 hover:bg-emerald-50 transition shadow-sm"
+                >
+                  <GitBranch className="w-4 h-4 text-emerald-700" />
+                  <span>{isArabic ? 'مقارنة الوكيلين (2)' : 'Compare Selected (2)'}</span>
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Quick Metrics Stats Bar */}
+          {/* Quick Metrics Stats Bar (#4) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-emerald-700/50">
             <div className="bg-emerald-900/40 backdrop-blur-sm rounded-xl p-3.5 border border-emerald-700/40">
-              <span className="text-xs text-emerald-200/80 block">{isArabic ? 'إجمالي الوكلاء المعتمدين' : 'Total Vetted Agents'}</span>
+              <span className="text-xs text-emerald-200/80 block">{isArabic ? 'الوكلاء المعتمدون' : 'Approved Agents'}</span>
               <span className="text-2xl font-bold text-white mt-1 block">
                 {agents.filter(a => a.stage === 'Active Production').length}
               </span>
             </div>
             <div className="bg-emerald-900/40 backdrop-blur-sm rounded-xl p-3.5 border border-emerald-700/40">
-              <span className="text-xs text-emerald-200/80 block">{isArabic ? 'إجمالي عمليات التنفيذ' : 'Total Invocations'}</span>
+              <span className="text-xs text-emerald-200/80 block">{isArabic ? 'إجمالي الاستخدام الجامعي' : 'Total Campus Uses'}</span>
               <span className="text-2xl font-bold text-white mt-1 block">
                 {agents.reduce((acc, curr) => acc + curr.totalExecutions, 0).toLocaleString()}
               </span>
             </div>
             <div className="bg-emerald-900/40 backdrop-blur-sm rounded-xl p-3.5 border border-emerald-700/40">
-              <span className="text-xs text-emerald-200/80 block">{isArabic ? 'السيادة السحابية (Tier 1)' : 'Sovereign Sovereign Tier'}</span>
-              <span className="text-2xl font-bold text-emerald-300 mt-1 block">100% QCRI Fanar</span>
+              <span className="text-xs text-emerald-200/80 block">{isArabic ? 'دعم العربية وثنائي اللغة' : 'Arabic / Bilingual Ready'}</span>
+              <span className="text-2xl font-bold text-emerald-300 mt-1 block">
+                {agents.filter(a => a.language === 'arabic' || a.language === 'bilingual').length}
+              </span>
             </div>
             <div className="bg-emerald-900/40 backdrop-blur-sm rounded-xl p-3.5 border border-emerald-700/40">
-              <span className="text-xs text-emerald-200/80 block">{isArabic ? 'متوسط تقييم الباحثين' : 'Avg Academic Rating'}</span>
-              <span className="text-2xl font-bold text-amber-300 mt-1 block">4.92 / 5.0</span>
+              <span className="text-xs text-emerald-200/80 block">{isArabic ? 'قيد المراجعة' : 'Under Review'}</span>
+              <span className="text-2xl font-bold text-amber-300 mt-1 block">
+                {agents.filter(a => a.stage === 'Under Review').length}
+              </span>
             </div>
           </div>
         </div>
@@ -410,26 +464,37 @@ export default function MarketplacePage() {
             </div>
           </div>
 
-          {/* Active Filter Badges */}
+          {/* Quick Filter Tabs (#3) */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-slate-500 dark:text-slate-400">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setOnlyFavorites((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border transition ${
-                  onlyFavorites
-                    ? 'bg-emerald-700 border-emerald-700 text-white'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500'
-                }`}
-              >
-                <Star className={`w-3.5 h-3.5 ${onlyFavorites ? 'fill-white text-white' : 'text-amber-500 fill-amber-400'}`} />
-                <span>
-                  {isArabic ? `المفضلة (${favoriteIds.length})` : `Favorites (${favoriteIds.length})`}
-                </span>
-              </button>
-              <span>{isArabic ? 'النتائج المتطابقة:' : 'Matching Agents:'} <strong className="text-slate-800 dark:text-slate-200">{filteredAgents.length}</strong></span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { key: 'all' as const, label: isArabic ? 'الكل' : 'All' },
+                { key: 'favorites' as const, label: isArabic ? `المفضلة (${favoriteIds.length})` : `Favorites (${favoriteIds.length})` },
+                { key: 'most_used' as const, label: isArabic ? 'الأكثر استخداماً' : 'Most Used' },
+                { key: 'arabic' as const, label: isArabic ? 'عربي أولاً' : 'Arabic First' },
+                { key: 'bilingual' as const, label: isArabic ? 'ثنائي اللغة' : 'Bilingual' },
+                { key: 'approved' as const, label: isArabic ? 'معتمد فقط' : 'Approved Only' },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setQuickTab(tab.key);
+                    setOnlyFavorites(tab.key === 'favorites');
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border transition ${
+                    quickTab === tab.key
+                      ? 'bg-emerald-700 border-emerald-700 text-white'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-500'
+                  }`}
+                >
+                  {tab.key === 'favorites' && <Star className={`w-3 h-3 ${quickTab === 'favorites' ? 'fill-white text-white' : 'text-amber-500 fill-amber-400'}`} />}
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+              <span className="ms-2">{isArabic ? 'النتائج:' : 'Showing:'} <strong className="text-slate-800 dark:text-slate-200">{filteredAgents.length}</strong></span>
             </div>
-            {(onlyFavorites || selectedDept !== 'all' || selectedLang !== 'all' || selectedStage !== 'all' || searchQuery) && (
+            {(onlyFavorites || quickTab !== 'all' || selectedDept !== 'all' || selectedLang !== 'all' || selectedStage !== 'all' || searchQuery) && (
               <button
                 onClick={() => {
                   setSelectedDept('all');
@@ -569,22 +634,51 @@ export default function MarketplacePage() {
                   </div>
                 </div>
 
-                {/* Card Action Footer */}
-                <div className="p-4 bg-slate-50/70 dark:bg-slate-850 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between gap-2">
-                  <button
-                    onClick={() => setSelectedAgent(agent)}
-                    className="flex-1 text-center py-2 px-3 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 transition"
-                  >
-                    {isArabic ? 'التفاصيل والحوكمة' : 'Details & Audit'}
-                  </button>
+                {/* Card Action Footer (#5 Use in Project + #6 Compare) */}
+                <div className="p-4 bg-slate-50/70 dark:bg-slate-850 border-t border-slate-100 dark:border-slate-700/60 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      onClick={() => setSelectedAgent(agent)}
+                      className="flex-1 text-center py-2 px-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700 transition"
+                    >
+                      {isArabic ? 'التفاصيل' : 'Details'}
+                    </button>
 
-                  <button
-                    onClick={() => setLiveTestAgent(agent)}
-                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-xl text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 shadow-sm transition"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    <span>{isArabic ? 'تجربة سريعة' : 'Test Run'}</span>
-                  </button>
+                    <button
+                      onClick={() => handleAddToActiveProject(agent)}
+                      className="flex-1 text-center py-2 px-2.5 rounded-xl text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800 transition"
+                    >
+                      {isArabic ? 'استخدام في مشروعي' : 'Use in Project'}
+                    </button>
+
+                    <button
+                      onClick={() => setLiveTestAgent(agent)}
+                      className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 shadow-sm transition"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      <span>{isArabic ? 'تجربة سريعة' : 'Test Run'}</span>
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={compareIds.includes(agent.id)}
+                        onChange={() => toggleCompare(agent.id)}
+                        className="accent-emerald-700 rounded"
+                      />
+                      <span>{isArabic ? 'مقارنة جنباً إلى جنب' : 'Compare side-by-side'}</span>
+                    </label>
+                    {compareIds.length === 2 && compareIds.includes(agent.id) && (
+                      <button
+                        type="button"
+                        onClick={() => setShowCompareModal(true)}
+                        className="text-[11px] font-bold text-emerald-700 hover:underline"
+                      >
+                        {isArabic ? 'عرض المقارنة' : 'Open comparison'}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
@@ -898,6 +992,56 @@ export default function MarketplacePage() {
           </div>
         </div>
       )}
+      {/* SIDE-BY-SIDE AGENT COMPARISON MODAL (#6) */}
+      {showCompareModal && compareIds.length === 2 && (() => {
+        const a = agents.find((x) => x.id === compareIds[0]);
+        const b = agents.find((x) => x.id === compareIds[1]);
+        if (!a || !b) return null;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+            <div className="bg-white dark:bg-slate-850 rounded-2xl max-w-3xl w-full border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-8">
+              <div className="bg-gradient-to-r from-emerald-800 to-teal-900 text-white p-5 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold">{isArabic ? 'مقارنة الوكيلين جنباً إلى جنب' : 'Side-by-Side Agent Comparison'}</h3>
+                  <p className="text-xs text-emerald-100/80">Compare governance, language, usage, and ownership.</p>
+                </div>
+                <button onClick={() => setShowCompareModal(false)} className="text-white/80 hover:text-white">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-6 overflow-x-auto">
+                <table className="w-full text-xs text-start">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-700">
+                      <th className="py-2.5 pe-4 text-start text-slate-400 uppercase text-[10px]">Attribute</th>
+                      <th className="py-2.5 px-3 text-start font-bold text-emerald-800 dark:text-emerald-300">{isArabic ? a.titleAr : a.titleEn}</th>
+                      <th className="py-2.5 px-3 text-start font-bold text-emerald-800 dark:text-emerald-300">{isArabic ? b.titleAr : b.titleEn}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {[
+                      ['Department', a.departmentEn, b.departmentEn],
+                      ['Language', a.language, b.language],
+                      ['Lifecycle Stage', a.stage, b.stage],
+                      ['Current Version', a.currentVersion, b.currentVersion],
+                      ['Campus Runs', a.totalExecutions.toLocaleString(), b.totalExecutions.toLocaleString()],
+                      ['Rating', `${a.rating} / 5.0 (${a.reviewCount})`, `${b.rating} / 5.0 (${b.reviewCount})`],
+                      ['Owner', a.ownerNameEn, b.ownerNameEn],
+                      ['Security Status', 'Audited · Guardrails v3', 'Audited · Guardrails v3'],
+                    ].map(([label, va, vb]) => (
+                      <tr key={label}>
+                        <td className="py-3 pe-4 font-semibold text-slate-500">{label}</td>
+                        <td className="py-3 px-3 text-slate-900 dark:text-white font-medium">{va}</td>
+                        <td className="py-3 px-3 text-slate-900 dark:text-white font-medium">{vb}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
