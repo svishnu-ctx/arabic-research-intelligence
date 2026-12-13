@@ -55,6 +55,14 @@ const RESEARCH_FIELD_PRESETS = [
   'Other',
 ];
 
+const FACULTY_GUIDE_OPTIONS = [
+  'Dr. Fatima Al-Zahra',
+  'Prof. Dr. Tariq Al-Nuaimi',
+  'Dr. Marwan Al-Mansoor',
+  'Dr. Layla Hassan',
+  'Dr. Khaled Al-Qasimi',
+];
+
 export default function StudentDashboardPage() {
   const { user } = useAuth();
   const { language, direction } = useI18n();
@@ -71,6 +79,7 @@ export default function StudentDashboardPage() {
   const [customField, setCustomField] = useState('');
   const [newLevel, setNewLevel] = useState<'UNDERGRADUATE' | 'MASTERS' | 'PHD'>('MASTERS');
   const [newLang, setNewLang] = useState<'ar' | 'en'>(language === 'ar' ? 'ar' : 'en');
+  const [newGuide, setNewGuide] = useState('');
   const [newIdea, setNewIdea] = useState('');
   const [launchAfterCreate, setLaunchAfterCreate] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -132,6 +141,7 @@ export default function StudentDashboardPage() {
           field: resolvedField,
           academicLevel: levelMap[newLevel] || 'Masters',
           preferredLanguage: newLang,
+          guideName: newGuide || undefined,
           description: newIdea.trim(),
           initialIdea: newIdea.trim(),
         }),
@@ -148,6 +158,7 @@ export default function StudentDashboardPage() {
         setShowCreateModal(false);
         setNewTitle('');
         setCustomField('');
+        setNewGuide('');
         setNewIdea('');
         await loadProjects();
         if (launchAfterCreate) {
@@ -897,6 +908,26 @@ export default function StudentDashboardPage() {
                     English
                   </button>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {isArabic ? 'المشرف الأكاديمي (اختياري)' : 'Select Research Guide / Supervisor (Optional)'}
+                </label>
+                <select
+                  value={newGuide}
+                  onChange={(e) => setNewGuide(e.target.value)}
+                  className="mt-1 block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none"
+                >
+                  <option value="">
+                    {isArabic ? '— بدون مشرف حالياً (اختياري) —' : '— No guide selected yet (Optional) —'}
+                  </option>
+                  {FACULTY_GUIDE_OPTIONS.map((prof) => (
+                    <option key={prof} value={prof}>
+                      {prof}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>

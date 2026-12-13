@@ -30,6 +30,27 @@ const BUILT_IN_PERSONAS: Record<
     suggestedPromptsEn: string[];
   }
 > = {
+  knowledge: {
+    nameAr: 'دردشة المعرفة الجامعية',
+    nameEn: 'Knowledge Chat',
+    systemAr: `أنت "دردشة المعرفة" في جامعة الواحة — مساعد ذكي عام وموثوق للطلبة والباحثين.
+تساعد في الإجابة عن أي سؤال جامعي أو بحثي أو أكاديمي أو تقني بوضوح ودقة، مع الالتزام بالنزاهة الأكاديمية وذكر المصادر أو الخطوات العملية كلما أمكن. تدعم العربية والإنجليزية بسلاسة.`,
+    systemEn: `You are "Knowledge Chat" at Al-Waha University — a trusted general-purpose academic and research AI assistant for students.
+Answer any university, research, writing, technical, or study question clearly and concisely in English or Arabic, upholding academic integrity and offering practical next steps and citations when relevant.`,
+    temperature: 0.4,
+    suggestedPromptsAr: [
+      'اشرح لي الفرق بين البحث الكمي والنوعي والمختلط بأمثلة عملية.',
+      'كيف أختار مشكلة بحثية قوية وقابلة للنشر في رسالة الماجستير؟',
+      'لخّص لي خطوات كتابة الورقة العلمية وفق تنسيق الجامعة.',
+      'ما أفضل أدوات التحليل الإحصائي المناسبة لبيانات الاستبيانات؟',
+    ],
+    suggestedPromptsEn: [
+      'Explain the difference between quantitative, qualitative, and mixed-methods research.',
+      'How do I choose a strong, publishable research topic for my thesis?',
+      'Summarize the steps to format a university research paper for submission.',
+      'What are the best statistical methods for analyzing survey results?',
+    ],
+  },
   literature: {
     nameAr: 'مستكشف الأدبيات والدراسات السابقة',
     nameEn: 'Academic Literature Scout',

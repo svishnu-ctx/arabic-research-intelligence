@@ -37,7 +37,8 @@ import {
   ChevronUp,
   ChevronDown,
   FlaskConical,
-  BarChart3
+  BarChart3,
+  MessageSquareText
 } from 'lucide-react';
 
 interface ProjectOption {
@@ -151,6 +152,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       badge: 'Active',
     },
     {
+      href: '/knowledge-chat',
+      label: isArabic ? 'دردشة المعرفة' : 'Knowledge Chat',
+      icon: MessageSquareText,
+      badge: 'AI',
+    },
+    {
       href: '/agents/proposal',
       label: isArabic ? 'بيان المشكلة وتصميم البحث' : 'Problem, Papers & Design',
       icon: Lightbulb,
@@ -255,6 +262,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       label: isArabic ? 'سجل التدقيق والمساءلة' : 'Audit Trail',
       icon: History,
       badge: 'Log',
+    },
+    {
+      href: '/dashboard/admin/settings',
+      label: isArabic ? 'إعدادات المنصة' : 'Settings',
+      icon: Settings,
+      badge: null,
     },
   ];
 

@@ -84,7 +84,7 @@ interface ChatMessage {
 }
 
 interface AgentChatInterfaceProps {
-  agentType: 'literature' | 'methodology' | 'proposal' | 'thesis' | 'custom';
+  agentType: 'knowledge' | 'literature' | 'methodology' | 'proposal' | 'thesis' | 'custom';
   agentId?: string;
   agentNameAr: string;
   agentNameEn: string;

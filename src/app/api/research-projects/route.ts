@@ -26,6 +26,8 @@ export async function POST(req: NextRequest) {
         : 'Masters';
     const description = body.description || body.initialIdea || '';
     const preferredLanguage: 'ar' | 'en' = body.preferredLanguage === 'en' ? 'en' : 'ar';
+    const guideName: string | undefined =
+      typeof body.guideName === 'string' && body.guideName.trim() ? body.guideName.trim() : undefined;
 
     if (!title || !researchField) {
       return NextResponse.json(
@@ -40,6 +42,7 @@ export async function POST(req: NextRequest) {
       researchField,
       academicLevel,
       preferredLanguage,
+      guideName,
       description,
     });
 

@@ -170,6 +170,7 @@ export interface StoredProject {
   researchField: string;
   academicLevel: 'Undergraduate' | 'Masters' | 'PhD';
   preferredLanguage?: 'ar' | 'en';
+  guideName?: string;
   description?: string;
   completionProgress: number;
   dataClassification: 'Restricted' | 'Internal' | 'Public';
@@ -339,6 +340,10 @@ export class ServerStorage {
     return Array.from(memoryProjects.values()).filter((p) => p.studentId === studentId);
   }
 
+  public static listAllProjects(): StoredProject[] {
+    return Array.from(memoryProjects.values());
+  }
+
   public static clearProjects(): void {
     memoryProjects.clear();
   }
@@ -357,6 +362,7 @@ export class ServerStorage {
       researchField: data.researchField,
       academicLevel: data.academicLevel,
       preferredLanguage: data.preferredLanguage || 'ar',
+      guideName: data.guideName || undefined,
       description: data.description || '',
       completionProgress: 0,
       dataClassification: data.dataClassification || 'Restricted',
