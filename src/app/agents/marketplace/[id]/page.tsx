@@ -356,9 +356,26 @@ export default function MarketplaceAgentPage() {
                   {isArabic ? 'إدخالات الوكيل' : 'Agent Inputs'}
                 </h2>
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full">
-                Live Form
-              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const filled: Record<string, string> = {};
+                  fields.forEach((f) => {
+                    if (f.type === 'select') {
+                      filled[f.key] = f.defaultValue || f.options?.[0] || '';
+                    } else if (f.placeholder) {
+                      filled[f.key] = f.placeholder.replace(/^e\.g\.\s*/i, '');
+                    } else {
+                      filled[f.key] = activeProjectTitle || 'AI-Powered Solar Microgrid Optimization for UAE Smart Campuses';
+                    }
+                  });
+                  setFormValues(filled);
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 transition"
+              >
+                <Sparkles className="h-3 w-3" />
+                <span>{isArabic ? 'تعبئة تجريبية' : 'Fill Demo'}</span>
+              </button>
             </div>
 
             <div className="space-y-3.5">

@@ -798,12 +798,30 @@ export default function StudentDashboardPage() {
                   {isArabic ? 'إنشاء مشروع بحثي جديد' : 'Create New Research Project'}
                 </h3>
               </div>
-              <button
-                onClick={() => setShowCreateModal(false)}
-                className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewTitle('AI-Powered Solar Microgrid Optimization for UAE Smart Campuses');
+                    setNewField('Engineering & Energy (Vision 2030)');
+                    setCustomField('');
+                    setNewLevel('MASTERS');
+                    setNewLang('en');
+                    setNewGuide('Dr. Fatima Al-Zahra');
+                    setNewIdea('Investigate deep reinforcement learning methods to balance solar PV generation, dust soiling losses, and battery storage for university campus microgrids in arid climates.');
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 transition"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{isArabic ? 'تعبئة تجريبية' : 'Fill Demo Data'}</span>
+                </button>
+                <button
+                  onClick={() => setShowCreateModal(false)}
+                  className="rounded-xl p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             <form onSubmit={handleCreateProject} className="mt-4 space-y-4">
