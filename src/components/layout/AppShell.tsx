@@ -64,6 +64,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(pathname !== '/dashboard');
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string>('proj_alwaha_01');
+  const [pinnedAgents, setPinnedAgents] = useState<{ id: string; label: string; labelAr: string; badge: string }[]>([]);
+
+  useEffect(() => {
+    const loadPinned = () => {
+      try {
+        setPinnedAgents(JSON.parse(localStorage.getItem('alwaha_sidebar_agents') || '[]'));
+      } catch {
+        setPinnedAgents([]);
+      }
+    };
+    loadPinned();
+    window.addEventListener('alwaha-sidebar-agents-changed', loadPinned);
+    return () => window.removeEventListener('alwaha-sidebar-agents-changed', loadPinned);
+  }, []);
   const [fanarStatus, setFanarStatus] = useState<{
     configured: boolean;
     connected: boolean;
@@ -181,6 +195,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: Award,
       badge: 'Agent 4',
     },
+    ...pinnedAgents.map((pa) => ({
+      href: `/agents/marketplace/${pa.id}`,
+      label: isArabic ? pa.labelAr : pa.label,
+      icon: Bot,
+      badge: pa.badge,
+    })),
     {
       href: '/marketplace',
       label: isArabic ? 'سوق الوكلاء والحوكمة' : 'Agent Marketplace',

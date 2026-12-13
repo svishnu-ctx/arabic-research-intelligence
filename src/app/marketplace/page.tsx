@@ -36,6 +36,7 @@ import {
   Info,
   Check
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 export default function MarketplacePage() {
@@ -43,6 +44,7 @@ export default function MarketplacePage() {
   const { user } = useAuth();
   const isArabic = language === 'ar';
 
+  const router = useRouter();
   const [agents, setAgents] = useState<MarketplaceAgent[]>(INITIAL_MARKETPLACE_AGENTS);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState<string>('all');
@@ -53,6 +55,22 @@ export default function MarketplacePage() {
   const [quickTab, setQuickTab] = useState<'all' | 'favorites' | 'most_used' | 'arabic' | 'bilingual' | 'approved'>('all');
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
+  const [pinConfirmAgent, setPinConfirmAgent] = useState<MarketplaceAgent | null>(null);
+  const [pinnedAgentCount, setPinnedAgentCount] = useState(0);
+
+  useEffect(() => {
+    const syncCount = () => {
+      try {
+        const list = JSON.parse(localStorage.getItem('alwaha_sidebar_agents') || '[]');
+        setPinnedAgentCount(Array.isArray(list) ? list.length : 0);
+      } catch {
+        setPinnedAgentCount(0);
+      }
+    };
+    syncCount();
+    window.addEventListener('alwaha-sidebar-agents-changed', syncCount);
+    return () => window.removeEventListener('alwaha-sidebar-agents-changed', syncCount);
+  }, []);
   const [activeProjectTitle, setActiveProjectTitle] = useState<string>('Active Research Project');
   const [activeProjectContext, setActiveProjectContext] = useState<string>('');
   const [projectAttachedMode, setProjectAttachedMode] = useState(false);
@@ -94,15 +112,38 @@ export default function MarketplacePage() {
       if (!existing.includes(agent.id)) {
         localStorage.setItem(key, JSON.stringify([...existing, agent.id]));
       }
+      const pinned = JSON.parse(localStorage.getItem('alwaha_sidebar_agents') || '[]');
+      if (Array.isArray(pinned) && pinned.some((p: any) => p.id === agent.id)) {
+        router.push(`/agents/marketplace/${agent.id}`);
+        return;
+      }
     } catch {}
-    setProjectAttachedMode(true);
-    setLiveTestAgent(agent);
-    setActionSuccessMsg(
-      isArabic
-        ? `تم ربط "${agent.titleAr}" بمشروعك النشط وفتحه بالسياق الكامل.`
-        : `Linked "${agent.titleEn}" to "${activeProjectTitle}" — ready to use with your project context.`
-    );
-    setTimeout(() => setActionSuccessMsg(null), 3000);
+    setPinConfirmAgent(agent);
+  };
+
+  const confirmOpenAgent = (addToSidebar: boolean) => {
+    if (!pinConfirmAgent) return;
+    if (addToSidebar) {
+      try {
+        const pinned = JSON.parse(localStorage.getItem('alwaha_sidebar_agents') || '[]');
+        if (!pinned.some((p: any) => p.id === pinConfirmAgent.id)) {
+          const next = [
+            ...pinned,
+            {
+              id: pinConfirmAgent.id,
+              label: pinConfirmAgent.titleEn,
+              labelAr: pinConfirmAgent.titleAr,
+              badge: `Agent ${5 + pinned.length}`,
+            },
+          ];
+          localStorage.setItem('alwaha_sidebar_agents', JSON.stringify(next));
+          window.dispatchEvent(new Event('alwaha-sidebar-agents-changed'));
+        }
+      } catch {}
+    }
+    const targetId = pinConfirmAgent.id;
+    setPinConfirmAgent(null);
+    router.push(`/agents/marketplace/${targetId}`);
   };
 
   // Load saved favorites from localStorage
@@ -1020,6 +1061,43 @@ export default function MarketplacePage() {
           </div>
         </div>
       )}
+      {/* PIN TO SIDEBAR AS AGENT 5+ CONFIRMATION MODAL */}
+      {pinConfirmAgent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-850 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-700 shadow-2xl p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  {isArabic ? `إضافة الوكيل كـ Agent ${5 + pinnedAgentCount}؟` : `Add to Sidebar as Agent ${5 + pinnedAgentCount}?`}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {isArabic
+                    ? `هل ترغب في تثبيت "${pinConfirmAgent.titleAr}" في القائمة الجانبية بجانب الوكلاء 1–4 لسهولة الوصول؟`
+                    : `Would you like to pin "${pinConfirmAgent.titleEn}" in your sidebar right below Agent 4 for quick access?`}
+                </p>
+              </div>
+              <button onClick={() => setPinConfirmAgent(null)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+              <button
+                onClick={() => confirmOpenAgent(true)}
+                className="flex-1 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-4 py-2.5 text-xs font-bold text-white transition"
+              >
+                {isArabic ? `نعم، أضف كـ Agent ${5 + pinnedAgentCount} وافتح` : `Add as Agent ${5 + pinnedAgentCount} & Open`}
+              </button>
+              <button
+                onClick={() => confirmOpenAgent(false)}
+                className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+              >
+                {isArabic ? 'فتح فقط بدون تثبيت' : 'Just Open Agent'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* SIDE-BY-SIDE AGENT COMPARISON MODAL (#6) */}
       {showCompareModal && compareIds.length === 2 && (() => {
         const a = agents.find((x) => x.id === compareIds[0]);
