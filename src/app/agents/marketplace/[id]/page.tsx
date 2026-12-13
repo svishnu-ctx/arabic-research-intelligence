@@ -13,6 +13,13 @@ import {
   Sparkles,
   Trash2,
   Pin,
+  Play,
+  Loader2,
+  Copy,
+  Check,
+  Download,
+  BookmarkPlus,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface PinnedAgent {
@@ -38,6 +45,16 @@ export default function MarketplaceAgentPage() {
   const [activeProjectContext, setActiveProjectContext] = useState('');
   const [pinnedList, setPinnedList] = useState<PinnedAgent[]>([]);
 
+  // Structured Form State (matching Agent 1-4 UX)
+  const [taskGoal, setTaskGoal] = useState('');
+  const [outputFormat, setOutputFormat] = useState('Executive Brief');
+  const [tone, setTone] = useState('Academic & Cited');
+  const [extraNotes, setExtraNotes] = useState('');
+  const [running, setRunning] = useState(false);
+  const [resultText, setResultText] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [savedToast, setSavedToast] = useState<string | null>(null);
+
   useEffect(() => {
     fetch('/api/marketplace')
       .then((r) => r.json())
@@ -56,6 +73,7 @@ export default function MarketplaceAgentPage() {
           const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
           const proj = d.projects.find((p: any) => p.id === savedId) || d.projects[0];
           setActiveProjectTitle(proj.title);
+          if (!taskGoal) setTaskGoal(proj.title);
           const ctxParts = [
             `Active Research Project: ${proj.title}`,
             proj.researchField ? `Field: ${proj.researchField}` : '',
@@ -79,6 +97,7 @@ export default function MarketplaceAgentPage() {
     loadPinned();
     window.addEventListener('alwaha-sidebar-agents-changed', loadPinned);
     return () => window.removeEventListener('alwaha-sidebar-agents-changed', loadPinned);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agentId]);
 
   const pinnedEntry = pinnedList.find((p) => p.id === agentId);
@@ -102,6 +121,75 @@ export default function MarketplaceAgentPage() {
     window.dispatchEvent(new Event('alwaha-sidebar-agents-changed'));
   };
 
+  const handleRunStructuredAgent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!agent || !taskGoal.trim()) return;
+    setRunning(true);
+    try {
+      const prompt = [
+        `Act as ${agent.titleEn} (${agent.taglineEn}).`,
+        `Task / Focus: ${taskGoal.trim()}`,
+        `Desired Output Format: ${outputFormat}`,
+        `Tone & Language: ${tone}`,
+        extraNotes.trim() ? `Additional Notes: ${extraNotes.trim()}` : '',
+        'Provide a clean, well-structured university-grade deliverable with clear headings and actionable takeaways.',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const res = await fetch('/api/agents/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          agentType: 'custom',
+          agentId: agent.id,
+          messages: [{ role: 'user', content: prompt }],
+          context: activeProjectContext,
+          language: tone.includes('Arabic') || isArabic ? 'ar' : 'en',
+        }),
+      });
+      const data = await res.json();
+      setResultText(data.reply || data.error || 'No output returned from model.');
+    } catch {
+      setResultText('Failed to reach the AI gateway. Please try again.');
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const handleCopy = () => {
+    navigator.clipboard?.writeText(resultText).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const handleDownload = () => {
+    const blob = new Blob([resultText], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${agent?.id || 'agent'}_output.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSaveToProject = () => {
+    try {
+      const key = 'alwaha_saved_agent_outputs';
+      const existing = JSON.parse(localStorage.getItem(key) || '[]');
+      existing.unshift({
+        agentId,
+        agentTitle: agent?.titleEn || agentId,
+        projectTitle: activeProjectTitle,
+        content: resultText,
+        savedAt: new Date().toISOString(),
+      });
+      localStorage.setItem(key, JSON.stringify(existing.slice(0, 20)));
+    } catch {}
+    setSavedToast(`Saved output to "${activeProjectTitle}"`);
+    setTimeout(() => setSavedToast(null), 2600);
+  };
+
   if (!agent) {
     return (
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-10 text-center space-y-3">
@@ -115,6 +203,13 @@ export default function MarketplaceAgentPage() {
       </div>
     );
   }
+
+  const combinedChatContext = [
+    activeProjectContext,
+    resultText ? `Latest Generated Output:\n${resultText.slice(0, 1200)}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 
   return (
     <div className="space-y-5">
@@ -147,23 +242,21 @@ export default function MarketplaceAgentPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              onClick={handleTogglePin}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border transition ${
-                pinnedEntry
-                  ? 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100'
-                  : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100'
-              }`}
-            >
-              {pinnedEntry ? <Trash2 className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-              <span>
-                {pinnedEntry
-                  ? isArabic ? 'إزالة من القائمة الجانبية' : `Remove from Sidebar (${pinnedEntry.badge})`
-                  : isArabic ? `تثبيت في القائمة (Agent ${5 + pinnedList.length})` : `Pin to Sidebar as Agent ${5 + pinnedList.length}`}
-              </span>
-            </button>
-          </div>
+          <button
+            onClick={handleTogglePin}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border transition shrink-0 ${
+              pinnedEntry
+                ? 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100'
+                : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100'
+            }`}
+          >
+            {pinnedEntry ? <Trash2 className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+            <span>
+              {pinnedEntry
+                ? isArabic ? 'إزالة من القائمة الجانبية' : `Remove from Sidebar (${pinnedEntry.badge})`
+                : isArabic ? `تثبيت في القائمة (Agent ${5 + pinnedList.length})` : `Pin to Sidebar as Agent ${5 + pinnedList.length}`}
+            </span>
+          </button>
         </div>
 
         {/* Attached Project Context Banner */}
@@ -182,22 +275,170 @@ export default function MarketplaceAgentPage() {
         </div>
       </div>
 
-      {/* Dedicated Full-Page Agent Workspace */}
-      <div className="h-[68vh] min-h-[520px]">
-        <AgentChatInterface
-          agentType="custom"
-          agentId={agent.id}
-          agentNameAr={agent.titleAr}
-          agentNameEn={agent.titleEn}
-          agentRoleAr={agent.ownerRoleAr}
-          agentRoleEn={agent.ownerRoleEn}
-          initialGreetingAr={`مرحباً بك! أنا ${agent.titleAr}، مرتبط الآن بمشروعك "${activeProjectTitle}". اسألني أي سؤال وسأساعدك مباشرة.`}
-          initialGreetingEn={`Ready! I am ${agent.titleEn}, now running inside your active project: "${activeProjectTitle}". Ask me anything about your research!`}
-          suggestedPromptsAr={agent.samplePromptsAr}
-          suggestedPromptsEn={agent.samplePromptsEn}
-          currentContext={activeProjectContext || undefined}
-          accentColor="emerald"
-        />
+      {savedToast && (
+        <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4" />
+          <span>{savedToast}</span>
+        </div>
+      )}
+
+      {/* Agent 1-4 Style Split Workspace: Form + Result Card (Left) & AI Chat Sidecar (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Structured Form & Output Card */}
+        <div className="lg:col-span-7 space-y-5">
+          <form
+            onSubmit={handleRunStructuredAgent}
+            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-emerald-700" />
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  {isArabic ? 'نموذج تشغيل الوكيل المنظم' : 'Structured Agent Workspace'}
+                </h2>
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full">
+                Live Form
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                {isArabic ? 'المهمة أو الموضوع البحثي' : 'Task / Research Focus'}
+              </label>
+              <input
+                required
+                value={taskGoal}
+                onChange={(e) => setTaskGoal(e.target.value)}
+                placeholder="Describe what you want this agent to produce..."
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {isArabic ? 'صيغة المخرج' : 'Output Format'}
+                </label>
+                <select
+                  value={outputFormat}
+                  onChange={(e) => setOutputFormat(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs"
+                >
+                  <option>Executive Brief</option>
+                  <option>Structured Outline</option>
+                  <option>Actionable Checklist</option>
+                  <option>Comparative Summary</option>
+                  <option>Detailed Academic Draft</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {isArabic ? 'الأسلوب واللغة' : 'Tone & Language'}
+                </label>
+                <select
+                  value={tone}
+                  onChange={(e) => setTone(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs"
+                >
+                  <option>Academic & Cited</option>
+                  <option>Concise Summary</option>
+                  <option>Bilingual (English + Arabic)</option>
+                  <option>Arabic Formal Academic</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                {isArabic ? 'ملاحظات أو قيود إضافية (اختياري)' : 'Additional Notes / Constraints (Optional)'}
+              </label>
+              <textarea
+                rows={3}
+                value={extraNotes}
+                onChange={(e) => setExtraNotes(e.target.value)}
+                placeholder="Paste draft notes, keywords, or specific evaluation criteria..."
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={running}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60 transition"
+              >
+                {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+                <span>{running ? 'Generating...' : 'Run Agent'}</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Generated Output Card */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                {isArabic ? 'النتيجة المولّدة (قابلة للتعديل)' : 'Generated Deliverable (Editable)'}
+              </h3>
+              {resultText && (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleSaveToProject}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-800"
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" />
+                    Save to Project
+                  </button>
+                  <button
+                    onClick={handleCopy}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500"
+                  >
+                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copied ? 'Copied' : 'Copy'}
+                  </button>
+                  <button
+                    onClick={handleDownload}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    .md
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {resultText ? (
+              <textarea
+                value={resultText}
+                onChange={(e) => setResultText(e.target.value)}
+                rows={12}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-4 text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
+              />
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/40 p-8 text-center text-xs text-slate-500">
+                Fill the structured form above and click <strong className="text-emerald-700">Run Agent</strong> to generate a tailored, project-aware deliverable here — or chat directly on the right.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: AI Chat Sidecar (matching Agent 1-4 UX) */}
+        <div className="lg:col-span-5 h-[700px]">
+          <AgentChatInterface
+            agentType="custom"
+            agentId={agent.id}
+            agentNameAr={agent.titleAr}
+            agentNameEn={agent.titleEn}
+            agentRoleAr={agent.ownerRoleAr}
+            agentRoleEn={agent.ownerRoleEn}
+            initialGreetingAr={`مرحباً بك! أنا ${agent.titleAr}، مرتبط الآن بمشروعك "${activeProjectTitle}". اسألني أي سؤال لتطوير النتيجة.`}
+            initialGreetingEn={`Ready! I am ${agent.titleEn}, connected to "${activeProjectTitle}". Ask follow-up questions to refine your output!`}
+            suggestedPromptsAr={agent.samplePromptsAr}
+            suggestedPromptsEn={agent.samplePromptsEn}
+            currentContext={combinedChatContext || undefined}
+            accentColor="emerald"
+          />
+        </div>
       </div>
     </div>
   );
