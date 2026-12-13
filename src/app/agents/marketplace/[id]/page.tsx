@@ -20,6 +20,8 @@ import {
   Download,
   BookmarkPlus,
   CheckCircle2,
+  MessageSquareText,
+  X,
 } from 'lucide-react';
 
 interface PinnedAgent {
@@ -54,6 +56,7 @@ export default function MarketplaceAgentPage() {
   const [resultText, setResultText] = useState('');
   const [copied, setCopied] = useState(false);
   const [savedToast, setSavedToast] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
     fetch('/api/marketplace')
@@ -242,21 +245,31 @@ export default function MarketplaceAgentPage() {
             </p>
           </div>
 
-          <button
-            onClick={handleTogglePin}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border transition shrink-0 ${
-              pinnedEntry
-                ? 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100'
-                : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100'
-            }`}
-          >
-            {pinnedEntry ? <Trash2 className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-            <span>
-              {pinnedEntry
-                ? isArabic ? 'إزالة من القائمة الجانبية' : `Remove from Sidebar (${pinnedEntry.badge})`
-                : isArabic ? `تثبيت في القائمة (Agent ${5 + pinnedList.length})` : `Pin to Sidebar as Agent ${5 + pinnedList.length}`}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition"
+            >
+              <MessageSquareText className="h-3.5 w-3.5" />
+              <span>{isArabic ? 'دردشة الذكاء الاصطناعي' : 'AI Chat'}</span>
+            </button>
+            <button
+              onClick={handleTogglePin}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border transition shrink-0 ${
+                pinnedEntry
+                  ? 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100'
+                  : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100'
+              }`}
+            >
+              {pinnedEntry ? <Trash2 className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+              <span>
+                {pinnedEntry
+                  ? isArabic ? 'إزالة من القائمة الجانبية' : `Remove from Sidebar (${pinnedEntry.badge})`
+                  : isArabic ? `تثبيت في القائمة (Agent ${5 + pinnedList.length})` : `Pin to Sidebar as Agent ${5 + pinnedList.length}`}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Attached Project Context Banner */}
@@ -282,14 +295,12 @@ export default function MarketplaceAgentPage() {
         </div>
       )}
 
-      {/* Agent 1-4 Style Split Workspace: Form + Result Card (Left) & AI Chat Sidecar (Right) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left: Structured Form & Output Card */}
-        <div className="lg:col-span-7 space-y-5">
-          <form
-            onSubmit={handleRunStructuredAgent}
-            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4"
-          >
+      {/* Full-Width Structured Agent Workspace (matching Agent 1-4 layout) */}
+      <div className="space-y-5">
+        <form
+          onSubmit={handleRunStructuredAgent}
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4"
+        >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-emerald-700" />
@@ -416,30 +427,60 @@ export default function MarketplaceAgentPage() {
               />
             ) : (
               <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/40 p-8 text-center text-xs text-slate-500">
-                Fill the structured form above and click <strong className="text-emerald-700">Run Agent</strong> to generate a tailored, project-aware deliverable here — or chat directly on the right.
+                Fill the structured form above and click <strong className="text-emerald-700">Run Agent</strong> to generate a tailored, project-aware deliverable here — or click <strong className="text-emerald-700">AI Chat</strong> anytime.
               </div>
             )}
           </div>
-        </div>
-
-        {/* Right: AI Chat Sidecar (matching Agent 1-4 UX) */}
-        <div className="lg:col-span-5 h-[700px]">
-          <AgentChatInterface
-            agentType="custom"
-            agentId={agent.id}
-            agentNameAr={agent.titleAr}
-            agentNameEn={agent.titleEn}
-            agentRoleAr={agent.ownerRoleAr}
-            agentRoleEn={agent.ownerRoleEn}
-            initialGreetingAr={`مرحباً بك! أنا ${agent.titleAr}، مرتبط الآن بمشروعك "${activeProjectTitle}". اسألني أي سؤال لتطوير النتيجة.`}
-            initialGreetingEn={`Ready! I am ${agent.titleEn}, connected to "${activeProjectTitle}". Ask follow-up questions to refine your output!`}
-            suggestedPromptsAr={agent.samplePromptsAr}
-            suggestedPromptsEn={agent.samplePromptsEn}
-            currentContext={combinedChatContext || undefined}
-            accentColor="emerald"
-          />
-        </div>
       </div>
+
+      {/* Floating AI Chat Button (matching Agents 1-4) */}
+      {!chatOpen && (
+        <button
+          type="button"
+          onClick={() => setChatOpen(true)}
+          className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-emerald-700 hover:bg-emerald-800 px-5 py-3 text-xs font-bold text-white shadow-xl shadow-emerald-900/25 transition"
+        >
+          <MessageSquareText className="h-4 w-4" />
+          <span>{isArabic ? 'دردشة الذكاء' : 'AI Chat'}</span>
+        </button>
+      )}
+
+      {/* Slide-Over AI Chat Drawer */}
+      {chatOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs">
+          <div className="w-full max-w-lg bg-white dark:bg-slate-850 h-full shadow-2xl border-s border-slate-200 dark:border-slate-800 flex flex-col">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-emerald-800 text-white shrink-0">
+              <div className="flex items-center gap-2">
+                <MessageSquareText className="h-4 w-4" />
+                <span className="text-sm font-bold">{isArabic ? agent.titleAr : agent.titleEn} — AI Chat</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChatOpen(false)}
+                className="rounded-lg p-1 text-white/80 hover:bg-white/10 hover:text-white transition"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 p-3 overflow-hidden">
+              <AgentChatInterface
+                agentType="custom"
+                agentId={agent.id}
+                agentNameAr={agent.titleAr}
+                agentNameEn={agent.titleEn}
+                agentRoleAr={agent.ownerRoleAr}
+                agentRoleEn={agent.ownerRoleEn}
+                initialGreetingAr={`مرحباً بك! أنا ${agent.titleAr}، مرتبط الآن بمشروعك "${activeProjectTitle}". اسألني أي سؤال لتطوير النتيجة.`}
+                initialGreetingEn={`Ready! I am ${agent.titleEn}, connected to "${activeProjectTitle}". Ask follow-up questions to refine your output!`}
+                suggestedPromptsAr={agent.samplePromptsAr}
+                suggestedPromptsEn={agent.samplePromptsEn}
+                currentContext={combinedChatContext || undefined}
+                accentColor="emerald"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
