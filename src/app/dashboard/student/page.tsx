@@ -60,7 +60,7 @@ export default function StudentDashboardPage() {
           href="/dashboard/student/assistant"
           className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-emerald-200 hover:shadow-md transition text-start"
         >
-          <div className="rounded-xl bg-blue-50 p-2.5 text-blue-700 w-fit">
+          <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700 w-fit">
             <GraduationCap className="h-5 w-5" />
           </div>
           <div className="mt-3 text-base font-bold text-slate-900">{t.nav.academicAssistant}</div>

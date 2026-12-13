@@ -58,7 +58,7 @@ export default function SupervisorDashboardPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-blue-50 p-2.5 text-blue-700">
+            <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700">
               <Shield className="h-5 w-5" />
             </div>
             <div>

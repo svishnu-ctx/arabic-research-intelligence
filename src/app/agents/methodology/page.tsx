@@ -318,12 +318,12 @@ export default function Agent3ExperimentLabResultsPage() {
       <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 shrink-0">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 shrink-0">
               <LineChart className="h-6 w-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-purple-100 dark:bg-purple-900/60 px-2.5 py-0.5 text-[10px] font-extrabold text-purple-800 dark:text-purple-200">
+                <span className="rounded-full bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200">
                   Agent 3 of 4
                 </span>
                 <span className="text-xs text-slate-400">
@@ -346,7 +346,7 @@ export default function Agent3ExperimentLabResultsPage() {
               type="button"
               onClick={handleDecideExperiment}
               disabled={isRecommending || (!topic.trim() && !problemStatement.trim())}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-purple-700 px-5 py-3 text-xs font-bold text-white hover:bg-purple-800 transition shadow-md disabled:opacity-50 shrink-0"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-xs font-bold text-white hover:bg-emerald-800 transition shadow-md disabled:opacity-50 shrink-0"
             >
               {isRecommending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Compass className="h-4 w-4" />}
               <span>
@@ -365,7 +365,7 @@ export default function Agent3ExperimentLabResultsPage() {
             onClick={() => setActiveTab('design')}
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
               activeTab === 'design'
-                ? 'bg-purple-700 text-white shadow-sm'
+                ? 'bg-emerald-700 text-white shadow-sm'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
             }`}
           >
@@ -377,7 +377,7 @@ export default function Agent3ExperimentLabResultsPage() {
             onClick={() => setActiveTab('lab')}
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
               activeTab === 'lab'
-                ? 'bg-purple-700 text-white shadow-sm'
+                ? 'bg-emerald-700 text-white shadow-sm'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
             }`}
           >
@@ -389,7 +389,7 @@ export default function Agent3ExperimentLabResultsPage() {
             onClick={() => setActiveTab('results')}
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
               activeTab === 'results'
-                ? 'bg-purple-700 text-white shadow-sm'
+                ? 'bg-emerald-700 text-white shadow-sm'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
             }`}
           >
@@ -418,13 +418,13 @@ export default function Agent3ExperimentLabResultsPage() {
           )}
 
           {recommendation && !isRecommending && (
-            <div className="rounded-3xl border border-purple-200 dark:border-purple-900/50 bg-purple-50/40 dark:bg-purple-950/20 p-6 shadow-sm space-y-4">
+            <div className="rounded-3xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/40 dark:bg-emerald-950/20 p-6 shadow-sm space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-extrabold text-purple-900 dark:text-purple-200 flex items-center gap-2">
-                  <Compass className="h-4 w-4 text-purple-600" />
+                <h2 className="text-sm font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+                  <Compass className="h-4 w-4 text-emerald-600" />
                   <span>{isArabic ? 'توصية الوكيل وتقسيم المشكلة' : 'Problem Breakdown & Experiment Decision'}</span>
                 </h2>
-                <span className="rounded-full bg-purple-700 px-3 py-0.5 text-[11px] font-bold text-white">
+                <span className="rounded-full bg-emerald-700 px-3 py-0.5 text-[11px] font-bold text-white">
                   {recommendation.recommendedTrack === 'software'
                     ? (isArabic ? 'الموصى به: مسار برمجي' : 'Recommended: Software / AI')
                     : (isArabic ? 'الموصى به: مسار عملي / أجهزة' : 'Recommended: Hardware / Data Upload')}
@@ -432,13 +432,13 @@ export default function Agent3ExperimentLabResultsPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-purple-900/40 p-4 space-y-1">
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40 p-4 space-y-1">
                   <div className="font-bold text-slate-900 dark:text-white">
                     {isArabic ? 'تقسيم المشكلة إلى أجزاء صغيرة' : 'Smaller Sub-Problems Breakdown'}
                   </div>
                   <p className="text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">{recommendation.problemBreakdown}</p>
                 </div>
-                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-purple-900/40 p-4 space-y-1">
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/40 p-4 space-y-1">
                   <div className="font-bold text-slate-900 dark:text-white">
                     {isArabic ? 'لماذا هذه التجربة؟' : 'Why This Experiment Fits Best'}
                   </div>
@@ -452,12 +452,12 @@ export default function Agent3ExperimentLabResultsPage() {
                     <div
                       key={idx}
                       className={`rounded-2xl border p-4 bg-white dark:bg-slate-900 text-xs space-y-2 flex flex-col justify-between ${
-                        opt.recommended ? 'border-purple-500 shadow-sm' : 'border-slate-200 dark:border-slate-800'
+                        opt.recommended ? 'border-emerald-500 shadow-sm' : 'border-slate-200 dark:border-slate-800'
                       }`}
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold uppercase text-purple-700">
+                          <span className="text-[10px] font-bold uppercase text-emerald-700">
                             {opt.track === 'software' ? 'Software' : 'Hardware'} · {opt.researchType}
                           </span>
                           {opt.recommended && (
@@ -484,7 +484,7 @@ export default function Agent3ExperimentLabResultsPage() {
                           setResearchType(nextType);
                           runDesignGeneration(opt.track, nextType, opt.title);
                         }}
-                        className="w-full rounded-xl bg-purple-700 hover:bg-purple-800 text-white py-2 font-bold text-[11px] transition"
+                        className="w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white py-2 font-bold text-[11px] transition"
                       >
                         {isArabic ? 'اعتماد وتصميم هذه التجربة' : 'Select & Design Experiment'}
                       </button>
@@ -509,7 +509,7 @@ export default function Agent3ExperimentLabResultsPage() {
                   value={problemStatement}
                   onChange={(e) => setProblemStatement(e.target.value)}
                   placeholder={isArabic ? 'اكتب أو عدّل بيان المشكلة...' : 'Paste or refine your complex problem statement...'}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs focus:border-purple-600 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs focus:border-emerald-600 focus:outline-none"
                 />
               </div>
 
@@ -523,11 +523,11 @@ export default function Agent3ExperimentLabResultsPage() {
                     onClick={() => setTrack('software')}
                     className={`flex items-center gap-2 rounded-2xl border p-3 text-xs font-bold transition text-start ${
                       track === 'software'
-                        ? 'border-purple-600 bg-purple-50 dark:bg-purple-950/50 text-purple-900 dark:text-purple-200'
+                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200'
                         : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                     }`}
                   >
-                    <Cpu className="h-4 w-4 shrink-0 text-purple-600" />
+                    <Cpu className="h-4 w-4 shrink-0 text-emerald-600" />
                     <div>
                       <div>{isArabic ? 'مسار برمجي' : 'Software / AI'}</div>
                       <div className="text-[10px] font-normal text-slate-500">
@@ -541,11 +541,11 @@ export default function Agent3ExperimentLabResultsPage() {
                     onClick={() => setTrack('hardware')}
                     className={`flex items-center gap-2 rounded-2xl border p-3 text-xs font-bold transition text-start ${
                       track === 'hardware'
-                        ? 'border-purple-600 bg-purple-50 dark:bg-purple-950/50 text-purple-900 dark:text-purple-200'
+                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200'
                         : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                     }`}
                   >
-                    <Wrench className="h-4 w-4 shrink-0 text-purple-600" />
+                    <Wrench className="h-4 w-4 shrink-0 text-emerald-600" />
                     <div>
                       <div>{isArabic ? 'أجهزة / أخرى' : 'Hardware / Other'}</div>
                       <div className="text-[10px] font-normal text-slate-500">
@@ -564,7 +564,7 @@ export default function Agent3ExperimentLabResultsPage() {
                   <select
                     value={researchType}
                     onChange={(e) => setResearchType(e.target.value as any)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 text-xs focus:border-purple-600 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 text-xs focus:border-emerald-600 focus:outline-none"
                   >
                     <option value="Quantitative">{isArabic ? 'كمي' : 'Quantitative'}</option>
                     <option value="Qualitative">{isArabic ? 'نوعي' : 'Qualitative'}</option>
@@ -579,7 +579,7 @@ export default function Agent3ExperimentLabResultsPage() {
                   <select
                     value={targetLanguage}
                     onChange={(e) => setTargetLanguage(e.target.value as 'ar' | 'en')}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 text-xs focus:border-purple-600 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 text-xs focus:border-emerald-600 focus:outline-none"
                   >
                     <option value="ar">العربية</option>
                     <option value="en">English</option>
@@ -590,7 +590,7 @@ export default function Agent3ExperimentLabResultsPage() {
               <button
                 type="submit"
                 disabled={isGenerating || (!topic.trim() && !problemStatement.trim())}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-purple-700 px-4 py-3 text-xs font-bold text-white hover:bg-purple-800 transition shadow-md disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-3 text-xs font-bold text-white hover:bg-emerald-800 transition shadow-md disabled:opacity-50"
               >
                 {isGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                 <span>{isGenerating ? (isArabic ? 'جاري التصميم...' : 'Designing Experiment...') : (isArabic ? 'تصميم خطة التجربة' : 'Generate Experiment Design')}</span>
@@ -600,12 +600,12 @@ export default function Agent3ExperimentLabResultsPage() {
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                    <FileSpreadsheet className="h-4 w-4 text-purple-600" />
+                    <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
                     <span>{isArabic ? 'رفع بيانات التجربة (CSV)' : 'Upload Experiment Data (CSV)'}</span>
                   </span>
                 </div>
 
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-purple-300 dark:border-purple-800 bg-purple-50/40 dark:bg-purple-950/20 p-4 text-xs font-semibold text-purple-800 dark:text-purple-300 hover:bg-purple-50 transition">
+                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 transition">
                   <Upload className="h-4 w-4" />
                   <span>{isUploading ? (isArabic ? 'جاري الرفع و التحليل...' : 'Uploading & Analyzing CSV...') : (isArabic ? 'اختر ملف CSV للتحليل' : 'Select CSV Dataset to Upload')}</span>
                   <input type="file" accept=".csv,.txt" onChange={handleDatasetUpload} className="hidden" />
@@ -616,7 +616,7 @@ export default function Agent3ExperimentLabResultsPage() {
                     {datasets.map((ds) => (
                       <div key={ds.id} className="flex items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 p-2.5 text-[11px]">
                         <span className="font-bold text-slate-800 dark:text-slate-200 truncate">{ds.filename}</span>
-                        <span className="text-purple-700 font-semibold shrink-0">
+                        <span className="text-emerald-700 font-semibold shrink-0">
                           {ds.rowCount} {isArabic ? 'صف' : 'rows'} · {ds.columnCount} {isArabic ? 'عمود' : 'cols'}
                         </span>
                       </div>
@@ -647,15 +647,15 @@ export default function Agent3ExperimentLabResultsPage() {
                 />
               ) : !experimentDesign ? (
                 <div className="py-14 text-center space-y-2 text-slate-400">
-                  <LineChart className="h-10 w-10 mx-auto text-purple-500/40" />
+                  <LineChart className="h-10 w-10 mx-auto text-emerald-500/40" />
                   <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                     {isArabic ? 'اضغط "تقسيم المشكلة" أو "تصميم خطة التجربة"' : 'Click "Break Down & Decide Experiment" or "Generate Experiment Design"'}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-4 text-xs leading-relaxed">
-                  <div className="rounded-2xl border border-purple-100 dark:border-purple-900/40 bg-purple-50/40 dark:bg-purple-950/20 p-4">
-                    <div className="text-[10px] font-bold uppercase text-purple-700">
+                  <div className="rounded-2xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 p-4">
+                    <div className="text-[10px] font-bold uppercase text-emerald-700">
                       {experimentDesign.track === 'software'
                         ? (isArabic ? 'تصميم برمجي داخلي' : 'Internal Software / AI Design')
                         : (isArabic ? 'تصميم عملي / أجهزة' : 'Hardware / Field Protocol')}
@@ -723,7 +723,7 @@ export default function Agent3ExperimentLabResultsPage() {
                     <button
                       type="button"
                       onClick={() => setActiveTab('lab')}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-purple-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-purple-800"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-800"
                     >
                       <span>{isArabic ? 'التالي: المختبر وتنفيذ التجربة' : 'Next: Lab & Conduct Experiment'}</span>
                       <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -756,7 +756,7 @@ export default function Agent3ExperimentLabResultsPage() {
                 required
                 value={trialName}
                 onChange={(e) => setTrialName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs focus:border-purple-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs focus:border-emerald-600 focus:outline-none"
               />
             </div>
 
@@ -769,7 +769,7 @@ export default function Agent3ExperimentLabResultsPage() {
                 value={parameters}
                 onChange={(e) => setParameters(e.target.value)}
                 placeholder={isArabic ? 'مثال: حجم العينة، درجة الحرارة...' : 'e.g., Learning rate 0.001, 50 epochs...'}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs focus:border-purple-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2.5 text-xs focus:border-emerald-600 focus:outline-none"
               />
             </div>
 
@@ -782,14 +782,14 @@ export default function Agent3ExperimentLabResultsPage() {
                 value={observations}
                 onChange={(e) => setObservations(e.target.value)}
                 placeholder={isArabic ? 'اكتب ما لاحظته أثناء التنفيذ...' : 'Enter observed outputs or lab readings...'}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-3 text-xs focus:border-purple-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-3 text-xs focus:border-emerald-600 focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={isRunningLab}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-purple-700 px-4 py-3 text-xs font-bold text-white hover:bg-purple-800 transition shadow-md disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 py-3 text-xs font-bold text-white hover:bg-emerald-800 transition shadow-md disabled:opacity-50"
             >
               {isRunningLab ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
               <span>{isRunningLab ? (isArabic ? 'جاري التسجيل...' : 'Executing & Logging...') : (isArabic ? 'تنفيذ وتوثيق التجربة' : 'Execute & Log Trial')}</span>
@@ -805,7 +805,7 @@ export default function Agent3ExperimentLabResultsPage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('results')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-purple-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-purple-800"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
                 >
                   <span>{isArabic ? 'التالي: تحليل النتائج' : 'Next: Analyze Results'}</span>
                   <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -823,7 +823,7 @@ export default function Agent3ExperimentLabResultsPage() {
 
             {logs.length === 0 && !isRunningLab ? (
               <div className="py-14 text-center space-y-2 text-slate-400">
-                <FlaskConical className="h-10 w-10 mx-auto text-purple-500/40" />
+                <FlaskConical className="h-10 w-10 mx-auto text-emerald-500/40" />
                 <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                   {isArabic ? 'لا توجد تجارب مسجلة بعد' : 'No experiment trials logged yet'}
                 </p>
@@ -843,7 +843,7 @@ export default function Agent3ExperimentLabResultsPage() {
                       <strong>{isArabic ? 'المعاملات:' : 'Parameters:'}</strong> {log.parametersOrConditions}
                     </div>
                     <p className="text-slate-700 dark:text-slate-200">{log.observations}</p>
-                    <div className="rounded-xl bg-purple-50/60 dark:bg-purple-950/30 p-2.5 text-purple-900 dark:text-purple-200 font-medium">
+                    <div className="rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 p-2.5 text-emerald-900 dark:text-emerald-200 font-medium">
                       <strong>{isArabic ? 'ملخص القياسات:' : 'Metrics Summary:'}</strong> {log.metricsSummary}
                     </div>
                   </div>
@@ -872,7 +872,7 @@ export default function Agent3ExperimentLabResultsPage() {
               type="button"
               onClick={handleAnalyzeResults}
               disabled={isAnalyzingResults}
-              className="inline-flex items-center gap-2 rounded-2xl bg-purple-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-purple-800 transition shadow-md disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 transition shadow-md disabled:opacity-50"
             >
               {isAnalyzingResults ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               <span>{isAnalyzingResults ? (isArabic ? 'جاري التحليل...' : 'Analyzing Results...') : (isArabic ? 'تحليل النتائج الآن' : 'Analyze Experiment Results')}</span>
@@ -887,15 +887,15 @@ export default function Agent3ExperimentLabResultsPage() {
             />
           ) : !results ? (
             <div className="py-14 text-center space-y-2 text-slate-400">
-              <BarChart3 className="h-10 w-10 mx-auto text-purple-500/40" />
+              <BarChart3 className="h-10 w-10 mx-auto text-emerald-500/40" />
               <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                 {isArabic ? 'اضغط "تحليل النتائج الآن" لتفسير نتائج تجاربك' : 'Click "Analyze Experiment Results" to generate your findings'}
               </p>
             </div>
           ) : (
             <div className="space-y-4 text-xs leading-relaxed">
-              <div className="rounded-2xl border border-purple-100 dark:border-purple-900/40 bg-purple-50/40 dark:bg-purple-950/20 p-4 space-y-1.5">
-                <div className="font-bold text-purple-900 dark:text-purple-200">
+              <div className="rounded-2xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-1.5">
+                <div className="font-bold text-emerald-900 dark:text-emerald-200">
                   {isArabic ? 'الملخص التنفيذي للنتائج' : 'Executive Results Summary'}
                 </div>
                 <p className="text-slate-700 dark:text-slate-200">{results.executiveSummary}</p>
@@ -947,7 +947,7 @@ export default function Agent3ExperimentLabResultsPage() {
               <div className="flex justify-end pt-2">
                 <Link
                   href="/agents/paper-compiler"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-purple-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-purple-800"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-800"
                 >
                   <span>{isArabic ? 'الانتقال للوكيل 4: التقرير الجامعي والنشر' : 'Continue to Agent 4: University Paper & Publishing'}</span>
                   <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />

@@ -12,8 +12,8 @@ interface AgentLoaderProps {
 export function AgentLoader({ title, subtitle, accent = 'emerald' }: AgentLoaderProps) {
   const palette = {
     emerald: 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300',
-    blue: 'border-blue-200 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/20 text-blue-800 dark:text-blue-300',
-    purple: 'border-purple-200 dark:border-purple-900/50 bg-purple-50/50 dark:bg-purple-950/20 text-purple-800 dark:text-purple-300',
+    blue: 'border-teal-200 dark:border-teal-900/50 bg-teal-50/50 dark:bg-teal-950/20 text-teal-800 dark:text-teal-300',
+    purple: 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300',
     amber: 'border-amber-200 dark:border-amber-900/50 bg-amber-50/50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300',
   }[accent];
 

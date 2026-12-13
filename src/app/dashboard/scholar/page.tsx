@@ -60,7 +60,7 @@ export default function ScholarDashboardPage() {
           href="/dashboard/scholar/compare"
           className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-emerald-200 hover:shadow-md transition text-start"
         >
-          <div className="rounded-xl bg-blue-50 p-2.5 text-blue-700 w-fit">
+          <div className="rounded-xl bg-teal-50 p-2.5 text-teal-700 w-fit">
             <ArrowLeftRight className="h-5 w-5" />
           </div>
           <div className="mt-3 text-base font-bold text-slate-900">{t.nav.comparePapers}</div>
@@ -73,7 +73,7 @@ export default function ScholarDashboardPage() {
           href="/dashboard/scholar/literature"
           className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:border-emerald-200 hover:shadow-md transition text-start"
         >
-          <div className="rounded-xl bg-purple-50 p-2.5 text-purple-700 w-fit">
+          <div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700 w-fit">
             <Search className="h-5 w-5" />
           </div>
           <div className="mt-3 text-base font-bold text-slate-900">{t.nav.literatureResearch}</div>

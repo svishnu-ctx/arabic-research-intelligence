@@ -523,7 +523,7 @@ export default function Agent1ProposalPage() {
                           >
                             <div className="space-y-1 min-w-0">
                               <div className="flex items-center gap-2">
-                                <span className="rounded-md bg-blue-50 dark:bg-blue-950 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                                <span className="rounded-md bg-teal-50 dark:bg-teal-950 px-2 py-0.5 text-[10px] font-bold text-teal-700 dark:text-teal-300">
                                   {src.year || 'Recent'}
                                 </span>
                                 <a

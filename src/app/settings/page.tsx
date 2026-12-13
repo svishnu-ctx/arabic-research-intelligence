@@ -269,7 +269,7 @@ export default function SettingsPage() {
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  <Moon className="h-3.5 w-3.5 text-indigo-400" />
+                  <Moon className="h-3.5 w-3.5 text-emerald-400" />
                   <span>{isArabic ? 'داكن' : 'Dark'}</span>
                 </button>
               </div>

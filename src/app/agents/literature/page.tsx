@@ -153,12 +153,12 @@ export default function Agent2LiteraturePage() {
       {/* Header */}
       <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 shrink-0">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 shrink-0">
             <BookOpen className="h-6 w-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-blue-100 dark:bg-blue-900/60 px-2.5 py-0.5 text-[10px] font-extrabold text-blue-800 dark:text-blue-200">
+              <span className="rounded-full bg-teal-100 dark:bg-teal-900/60 px-2.5 py-0.5 text-[10px] font-extrabold text-teal-800 dark:text-teal-200">
                 Agent 2 of 6
               </span>
               <span className="text-xs text-slate-400">
@@ -180,7 +180,7 @@ export default function Agent2LiteraturePage() {
           type="button"
           onClick={handleAnalyzeProblem}
           disabled={isAnalyzing || !topic.trim()}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-700 px-5 py-3 text-xs font-bold text-white hover:bg-blue-800 transition shadow-md disabled:opacity-50 shrink-0"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 py-3 text-xs font-bold text-white hover:bg-teal-800 transition shadow-md disabled:opacity-50 shrink-0"
         >
           {isAnalyzing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           <span>{isAnalyzing ? (isArabic ? 'جاري التحليل...' : 'Analyzing Papers...') : (isArabic ? 'تحليل الأبحاث وبيان المشكلة' : 'Analyze Papers & Problem')}</span>
@@ -202,7 +202,7 @@ export default function Agent2LiteraturePage() {
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 {isArabic ? `الأوراق المحفوظة (${savedPapers.length})` : `Saved Papers (${savedPapers.length})`}
               </h2>
-              <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+              <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400">
                 {isArabic ? 'من الوكيل 1 والبحث' : 'From Agent 1 & Search'}
               </span>
             </div>
@@ -221,7 +221,7 @@ export default function Agent2LiteraturePage() {
                     <div className="flex items-center justify-between text-[11px] text-slate-500">
                       <span>{p.year || 'Recent'}</span>
                       {p.url && (
-                        <a href={p.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline inline-flex items-center gap-1">
+                        <a href={p.url} target="_blank" rel="noopener noreferrer" className="text-teal-600 hover:underline inline-flex items-center gap-1">
                           <span>DOI / Link</span>
                           <ExternalLink className="h-3 w-3" />
                         </a>
@@ -243,7 +243,7 @@ export default function Agent2LiteraturePage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={isArabic ? 'ابحث بالكلمات المفتاحية...' : 'Search by topic keywords...'}
-                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
+                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -269,7 +269,7 @@ export default function Agent2LiteraturePage() {
                         type="button"
                         onClick={() => handleAddPaper(r)}
                         disabled={already}
-                        className="rounded-lg bg-blue-50 dark:bg-blue-950 px-2.5 py-1 text-[11px] font-bold text-blue-700 dark:text-blue-300 shrink-0"
+                        className="rounded-lg bg-teal-50 dark:bg-teal-950 px-2.5 py-1 text-[11px] font-bold text-teal-700 dark:text-teal-300 shrink-0"
                       >
                         {already ? <BookmarkCheck className="h-3.5 w-3.5" /> : <BookmarkPlus className="h-3.5 w-3.5" />}
                       </button>
@@ -285,7 +285,7 @@ export default function Agent2LiteraturePage() {
         <div className="lg:col-span-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Layers className="h-4 w-4 text-blue-600" />
+              <Layers className="h-4 w-4 text-teal-600" />
               <span>{isArabic ? 'تحليل بيان المشكلة والفجوات البحثية' : 'Problem Analysis & Literature Gaps'}</span>
             </h2>
             {savedSuccess && (
@@ -304,7 +304,7 @@ export default function Agent2LiteraturePage() {
             />
           ) : !synthesis ? (
             <div className="py-12 text-center space-y-2 text-slate-400">
-              <BookOpen className="h-10 w-10 mx-auto text-blue-500/40" />
+              <BookOpen className="h-10 w-10 mx-auto text-teal-500/40" />
               <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
                 {isArabic ? 'اضغط "تحليل الأبحاث وبيان المشكلة"' : 'Click "Analyze Papers & Problem" above'}
               </p>
@@ -316,8 +316,8 @@ export default function Agent2LiteraturePage() {
             </div>
           ) : (
             <div className="space-y-4 text-xs leading-relaxed">
-              <div className="rounded-2xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/20 p-4 space-y-1.5">
-                <div className="text-[11px] font-bold uppercase text-blue-800 dark:text-blue-300">
+              <div className="rounded-2xl border border-teal-200 dark:border-teal-900/50 bg-teal-50/50 dark:bg-teal-950/20 p-4 space-y-1.5">
+                <div className="text-[11px] font-bold uppercase text-teal-800 dark:text-teal-300">
                   {isArabic ? 'بيان المشكلة المُنقّح بعد قراءة الأبحاث' : 'Refined Problem Statement (Post-Literature)'}
                 </div>
                 <p className="text-slate-800 dark:text-slate-200 font-medium">{synthesis.refinedProblemStatement}</p>
@@ -393,7 +393,7 @@ export default function Agent2LiteraturePage() {
               <div className="flex justify-end pt-2">
                 <Link
                   href="/agents/methodology"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-800"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-800"
                 >
                   <span>{isArabic ? 'الانتقال للوكيل 3: تصميم التجارب' : 'Continue to Agent 3: Experiment Design'}</span>
                   <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />

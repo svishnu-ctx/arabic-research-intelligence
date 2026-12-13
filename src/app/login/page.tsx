@@ -331,16 +331,16 @@ export default function StudentLoginPage() {
                 }
               }}
               disabled={isLoading}
-              className="flex w-full items-center justify-between rounded-xl border border-indigo-300 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 p-2.5 text-xs font-semibold text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100 transition shadow-sm text-start"
+              className="flex w-full items-center justify-between rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 p-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 transition shadow-sm text-start"
             >
               <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-indigo-500" />
+                <div className="w-2 h-2 rounded-full bg-emerald-500" />
                 <div>
                   <div className="font-bold">{isArabic ? 'عضو هيئة تدريس: د. فاطمة الزهراء' : 'Faculty · Dr. Fatima Al-Zahra'}</div>
                   <div className="text-[10px] text-slate-500">faculty1@gmail.com · Faculty@123</div>
                 </div>
               </div>
-              <ChevronRight className={`w-4 h-4 text-indigo-600 ${isArabic ? 'rotate-180' : ''}`} />
+              <ChevronRight className={`w-4 h-4 text-emerald-600 ${isArabic ? 'rotate-180' : ''}`} />
             </button>
 
             {/* Admin Persona */}
@@ -358,16 +358,16 @@ export default function StudentLoginPage() {
                 }
               }}
               disabled={isLoading}
-              className="flex w-full items-center justify-between rounded-xl border border-purple-300 dark:border-purple-800 bg-purple-50/70 dark:bg-purple-950/40 p-2.5 text-xs font-semibold text-purple-900 dark:text-purple-200 hover:bg-purple-100 transition shadow-sm text-start"
+              className="flex w-full items-center justify-between rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 p-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-100 transition shadow-sm text-start"
             >
               <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-purple-500" />
+                <div className="w-2 h-2 rounded-full bg-emerald-500" />
                 <div>
                   <div className="font-bold">{isArabic ? 'مدير النظام: أ.د. طارق النعيمي' : 'Admin · Prof. Dr. Tariq Al-Nuaimi'}</div>
                   <div className="text-[10px] text-slate-500">admin1@gmail.com · Admin@123</div>
                 </div>
               </div>
-              <ChevronRight className={`w-4 h-4 text-purple-600 ${isArabic ? 'rotate-180' : ''}`} />
+              <ChevronRight className={`w-4 h-4 text-emerald-600 ${isArabic ? 'rotate-180' : ''}`} />
             </button>
           </div>
         </div>
@@ -455,10 +455,10 @@ export default function StudentLoginPage() {
                   <button
                     type="button"
                     onClick={() => handleSsoLogin('falzahra@alwaha.ac.ae', '/supervisor/dashboard', 'Dr. Fatima Al-Zahra')}
-                    className="flex w-full items-center justify-between p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 transition text-start"
+                    className="flex w-full items-center justify-between p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 transition text-start"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold text-xs">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold text-xs">
                         FZ
                       </div>
                       <div>
@@ -468,7 +468,7 @@ export default function StudentLoginPage() {
                         <div className="text-xs text-slate-500">falzahra@alwaha.ac.ae • Faculty Supervisor</div>
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                       Supervisor Claim
                     </span>
                   </button>
@@ -477,10 +477,10 @@ export default function StudentLoginPage() {
                   <button
                     type="button"
                     onClick={() => handleSsoLogin('admin_demo', '/dashboard/admin', 'Prof. Dr. Tariq Al-Nuaimi')}
-                    className="flex w-full items-center justify-between p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-purple-500 dark:hover:border-purple-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 transition text-start"
+                    className="flex w-full items-center justify-between p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 transition text-start"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 font-bold text-xs">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold text-xs">
                         TN
                       </div>
                       <div>
@@ -490,7 +490,7 @@ export default function StudentLoginPage() {
                         <div className="text-xs text-slate-500">admin.research@alwaha.ac.ae • Dean / Admin</div>
                       </div>
                     </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                       Admin Claim
                     </span>
                   </button>

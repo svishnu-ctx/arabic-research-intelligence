@@ -217,57 +217,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const supervisorNavItems = [
     {
       href: '/supervisor/dashboard',
-      label: isArabic ? 'لوحة المشرف ومتابعة الباحثين' : 'Cohort Overview',
+      label: isArabic ? 'لوحة المشرف ومتابعة الباحثين' : 'Dashboard',
       icon: LayoutDashboard,
-      badge: 'Active',
-    },
-    {
-      href: '/supervisor/agents/proposal',
-      label: isArabic ? 'تقييم واعتماد المقترح' : 'Proposal Review Agent',
-      icon: Lightbulb,
-      badge: 'Sup-1',
-    },
-    {
-      href: '/supervisor/agents/literature',
-      label: isArabic ? 'تدقيق المراجع والأدبيات' : 'Citation Integrity Auditor',
-      icon: BookOpen,
-      badge: 'Sup-2',
-    },
-    {
-      href: '/supervisor/agents/methodology',
-      label: isArabic ? 'اعتماد المنهجية ولجنة IRB' : 'Methodology & IRB Validator',
-      icon: LineChart,
-      badge: 'Sup-3',
-    },
-    {
-      href: '/supervisor/agents/viva',
-      label: isArabic ? 'محاكاة لجنة المناقشة والحكم' : 'Viva Committee Chair Prep',
-      icon: GraduationCap,
-      badge: 'Sup-4',
-    },
-    {
-      href: '/marketplace',
-      label: isArabic ? 'سوق الوكلاء وسجل الحوكمة' : 'Agent Marketplace',
-      icon: Sparkles,
-      badge: 'Catalog',
-    },
-    {
-      href: '/documents',
-      label: isArabic ? 'مستودع أبحاث الطلبة' : 'Student Documents',
-      icon: FileText,
-      badge: null,
-    },
-    {
-      href: '/references',
-      label: isArabic ? 'مكتبة المراجع والمصادر' : 'References Library',
-      icon: BookmarkCheck,
-      badge: null,
-    },
-    {
-      href: '/settings',
-      label: isArabic ? 'الإعدادات ومزود Fanar' : 'Settings',
-      icon: Settings,
-      badge: null,
+      badge: 'Faculty',
     },
   ];
 
@@ -276,45 +228,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const adminNavItems = [
     {
       href: '/dashboard/admin',
-      label: isArabic ? 'لوحة الحوكمة والرقابة' : 'AI Governance & Oversight',
+      label: isArabic ? 'لوحة الحوكمة الرئيسية' : 'Dashboard',
       icon: LayoutDashboard,
       badge: 'Admin',
     },
     {
-      href: '/marketplace',
-      label: isArabic ? 'سوق الوكلاء وحوكمة الإصدارات' : 'Agent Marketplace & Versions',
-      icon: Sparkles,
-      badge: 'EP-5',
-    },
-    {
-      href: '/dashboard/admin/insights',
-      label: isArabic ? 'تحليلات واستهلاك النماذج' : 'Model Insights & Audits',
-      icon: LineChart,
-      badge: 'Audit',
-    },
-    {
-      href: '/lab/dashboard',
-      label: isArabic ? 'بوابة النماذج ومختبر الذكاء' : 'AI Gateway & Model Lab',
-      icon: Sparkles,
-      badge: 'Gateway',
-    },
-    {
-      href: '/lab/benchmarks',
-      label: isArabic ? 'تقييم النماذج والمقارنات' : 'Benchmarks & Safety',
+      href: '/dashboard/admin/guardrails',
+      label: isArabic ? 'منشئ الضوابط والأمان' : 'Guardrails',
       icon: ShieldCheck,
-      badge: null,
+      badge: 'Safety',
     },
     {
-      href: '/documents',
-      label: isArabic ? 'مستودع الوثائق المؤسسية' : 'Institutional Corpus',
-      icon: FileText,
-      badge: null,
+      href: '/dashboard/admin/gateway',
+      label: isArabic ? 'بوابة الذكاء الاصطناعي' : 'AI Gateway',
+      icon: Sparkles,
+      badge: 'Models',
     },
     {
-      href: '/settings',
-      label: isArabic ? 'الإعدادات وسياسات الأمان' : 'Platform Settings',
-      icon: Settings,
-      badge: null,
+      href: '/dashboard/admin/approvals',
+      label: isArabic ? 'سير عمل الاعتمادات' : 'Approvals',
+      icon: CheckCircle2,
+      badge: 'Queue',
+    },
+    {
+      href: '/dashboard/admin/audit',
+      label: isArabic ? 'سجل التدقيق والمساءلة' : 'Audit Trail',
+      icon: History,
+      badge: 'Log',
     },
   ];
 
@@ -334,9 +274,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3 overflow-hidden">
           <div className={`flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-md ${
             isSupervisor
-              ? 'bg-indigo-700 shadow-indigo-700/20'
+              ? 'bg-emerald-700 shadow-emerald-700/20'
               : isAdmin
-              ? 'bg-purple-700 shadow-purple-700/20'
+              ? 'bg-emerald-700 shadow-emerald-700/20'
               : 'bg-emerald-700 shadow-emerald-700/20'
           }`}>
             <GraduationCap className="h-6 w-6 text-white" />
@@ -344,9 +284,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="overflow-hidden">
             <div className={`text-[11px] font-extrabold uppercase tracking-wider ${
               isSupervisor
-                ? 'text-indigo-800 dark:text-indigo-400'
+                ? 'text-emerald-800 dark:text-emerald-400'
                 : isAdmin
-                ? 'text-purple-800 dark:text-purple-400'
+                ? 'text-emerald-800 dark:text-emerald-400'
                 : 'text-emerald-800 dark:text-emerald-400'
             }`}>
               {isArabic ? 'جامعة الواحة' : 'Al-Waha University'}
@@ -372,17 +312,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="p-4 pb-2">
           <div className={`rounded-2xl border p-3.5 ${
             isSupervisor
-              ? 'border-indigo-100 dark:border-indigo-900/40 bg-indigo-50/50 dark:bg-indigo-950/20'
+              ? 'border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20'
               : isAdmin
-              ? 'border-purple-100 dark:border-purple-900/40 bg-purple-50/50 dark:bg-purple-950/20'
+              ? 'border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20'
               : 'border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-emerald-950/20'
           }`}>
             <div className="flex items-center justify-between">
               <span className={`text-[10px] font-bold uppercase tracking-wider ${
                 isSupervisor
-                  ? 'text-indigo-800 dark:text-indigo-300'
+                  ? 'text-emerald-800 dark:text-emerald-300'
                   : isAdmin
-                  ? 'text-purple-800 dark:text-purple-300'
+                  ? 'text-emerald-800 dark:text-emerald-300'
                   : 'text-emerald-800 dark:text-emerald-300'
               }`}>
                 {isSupervisor
@@ -393,16 +333,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
               <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold ${
                 isSupervisor
-                  ? 'bg-indigo-200/60 dark:bg-indigo-800/40 text-indigo-900 dark:text-indigo-200'
+                  ? 'bg-emerald-200/60 dark:bg-emerald-800/40 text-emerald-900 dark:text-emerald-200'
                   : isAdmin
-                  ? 'bg-purple-200/60 dark:bg-purple-800/40 text-purple-900 dark:text-purple-200'
+                  ? 'bg-emerald-200/60 dark:bg-emerald-800/40 text-emerald-900 dark:text-emerald-200'
                   : 'bg-emerald-200/60 dark:bg-emerald-800/40 text-emerald-900 dark:text-emerald-200'
               }`}>
                 <CheckCircle2 className={`h-3 w-3 ${
                   isSupervisor
-                    ? 'text-indigo-700 dark:text-indigo-400'
+                    ? 'text-emerald-700 dark:text-emerald-400'
                     : isAdmin
-                    ? 'text-purple-700 dark:text-purple-400'
+                    ? 'text-emerald-700 dark:text-emerald-400'
                     : 'text-emerald-700 dark:text-emerald-400'
                 }`} />
                 {isSupervisor ? 'Faculty' : isAdmin ? 'Admin' : 'Student'}
@@ -416,9 +356,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <div className={`mt-2 text-[10px] font-medium ${
               isSupervisor
-                ? 'text-indigo-700 dark:text-indigo-300'
+                ? 'text-emerald-700 dark:text-emerald-300'
                 : isAdmin
-                ? 'text-purple-700 dark:text-purple-300'
+                ? 'text-emerald-700 dark:text-emerald-300'
                 : 'text-emerald-700 dark:text-emerald-300'
             }`}>
               {isSupervisor
@@ -449,9 +389,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <span className={`rounded-md px-2 py-0.5 text-[9px] font-bold ${
               isSupervisor
-                ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300'
+                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                 : isAdmin
-                ? 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300'
+                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                 : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
             }`}>
               Active
@@ -470,9 +410,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition ${isActive
                   ? (isSupervisor
-                    ? 'bg-indigo-700 text-white shadow-sm'
+                    ? 'bg-emerald-700 text-white shadow-sm'
                     : isAdmin
-                    ? 'bg-purple-700 text-white shadow-sm'
+                    ? 'bg-emerald-700 text-white shadow-sm'
                     : 'bg-emerald-700 text-white shadow-sm')
                   : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
@@ -487,9 +427,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${isActive
                         ? 'bg-white/20 text-white'
                         : isSupervisor
-                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                         : isAdmin
-                        ? 'bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                         : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                         }`}
                     >
@@ -540,7 +480,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {isSupervisor ? (
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                   <div className="text-xs">
                     <span className="text-slate-400 hidden sm:inline">
                       {isArabic ? 'متابعة الدفعة:' : 'Supervised Cohort:'}{' '}
@@ -550,14 +490,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </span>
                   </div>
                 </div>
-                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-[11px] font-bold text-indigo-800 dark:text-indigo-300">
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
                   <span>{isArabic ? '2 مهام مراجعة معلقة' : '2 Pending Reviews'}</span>
                 </span>
               </div>
             ) : user?.role === 'admin' ? (
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-purple-500" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                   <div className="text-xs">
                     <span className="text-slate-400 hidden sm:inline">
                       {isArabic ? 'نطاق الإدارة:' : 'Governance Scope:'}{' '}
@@ -567,7 +507,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </span>
                   </div>
                 </div>
-                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/70 border border-purple-200 dark:border-purple-800 text-[11px] font-bold text-purple-800 dark:text-purple-300">
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
                   <span>{isArabic ? '18,240 مستخدم' : '18,240 Users Active'}</span>
                 </span>
               </div>
@@ -630,7 +570,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold ${isActive
-                      ? (isSupervisor ? 'bg-indigo-700 text-white' : 'bg-emerald-700 text-white')
+                      ? (isSupervisor ? 'bg-emerald-700 text-white' : 'bg-emerald-700 text-white')
                       : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100'
                       }`}
                   >
@@ -640,7 +580,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </div>
                     {item.badge && (
                       <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
-                        isSupervisor ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
+                        isSupervisor ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
                       }`}>
                         {item.badge}
                       </span>

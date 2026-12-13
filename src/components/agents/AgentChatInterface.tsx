@@ -479,8 +479,8 @@ export default function AgentChatInterface({
 
                   {/* ALW-604 IRB Ethics Protocol Pill */}
                   {m.meta?.safetyHarness?.irbProtocol?.requiresIrbReview && (
-                    <div className="mt-2.5 p-2.5 rounded-xl bg-purple-50/90 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-[11px] text-purple-900 dark:text-purple-200 flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 text-purple-600 shrink-0 mt-0.5" />
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <div>
                         <strong className="block font-bold">
                           {isArabic

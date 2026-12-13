@@ -96,7 +96,7 @@ export default function SupervisorDashboardPage() {
         ? 'الملاحة الذاتية للطائرات بدون طيار في البيئات الصحراوية المعقدة'
         : 'Autonomous UAV Navigation in GPS-Denied Desert Environments',
       status: isArabic ? 'جمع البيانات الميدانية' : 'Field Data Collection',
-      statusColor: 'blue',
+      statusColor: 'teal',
       progress: 42,
       lastActive: isArabic ? 'منذ 3 أيام' : '3 days ago',
       phases: [
@@ -124,8 +124,8 @@ export default function SupervisorDashboardPage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950 px-3 py-1 text-xs font-bold text-indigo-800 dark:text-indigo-300">
-                <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
                 <span>جامعة الواحة • Al-Waha University</span>
               </span>
               <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -149,7 +149,7 @@ export default function SupervisorDashboardPage() {
           <div className="flex items-center gap-3 shrink-0">
             <Link
               href="/supervisor/agents/proposal"
-              className="flex items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-indigo-800 transition"
+              className="flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-emerald-800 transition"
             >
               <Lightbulb className="h-4 w-4" />
               <span>{isArabic ? 'تقييم مقترح طالب جديد' : 'Review Candidate Proposal'}</span>
@@ -162,7 +162,7 @@ export default function SupervisorDashboardPage() {
           <div className="rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-4">
             <div className="flex items-center justify-between text-slate-500 text-xs">
               <span>{isArabic ? 'طلبة تحت الإشراف' : 'Active Supervisees'}</span>
-              <Users className="h-4 w-4 text-indigo-600" />
+              <Users className="h-4 w-4 text-emerald-600" />
             </div>
             <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">3</div>
             <div className="mt-1 text-[11px] text-slate-400">2 Masters • 1 Ph.D.</div>
@@ -180,7 +180,7 @@ export default function SupervisorDashboardPage() {
           <div className="rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-4">
             <div className="flex items-center justify-between text-slate-500 text-xs">
               <span>{isArabic ? 'جلسات مناقشة قادمة' : 'Upcoming Vivas'}</span>
-              <GraduationCap className="h-4 w-4 text-purple-600" />
+              <GraduationCap className="h-4 w-4 text-emerald-600" />
             </div>
             <div className="mt-2 text-2xl font-extrabold text-slate-900 dark:text-white">1</div>
             <div className="mt-1 text-[11px] text-slate-400">{isArabic ? 'الفصل الدراسي الحالي' : 'Scheduled in 14 days'}</div>
@@ -202,7 +202,7 @@ export default function SupervisorDashboardPage() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Users className="h-4 w-4 text-indigo-600" />
+              <Users className="h-4 w-4 text-emerald-600" />
               <span>{isArabic ? 'قائمة الباحثين وطلبة الدراسات العليا تحت إشرافك (Cohort Tracker)' : 'Supervised Graduate Cohort Tracker'}</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -217,14 +217,14 @@ export default function SupervisorDashboardPage() {
           {candidates.map((cand) => (
             <div
               key={cand.id}
-              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 p-5 space-y-4 hover:border-indigo-300 dark:hover:border-indigo-800 transition"
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 p-5 space-y-4 hover:border-emerald-300 dark:hover:border-emerald-800 transition"
             >
               {/* Header Info */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2.5">
                     <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">{cand.name}</h3>
-                    <span className="rounded-full bg-indigo-50 dark:bg-indigo-950 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:text-indigo-300">
+                    <span className="rounded-full bg-emerald-50 dark:bg-emerald-950 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                       {cand.degree}
                     </span>
                   </div>
@@ -236,10 +236,10 @@ export default function SupervisorDashboardPage() {
                     <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                       {isArabic ? 'نسبة إنجاز الأطروحة' : 'Thesis Progress'}
                     </div>
-                    <div className="text-sm font-extrabold text-indigo-600">{cand.progress}%</div>
+                    <div className="text-sm font-extrabold text-emerald-600">{cand.progress}%</div>
                   </div>
                   <div className="w-24 bg-slate-200 dark:bg-slate-800 rounded-full h-2">
-                    <div className="bg-indigo-600 h-2 rounded-full" style={{ width: `${cand.progress}%` }} />
+                    <div className="bg-emerald-600 h-2 rounded-full" style={{ width: `${cand.progress}%` }} />
                   </div>
                 </div>
               </div>
@@ -257,7 +257,7 @@ export default function SupervisorDashboardPage() {
                         ph.status === 'completed'
                           ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 font-semibold'
                           : ph.status === 'in_progress'
-                          ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-300 font-bold'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-bold'
                           : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400'
                       }`}
                     >
@@ -265,7 +265,7 @@ export default function SupervisorDashboardPage() {
                       {ph.status === 'completed' ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                       ) : ph.status === 'in_progress' ? (
-                        <span className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse shrink-0" />
                       ) : (
                         <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-700 shrink-0" />
                       )}
@@ -296,7 +296,7 @@ export default function SupervisorDashboardPage() {
 
                   <Link
                     href="/supervisor/agents/proposal"
-                    className="flex items-center gap-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-850 px-3 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 transition"
+                    className="flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-850 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 transition"
                   >
                     <Lightbulb className="h-3 w-3" />
                     <span>{isArabic ? 'وكيل 1: تقييم المقترح' : 'Agent 1: Review'}</span>
@@ -304,7 +304,7 @@ export default function SupervisorDashboardPage() {
 
                   <Link
                     href="/supervisor/agents/literature"
-                    className="flex items-center gap-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-850 px-3 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 transition"
+                    className="flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-850 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 transition"
                   >
                     <BookOpen className="h-3 w-3" />
                     <span>{isArabic ? 'وكيل 2: تدقيق المراجع' : 'Agent 2: Audit'}</span>
@@ -312,7 +312,7 @@ export default function SupervisorDashboardPage() {
 
                   <Link
                     href="/supervisor/agents/methodology"
-                    className="flex items-center gap-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-850 px-3 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 transition"
+                    className="flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-850 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 transition"
                   >
                     <LineChart className="h-3 w-3" />
                     <span>{isArabic ? 'وكيل 3: فحص IRB' : 'Agent 3: IRB'}</span>
@@ -320,7 +320,7 @@ export default function SupervisorDashboardPage() {
 
                   <Link
                     href="/supervisor/agents/viva"
-                    className="flex items-center gap-1.5 rounded-xl bg-indigo-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-800 transition shadow-sm"
+                    className="flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 transition shadow-sm"
                   >
                     <GraduationCap className="h-3 w-3" />
                     <span>{isArabic ? 'وكيل 4: خطة المناقشة' : 'Agent 4: Viva'}</span>
@@ -338,7 +338,7 @@ export default function SupervisorDashboardPage() {
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                   <ShieldCheck className="w-6 h-6" />
                 </div>
                 <div>
@@ -361,7 +361,7 @@ export default function SupervisorDashboardPage() {
               <div className="grid grid-cols-3 gap-3">
                 <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
                   <span className="text-[11px] text-slate-500 block">{isArabic ? 'إجمالي الاستفسارات' : 'Total AI Queries'}</span>
-                  <span className="text-lg font-bold text-indigo-600 mt-1 block">
+                  <span className="text-lg font-bold text-emerald-600 mt-1 block">
                     {selectedAuditCandidate.aiAuditSummary.totalQueries}
                   </span>
                 </div>
@@ -409,7 +409,7 @@ export default function SupervisorDashboardPage() {
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-900 dark:text-indigo-200">
+              <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200">
                 <p className="leading-relaxed">
                   {isArabic
                     ? 'شهادة إشرافية: تؤكد منصة جامعة الواحة خلو تفاعلات هذا الباحث من أي انتهاكات لسياسة النزاهة الأكاديمية أو تسريب للبيانات الحساسة، مع توثيق كافة المراجع بنموذج Fanar.'

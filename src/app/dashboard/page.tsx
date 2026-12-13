@@ -253,7 +253,7 @@ export default function StudentDashboardPage() {
       ? {
           id: 'act-lit',
           icon: BookOpen,
-          iconBg: 'bg-blue-50 dark:bg-blue-950 text-blue-700',
+          iconBg: 'bg-teal-50 dark:bg-teal-950 text-teal-700',
           title: isArabic ? `تم حفظ ${pubCount} مراجع علمية` : `${pubCount} Academic Sources Saved`,
           subtitle: activeProject.publications?.[0]?.title || (isArabic ? 'مراجعة الأدبيات' : 'Literature Review'),
           time: formatTimeAgo(activeProject.publications?.[0]?.savedAt || activeProject.updatedAt),
@@ -263,7 +263,7 @@ export default function StudentDashboardPage() {
       ? {
           id: 'act-method',
           icon: LineChart,
-          iconBg: 'bg-purple-50 dark:bg-purple-950 text-purple-700',
+          iconBg: 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700',
           title: isArabic ? 'تم حفظ تصميم التجربة' : `Experiment Design Saved (${activeProject.experimentDesign?.track || 'Design'})`,
           subtitle: activeProject.experimentDesign?.experimentTitle || projectField,
           time: formatTimeAgo(activeProject.experimentDesign?.updatedAt || activeProject.updatedAt),
@@ -359,7 +359,7 @@ export default function StudentDashboardPage() {
               <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {projectLevelLabel}
               </span>
-              <span className="rounded-full bg-blue-50 dark:bg-blue-950 px-2.5 py-0.5 text-[10px] font-bold text-blue-800 dark:text-blue-300">
+              <span className="rounded-full bg-teal-50 dark:bg-teal-950 px-2.5 py-0.5 text-[10px] font-bold text-teal-800 dark:text-teal-300">
                 {projectField}
               </span>
             </div>
@@ -520,24 +520,24 @@ export default function StudentDashboardPage() {
 
         <Link
           href="/agents/literature"
-          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-4 shadow-sm hover:border-blue-400 transition"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-4 shadow-sm hover:border-teal-400 transition"
         >
           <div className="text-[11px] font-semibold text-slate-500">
             {isArabic ? 'المراجع العلمية' : 'Saved Papers'}
           </div>
-          <div className="mt-1 text-lg font-extrabold text-blue-700 dark:text-blue-400">
+          <div className="mt-1 text-lg font-extrabold text-teal-700 dark:text-teal-400">
             {pubCount} {isArabic ? 'ورقة' : pubCount === 1 ? 'Paper' : 'Papers'}
           </div>
         </Link>
 
         <Link
           href="/agents/methodology"
-          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-4 shadow-sm hover:border-purple-400 transition"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-4 shadow-sm hover:border-emerald-400 transition"
         >
           <div className="text-[11px] font-semibold text-slate-500">
             {isArabic ? 'البيانات المحللة' : 'Datasets'}
           </div>
-          <div className="mt-1 text-lg font-extrabold text-purple-700 dark:text-purple-400">
+          <div className="mt-1 text-lg font-extrabold text-emerald-700 dark:text-emerald-400">
             {datasetCount} {isArabic ? 'ملف' : datasetCount === 1 ? 'File' : 'Files'}
           </div>
         </Link>
@@ -601,17 +601,17 @@ export default function StudentDashboardPage() {
           {/* Agent 2 Card */}
           <Link
             href="/agents/literature"
-            className="group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm hover:border-blue-500 dark:hover:border-blue-600 hover:shadow-md transition text-start"
+            className="group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm hover:border-teal-500 dark:hover:border-teal-600 hover:shadow-md transition text-start"
           >
             <div className="flex items-start justify-between">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300">
                 <BookOpen className="h-6 w-6" />
               </div>
-              <span className="rounded-full bg-blue-100 dark:bg-blue-900/60 px-2.5 py-1 text-[10px] font-extrabold text-blue-800 dark:text-blue-200">
+              <span className="rounded-full bg-teal-100 dark:bg-teal-900/60 px-2.5 py-1 text-[10px] font-extrabold text-teal-800 dark:text-teal-200">
                 {hasLitSynthesis ? (isArabic ? 'Agent 2 • مكتمل' : 'Agent 2 • Saved') : 'Agent 2'}
               </span>
             </div>
-            <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-blue-700 transition">
+            <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-teal-700 transition">
               {isArabic ? 'تحليل الأبحاث والاكتشافات المثيرة' : 'Paper Analysis, Gaps & Novel Findings'}
             </h4>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -619,7 +619,7 @@ export default function StudentDashboardPage() {
                 ? 'قراءة الأوراق العلمية ومقارنتها لاستخراج الفجوات والاكتشافات المثيرة وتدقيق بيان المشكلة.'
                 : 'Compare saved papers, uncover research gaps & interesting findings, and refine your Problem Statement.'}
             </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400">
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-400">
               <span>{isArabic ? 'فتح الوكيل 2' : 'Open Agent 2'}</span>
               <ChevronRight className={`h-4 w-4 ${isArabic ? 'rotate-180' : ''}`} />
             </div>
@@ -628,17 +628,17 @@ export default function StudentDashboardPage() {
           {/* Agent 3 Card */}
           <Link
             href="/agents/methodology"
-            className="group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm hover:border-purple-500 dark:hover:border-purple-600 hover:shadow-md transition text-start"
+            className="group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm hover:border-emerald-500 dark:hover:border-emerald-600 hover:shadow-md transition text-start"
           >
             <div className="flex items-start justify-between">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
                 <LineChart className="h-6 w-6" />
               </div>
-              <span className="rounded-full bg-purple-100 dark:bg-purple-900/60 px-2.5 py-1 text-[10px] font-extrabold text-purple-800 dark:text-purple-200">
+              <span className="rounded-full bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-1 text-[10px] font-extrabold text-emerald-800 dark:text-emerald-200">
                 {methodologyPct === 100 ? (isArabic ? 'Agent 3 • مكتمل' : 'Agent 3 • Done') : hasExpDesign ? (isArabic ? 'Agent 3 • قيد التنفيذ' : 'Agent 3 • In Progress') : 'Agent 3'}
               </span>
             </div>
-            <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-purple-700 transition">
+            <h4 className="mt-4 text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 transition">
               {isArabic ? 'التجارب والمختبر وتحليل النتائج' : 'Experiment, Lab & Results Analysis'}
             </h4>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -646,7 +646,7 @@ export default function StudentDashboardPage() {
                 ? 'تقسيم المشكلة واختيار المسار (برمجي/عملي)، تشغيل تجارب المختبر، وتحليل النتائج.'
                 : 'Break down complex problems, design Software/Hardware experiments, run lab trials, and analyze results.'}
             </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-purple-700 dark:text-purple-400">
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
               <span>{isArabic ? 'فتح الوكيل 3' : 'Open Agent 3'}</span>
               <ChevronRight className={`h-4 w-4 ${isArabic ? 'rotate-180' : ''}`} />
             </div>
