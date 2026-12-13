@@ -182,12 +182,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       badge: 'Agent 4',
     },
     {
-      href: '/student/sandbox',
-      label: isArabic ? 'مختبر بناء الوكلاء' : 'Agent Builder (Sandbox)',
-      icon: Bot,
-      badge: 'Sandbox',
-    },
-    {
       href: '/marketplace',
       label: isArabic ? 'سوق الوكلاء والحوكمة' : 'Agent Marketplace',
       icon: Sparkles,
@@ -252,6 +246,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       badge: 'Models',
     },
     {
+      href: '/dashboard/admin/identity',
+      label: isArabic ? 'الهوية والصلاحيات' : 'Identity & Access',
+      icon: ShieldCheck,
+      badge: 'SSO',
+    },
+    {
+      href: '/dashboard/admin/data',
+      label: isArabic ? 'اتصالات البيانات' : 'Data Connections',
+      icon: FolderOpen,
+      badge: 'Data',
+    },
+    {
       href: '/dashboard/admin/approvals',
       label: isArabic ? 'سير عمل الاعتمادات' : 'Approvals',
       icon: CheckCircle2,
@@ -262,6 +268,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       label: isArabic ? 'سجل التدقيق والمساءلة' : 'Audit Trail',
       icon: History,
       badge: 'Log',
+    },
+    {
+      href: '/dashboard/admin/monitoring',
+      label: isArabic ? 'المراقبة والتكاليف' : 'Monitoring & Cost',
+      icon: BarChart3,
+      badge: null,
     },
     {
       href: '/dashboard/admin/settings',
