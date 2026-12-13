@@ -21,8 +21,8 @@ import {
   Download,
   BookmarkPlus,
   CheckCircle2,
-  MessageSquareText,
-  X,
+  Sliders,
+  Bot,
 } from 'lucide-react';
 
 interface PinnedAgent {
@@ -55,7 +55,7 @@ export default function MarketplaceAgentPage() {
   const [resultText, setResultText] = useState('');
   const [copied, setCopied] = useState(false);
   const [savedToast, setSavedToast] = useState<string | null>(null);
-  const [chatOpen, setChatOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'FORM' | 'CHAT'>('FORM');
 
   // Initialize field defaults whenever agentId changes
   useEffect(() => {
@@ -264,15 +264,31 @@ export default function MarketplaceAgentPage() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setChatOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition"
+              onClick={() => setViewMode('FORM')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                viewMode === 'FORM'
+                  ? 'bg-emerald-700 text-white'
+                  : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+              }`}
             >
-              <MessageSquareText className="h-3.5 w-3.5" />
-              <span>{isArabic ? 'دردشة الذكاء الاصطناعي' : 'AI Chat'}</span>
+              <Sliders className="h-3.5 w-3.5" />
+              <span>{isArabic ? 'النموذج' : 'Workspace'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('CHAT')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                viewMode === 'CHAT'
+                  ? 'bg-emerald-700 text-white'
+                  : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Bot className="h-3.5 w-3.5" />
+              <span>{isArabic ? 'محادثة ذكية' : 'AI Chat'}</span>
             </button>
             <button
               onClick={handleTogglePin}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border transition shrink-0 ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold border transition shrink-0 ${
                 pinnedEntry
                   ? 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100'
                   : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100'
@@ -281,8 +297,8 @@ export default function MarketplaceAgentPage() {
               {pinnedEntry ? <Trash2 className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
               <span>
                 {pinnedEntry
-                  ? isArabic ? 'إزالة من القائمة الجانبية' : `Remove from Sidebar (${pinnedEntry.badge})`
-                  : isArabic ? `تثبيت في القائمة (Agent ${5 + pinnedList.length})` : `Pin to Sidebar as Agent ${5 + pinnedList.length}`}
+                  ? isArabic ? 'إزالة من القائمة' : `Unpin (${pinnedEntry.badge})`
+                  : isArabic ? `تثبيت (Agent ${5 + pinnedList.length})` : `Pin as Agent ${5 + pinnedList.length}`}
               </span>
             </button>
           </div>
@@ -311,17 +327,33 @@ export default function MarketplaceAgentPage() {
         </div>
       )}
 
-      {/* Full-Width Structured Agent Workspace (matching Agent 1-4 layout) */}
-      <div className="space-y-5">
-        <form
-          onSubmit={handleRunStructuredAgent}
-          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4"
-        >
+      {viewMode === 'CHAT' ? (
+        <AgentChatInterface
+          agentType="custom"
+          agentId={agent.id}
+          agentNameAr={agent.titleAr}
+          agentNameEn={agent.titleEn}
+          agentRoleAr={agent.ownerRoleAr}
+          agentRoleEn={agent.ownerRoleEn}
+          initialGreetingAr={`مرحباً بك! أنا ${agent.titleAr}، مرتبط الآن بمشروعك "${activeProjectTitle}". اسألني أي سؤال لتطوير النتيجة.`}
+          initialGreetingEn={`Ready! I am ${agent.titleEn}, connected to "${activeProjectTitle}". Ask follow-up questions to refine your output!`}
+          suggestedPromptsAr={agent.samplePromptsAr}
+          suggestedPromptsEn={agent.samplePromptsEn}
+          currentContext={combinedChatContext || undefined}
+          accentColor="emerald"
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Panel: Compact Input Form (matching Agent 1-4 lg:col-span-4) */}
+          <form
+            onSubmit={handleRunStructuredAgent}
+            className="lg:col-span-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4 h-fit"
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-emerald-700" />
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  {isArabic ? 'نموذج تشغيل الوكيل المنظم' : 'Structured Agent Workspace'}
+                  {isArabic ? 'إدخالات الوكيل' : 'Agent Inputs'}
                 </h2>
               </div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full">
@@ -329,61 +361,56 @@ export default function MarketplaceAgentPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {fields.map((field) => {
-                const fullWidth = field.type === 'textarea' || field.key === fields[0]?.key;
-                return (
-                  <div key={field.key} className={fullWidth ? 'sm:col-span-2' : ''}>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      {isArabic ? field.labelAr : field.label}
-                    </label>
-                    {field.type === 'select' ? (
-                      <select
-                        value={formValues[field.key] || field.defaultValue || ''}
-                        onChange={(e) => setFormValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs focus:border-emerald-600 focus:outline-none"
-                      >
-                        {(field.options || []).map((opt) => (
-                          <option key={opt} value={opt}>{opt}</option>
-                        ))}
-                      </select>
-                    ) : field.type === 'textarea' ? (
-                      <textarea
-                        rows={3}
-                        required={field.required}
-                        value={formValues[field.key] || ''}
-                        onChange={(e) => setFormValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                        placeholder={field.placeholder}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs focus:border-emerald-600 focus:outline-none"
-                      />
-                    ) : (
-                      <input
-                        required={field.required}
-                        value={formValues[field.key] || ''}
-                        onChange={(e) => setFormValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                        placeholder={field.placeholder}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm focus:border-emerald-600 focus:outline-none"
-                      />
-                    )}
-                  </div>
-                );
-              })}
+            <div className="space-y-3.5">
+              {fields.map((field) => (
+                <div key={field.key}>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    {isArabic ? field.labelAr : field.label}
+                  </label>
+                  {field.type === 'select' ? (
+                    <select
+                      value={formValues[field.key] || field.defaultValue || ''}
+                      onChange={(e) => setFormValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none"
+                    >
+                      {(field.options || []).map((opt) => (
+                        <option key={opt} value={opt}>{opt}</option>
+                      ))}
+                    </select>
+                  ) : field.type === 'textarea' ? (
+                    <textarea
+                      rows={3}
+                      required={field.required}
+                      value={formValues[field.key] || ''}
+                      onChange={(e) => setFormValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                      placeholder={field.placeholder}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none"
+                    />
+                  ) : (
+                    <input
+                      required={field.required}
+                      value={formValues[field.key] || ''}
+                      onChange={(e) => setFormValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                      placeholder={field.placeholder}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none"
+                    />
+                  )}
+                </div>
+              ))}
             </div>
 
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={running}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60 transition"
-              >
-                {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-                <span>{running ? 'Generating...' : 'Run Agent'}</span>
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={running}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60 transition"
+            >
+              {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+              <span>{running ? 'Generating...' : 'Run Agent'}</span>
+            </button>
           </form>
 
-          {/* Generated Output Card */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-3">
+          {/* Right Panel: Generated Output Card (matching Agent 1-4 lg:col-span-8) */}
+          <div className="lg:col-span-8 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 {isArabic ? 'النتيجة المولّدة (قابلة للتعديل)' : 'Generated Deliverable (Editable)'}
@@ -419,62 +446,14 @@ export default function MarketplaceAgentPage() {
               <textarea
                 value={resultText}
                 onChange={(e) => setResultText(e.target.value)}
-                rows={12}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-4 text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
+                rows={16}
+                className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-4 text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-100 focus:border-emerald-600 focus:outline-none"
               />
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/40 p-8 text-center text-xs text-slate-500">
-                Fill the structured form above and click <strong className="text-emerald-700">Run Agent</strong> to generate a tailored, project-aware deliverable here — or click <strong className="text-emerald-700">AI Chat</strong> anytime.
+              <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/40 p-12 text-center text-xs text-slate-500">
+                Fill the inputs on the left and click <strong className="text-emerald-700">Run Agent</strong> to generate a tailored, project-aware deliverable — or switch to <strong className="text-emerald-700">AI Chat</strong> above.
               </div>
             )}
-          </div>
-      </div>
-
-      {/* Floating AI Chat Button (matching Agents 1-4) */}
-      {!chatOpen && (
-        <button
-          type="button"
-          onClick={() => setChatOpen(true)}
-          className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-emerald-700 hover:bg-emerald-800 px-5 py-3 text-xs font-bold text-white shadow-xl shadow-emerald-900/25 transition"
-        >
-          <MessageSquareText className="h-4 w-4" />
-          <span>{isArabic ? 'دردشة الذكاء' : 'AI Chat'}</span>
-        </button>
-      )}
-
-      {/* Slide-Over AI Chat Drawer */}
-      {chatOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-850 h-full shadow-2xl border-s border-slate-200 dark:border-slate-800 flex flex-col">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-emerald-800 text-white shrink-0">
-              <div className="flex items-center gap-2">
-                <MessageSquareText className="h-4 w-4" />
-                <span className="text-sm font-bold">{isArabic ? agent.titleAr : agent.titleEn} — AI Chat</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setChatOpen(false)}
-                className="rounded-lg p-1 text-white/80 hover:bg-white/10 hover:text-white transition"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 p-3 overflow-hidden">
-              <AgentChatInterface
-                agentType="custom"
-                agentId={agent.id}
-                agentNameAr={agent.titleAr}
-                agentNameEn={agent.titleEn}
-                agentRoleAr={agent.ownerRoleAr}
-                agentRoleEn={agent.ownerRoleEn}
-                initialGreetingAr={`مرحباً بك! أنا ${agent.titleAr}، مرتبط الآن بمشروعك "${activeProjectTitle}". اسألني أي سؤال لتطوير النتيجة.`}
-                initialGreetingEn={`Ready! I am ${agent.titleEn}, connected to "${activeProjectTitle}". Ask follow-up questions to refine your output!`}
-                suggestedPromptsAr={agent.samplePromptsAr}
-                suggestedPromptsEn={agent.samplePromptsEn}
-                currentContext={combinedChatContext || undefined}
-                accentColor="emerald"
-              />
-            </div>
           </div>
         </div>
       )}
