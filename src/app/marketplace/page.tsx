@@ -368,13 +368,20 @@ export default function MarketplacePage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/student/sandbox"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-emerald-900 hover:bg-emerald-50 transition shadow-sm"
+              >
+                <GitBranch className="w-4 h-4 text-emerald-700" />
+                <span>{isArabic ? 'بناء وكيل جديد في المختبر' : 'Build Agent in Sandbox'}</span>
+              </Link>
               {compareIds.length === 2 && (
                 <button
                   onClick={() => setShowCompareModal(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-emerald-900 hover:bg-emerald-50 transition shadow-sm"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-emerald-600 text-white hover:bg-emerald-500 transition shadow-sm"
                 >
-                  <GitBranch className="w-4 h-4 text-emerald-700" />
+                  <GitBranch className="w-4 h-4" />
                   <span>{isArabic ? 'مقارنة الوكيلين (2)' : 'Compare Selected (2)'}</span>
                 </button>
               )}
