@@ -599,15 +599,32 @@ ${formDraftText}
           {/* STEP 1: PURPOSE */}
           {step === 1 && (
             <div className="space-y-6 max-w-2xl mx-auto">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                  {isArabic ? 'الخطوة 1: تحديد هوية وهدف الوكيل' : 'Step 1: Agent Purpose & Identity'}
-                </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
-                  {isArabic
-                    ? 'عرّف المهمة الأكاديمية التي سيقوم بها الوكيل وطبيعة الإجابات المستهدفة.'
-                    : 'Define the academic task your custom assistant will perform.'}
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                    {isArabic ? 'الخطوة 1: تحديد هوية وهدف الوكيل' : 'Step 1: Agent Purpose & Identity'}
+                  </h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    {isArabic
+                      ? 'عرّف المهمة الأكاديمية التي سيقوم بها الوكيل وطبيعة الإجابات المستهدفة.'
+                      : 'Define the academic task your custom assistant will perform.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNameAr('مساعد تلخيص الأبحاث وتدقيق المراجع');
+                    setNameEn('Research Summary & Citation Auditor');
+                    setCategory('research');
+                    setDescriptionAr('يساعد الباحثين في تلخيص الأوراق العلمية باللغتين العربية والإنجليزية واكتشاف الثغرات البحثية مع التحقق من صيغة APA 7th.');
+                    setSystemPromptAr('أنت مساعد أكاديمي متخصص في جامعة الواحة. لخّص الأبحاث العلمية بدقة، واذكر الاستشهادات بصيغة APA 7th، وأبرز الثغرات البحثية والقيود المنهجية بوضوح.');
+                    setTemperature(0.3);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 transition shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{isArabic ? 'تعبئة تجريبية' : 'Fill Demo Data'}</span>
+                </button>
               </div>
 
               <div className="space-y-4">

@@ -141,8 +141,8 @@ export default function KnowledgeChatPage() {
       scope: 'published',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       content: isArabic
-        ? 'مرحباً بك في مساحة المعرفة البحثية المحمية. اختر نطاق المصادر من الأعلى (مشروعي النشط، الأبحاث المنشورة، سياسات الجامعة، أو الأرشيف العربي) وسأجيبك بمراجع موثقة وإجراءات قابلة للحفظ داخل مشروعك.'
-        : 'Welcome to the Protected Research Workspace. Select a source scope above (My Active Project, Published Papers, University Policies, or Arabic Archive) and ask your question. Answers include traceable sources, grounding checks, and one-click research actions.',
+        ? 'مرحباً بك في مساحة المعرفة البحثية المحمية. اسأل أي سؤال جامعي أو بحثي وسأجيبك بمراجع موثقة وإجراءات قابلة للحفظ داخل مشروعك.'
+        : 'Welcome to Knowledge Chat! Ask any university or research question — answers are powered by Gemini 3.5 Flash-Lite with traceable OpenAlex/CrossRef sources, grounding checks, and one-click research actions.',
       sources: SCOPE_OPTIONS[1].defaultSources,
       groundingScore: 94,
     },
@@ -310,7 +310,9 @@ export default function KnowledgeChatPage() {
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              {currentScopeMeta.descEn}
+              {isArabic
+                ? 'اسأل أي سؤال جامعي أو بحثي — محمي بضوابط الأمان ومدعوم بمراجع موثقة.'
+                : 'Ask any university or research question — protected by guardrails and backed by traceable OpenAlex/CrossRef sources.'}
             </p>
           </div>
 
@@ -335,29 +337,6 @@ export default function KnowledgeChatPage() {
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Source Scope Filter Pills */}
-        <div className="flex flex-wrap gap-2">
-          {SCOPE_OPTIONS.map((opt) => {
-            const Icon = opt.icon;
-            const active = scope === opt.key;
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => setScope(opt.key)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold border transition ${
-                  active
-                    ? 'bg-emerald-700 border-emerald-700 text-white shadow-xs'
-                    : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-emerald-400'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{isArabic ? opt.labelAr : opt.labelEn}</span>
-              </button>
-            );
-          })}
         </div>
       </div>
 
