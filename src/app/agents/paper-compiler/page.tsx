@@ -174,28 +174,10 @@ export default function Agent6PaperCompilerPage() {
         {/* Agent 1-5 Retrieval & Output Option Controls */}
         <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                {isArabic ? 'صيغة التقرير:' : 'Output Option:'}
-              </span>
-              {[
-                { id: 'university_paper', label: isArabic ? 'تقرير جامعة رسمي' : 'University Thesis Report' },
-                { id: 'journal_article', label: isArabic ? 'ورقة نشر علمي (Journal)' : 'Journal / Conference Paper' },
-                { id: 'executive_summary', label: isArabic ? 'ملخص تنفيذي للمناقشة' : 'Executive Defense Brief' },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setReportType(opt.id as any)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                    reportType === opt.id
-                      ? 'bg-emerald-700 text-white'
-                      : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              {isArabic
+                ? 'سيتم تجميع مخرجات الوكلاء 1–3 في تقرير جامعة رسمي جاهز للتسليم.'
+                : 'Compiles saved outputs from Agents 1–3 into an official University Thesis Report.'}
             </div>
 
             <button
