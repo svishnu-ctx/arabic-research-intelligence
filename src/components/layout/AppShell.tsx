@@ -38,8 +38,7 @@ import {
   ChevronDown,
   FlaskConical,
   BarChart3,
-  MessageSquareText,
-  Workflow
+  MessageSquareText
 } from 'lucide-react';
 
 interface ProjectOption {
@@ -171,12 +170,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       label: isArabic ? 'دردشة المعرفة' : 'Knowledge Chat',
       icon: MessageSquareText,
       badge: 'AI',
-    },
-    {
-      href: '/workflows',
-      label: isArabic ? 'مسارات العمل الذكية' : 'Workflows',
-      icon: Workflow,
-      badge: 'New',
     },
     {
       href: '/agents/proposal',
