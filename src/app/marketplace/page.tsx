@@ -54,6 +54,8 @@ export default function MarketplacePage() {
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
   const [activeProjectTitle, setActiveProjectTitle] = useState<string>('Active Research Project');
+  const [activeProjectContext, setActiveProjectContext] = useState<string>('');
+  const [projectAttachedMode, setProjectAttachedMode] = useState(false);
 
   useEffect(() => {
     fetch('/api/research-projects', { cache: 'no-store' })
@@ -63,6 +65,15 @@ export default function MarketplacePage() {
           const savedId = typeof window !== 'undefined' ? localStorage.getItem('alwaha_active_project_id') : null;
           const proj = d.projects.find((p: any) => p.id === savedId) || d.projects[0];
           setActiveProjectTitle(proj.title);
+          const ctxParts = [
+            `Active Research Project: ${proj.title}`,
+            proj.researchField ? `Field: ${proj.researchField}` : '',
+            proj.academicLevel ? `Level: ${proj.academicLevel}` : '',
+            proj.guideName ? `Guide: ${proj.guideName}` : '',
+            proj.description ? `Notes/Idea: ${proj.description}` : '',
+            proj.proposal?.problemStatement ? `Problem Statement: ${proj.proposal.problemStatement}` : '',
+          ].filter(Boolean);
+          setActiveProjectContext(ctxParts.join('\n'));
         }
       })
       .catch(() => {});
@@ -84,12 +95,14 @@ export default function MarketplacePage() {
         localStorage.setItem(key, JSON.stringify([...existing, agent.id]));
       }
     } catch {}
+    setProjectAttachedMode(true);
+    setLiveTestAgent(agent);
     setActionSuccessMsg(
       isArabic
-        ? `تم ربط "${agent.titleAr}" بمشروعك النشط.`
-        : `Added "${agent.titleEn}" to your active project: ${activeProjectTitle}`
+        ? `تم ربط "${agent.titleAr}" بمشروعك النشط وفتحه بالسياق الكامل.`
+        : `Linked "${agent.titleEn}" to "${activeProjectTitle}" — ready to use with your project context.`
     );
-    setTimeout(() => setActionSuccessMsg(null), 2800);
+    setTimeout(() => setActionSuccessMsg(null), 3000);
   };
 
   // Load saved favorites from localStorage
@@ -652,7 +665,10 @@ export default function MarketplacePage() {
                     </button>
 
                     <button
-                      onClick={() => setLiveTestAgent(agent)}
+                      onClick={() => {
+                        setProjectAttachedMode(false);
+                        setLiveTestAgent(agent);
+                      }}
                       className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 shadow-sm transition"
                     >
                       <Play className="w-3.5 h-3.5" />
@@ -952,16 +968,23 @@ export default function MarketplacePage() {
                   <Play className="w-4 h-4 fill-white" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold text-base">
                       {isArabic ? liveTestAgent.titleAr : liveTestAgent.titleEn}
                     </h3>
                     <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-white/20">
                       {liveTestAgent.currentVersion}
                     </span>
+                    {projectAttachedMode && (
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/30 border border-emerald-300/40 text-emerald-50">
+                        {isArabic ? `مرتبط بـ: ${activeProjectTitle}` : `Project Attached: ${activeProjectTitle}`}
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-emerald-100">
-                    {isArabic ? 'بيئة تشغيل واختبار مباشرة مدعومة بنموذج Fanar-C-2-27B السيادي' : 'Live interactive execution powered by sovereign Fanar AI'}
+                    {projectAttachedMode
+                      ? (isArabic ? 'يعمل الآن باستخدام سياق مشروعك النشط مباشرة' : 'Running with your active project context attached · Powered by Gemini 3.5 Flash-Lite')
+                      : (isArabic ? 'بيئة تشغيل واختبار مباشرة مدعومة بالذكاء الاصطناعي' : 'Live interactive execution powered by Gemini 3.5 Flash-Lite')}
                   </p>
                 </div>
               </div>
@@ -983,9 +1006,14 @@ export default function MarketplacePage() {
                 agentRoleAr={liveTestAgent.ownerRoleAr}
                 agentRoleEn={liveTestAgent.ownerRoleEn}
                 initialGreetingAr={`مرحباً بك! أنا ${liveTestAgent.titleAr}، جاهز لمساعدتك في أبحاثك الأكاديمية تحت معايير جامعة الواحة.`}
-                initialGreetingEn={`Welcome! I am ${liveTestAgent.titleEn}, ready to assist your academic research under Al-Waha governance standards.`}
+                initialGreetingEn={
+                  projectAttachedMode
+                    ? `Ready! I am ${liveTestAgent.titleEn}, now connected to your active project: "${activeProjectTitle}". Ask me anything about your research!`
+                    : `Welcome! I am ${liveTestAgent.titleEn}, ready to assist your academic research under Al-Waha governance standards.`
+                }
                 suggestedPromptsAr={liveTestAgent.samplePromptsAr}
                 suggestedPromptsEn={liveTestAgent.samplePromptsEn}
+                currentContext={projectAttachedMode ? activeProjectContext : undefined}
                 accentColor="emerald"
               />
             </div>
