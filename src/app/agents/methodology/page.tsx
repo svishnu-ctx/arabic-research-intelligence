@@ -595,35 +595,6 @@ export default function Agent3ExperimentLabResultsPage() {
                 {isGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                 <span>{isGenerating ? (isArabic ? 'جاري التصميم...' : 'Designing Experiment...') : (isArabic ? 'تصميم خطة التجربة' : 'Generate Experiment Design')}</span>
               </button>
-
-              {/* Dataset Upload */}
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                    <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                    <span>{isArabic ? 'رفع بيانات التجربة (CSV)' : 'Upload Experiment Data (CSV)'}</span>
-                  </span>
-                </div>
-
-                <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 transition">
-                  <Upload className="h-4 w-4" />
-                  <span>{isUploading ? (isArabic ? 'جاري الرفع و التحليل...' : 'Uploading & Analyzing CSV...') : (isArabic ? 'اختر ملف CSV للتحليل' : 'Select CSV Dataset to Upload')}</span>
-                  <input type="file" accept=".csv,.txt" onChange={handleDatasetUpload} className="hidden" />
-                </label>
-
-                {datasets.length > 0 && (
-                  <div className="space-y-1.5">
-                    {datasets.map((ds) => (
-                      <div key={ds.id} className="flex items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 p-2.5 text-[11px]">
-                        <span className="font-bold text-slate-800 dark:text-slate-200 truncate">{ds.filename}</span>
-                        <span className="text-emerald-700 font-semibold shrink-0">
-                          {ds.rowCount} {isArabic ? 'صف' : 'rows'} · {ds.columnCount} {isArabic ? 'عمود' : 'cols'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
             </form>
 
             <div className="lg:col-span-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-850 p-6 shadow-sm space-y-5">
@@ -643,7 +614,7 @@ export default function Agent3ExperimentLabResultsPage() {
                 <AgentLoader
                   title={isArabic ? 'جاري بناء مخطط التجربة والخطوات...' : 'Generating Experiment Blueprint & Protocol...'}
                   subtitle={isArabic ? 'يتم إعداد الفرضية والمقاييس والخطوات' : 'Building hypothesis, setup, variables, and steps'}
-                  accent="purple"
+                  accent="emerald"
                 />
               ) : !experimentDesign ? (
                 <div className="py-14 text-center space-y-2 text-slate-400">
@@ -784,6 +755,35 @@ export default function Agent3ExperimentLabResultsPage() {
                 placeholder={isArabic ? 'اكتب ما لاحظته أثناء التنفيذ...' : 'Enter observed outputs or lab readings...'}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-3 text-xs focus:border-emerald-600 focus:outline-none"
               />
+            </div>
+
+            {/* Dataset Upload moved here to Lab / Execution tab */}
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                  <span>{isArabic ? 'رفع بيانات التجربة (CSV)' : 'Upload Experiment Data (CSV)'}</span>
+                </span>
+              </div>
+
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 transition">
+                <Upload className="h-4 w-4" />
+                <span>{isUploading ? (isArabic ? 'جاري الرفع و التحليل...' : 'Uploading & Analyzing CSV...') : (isArabic ? 'اختر ملف CSV للتحليل' : 'Select CSV Dataset to Upload')}</span>
+                <input type="file" accept=".csv,.txt" onChange={handleDatasetUpload} className="hidden" />
+              </label>
+
+              {datasets.length > 0 && (
+                <div className="space-y-1.5">
+                  {datasets.map((ds) => (
+                    <div key={ds.id} className="flex items-center justify-between rounded-xl border border-slate-100 dark:border-slate-800 p-2.5 text-[11px]">
+                      <span className="font-bold text-slate-800 dark:text-slate-200 truncate">{ds.filename}</span>
+                      <span className="text-emerald-700 font-semibold shrink-0">
+                        {ds.rowCount} {isArabic ? 'صف' : 'rows'} · {ds.columnCount} {isArabic ? 'عمود' : 'cols'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <button
